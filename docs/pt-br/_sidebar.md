@@ -1,0 +1,5 @@
+- [Visão geral](/pt-br/)
+- [Sua primeira API](/pt-br/quick-start)
+- [Encadear duas actions](/pt-br/flow)
+- [YAML e ambiente](/pt-br/reference)
+- [Solução de problemas](/pt-br/troubleshooting)

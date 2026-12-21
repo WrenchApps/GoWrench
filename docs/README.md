@@ -1,21 +1,17 @@
 # GoWrench
-GoWrench is a platform that makes life easier for developers and companies by offering a simple and efficient solution to solve common problems without the need to write repetitive code. The key feature is the use of YAML files, allowing for quick, clear, and flexible configuration and customization of services and APIs. This saves time and resources, enabling you to focus on what truly matters: delivering value and innovation.
 
-The application will be packaged as a Docker image, ensuring seamless deployment and scalability, making it even easier to integrate into any development environment.
+GoWrench turns a YAML file into an HTTP API. Define which requests to accept, then choose what happens next. You can return a fixed response, call another service or publish a message to Kafka, NATS or SNS.
 
+## Start here
 
-## Install
+1. [Your first API](quick-start.md) — serve JSON on `GET /hello` with Docker.
+2. [Chain two actions](flow.md) — see how one action passes its result to the next.
+3. [YAML and environment](reference.md) — look up routes, mock responses and startup options.
 
-```
-docker run -d -p 8080:8080 --name gowrench wrenchapps/gowrench:latest
-```
+## How a request becomes a response
 
+An **endpoint** matches a method and route. Its **action** performs one operation. A **flow** runs several actions in order. The current body, status and headers travel through the chain until GoWrench writes the HTTP response.
 
-## Quick Start
+When enabled, authorization, rate limiting and idempotency run before the actions. A rejected request or cached response can skip the work.
 
-
-## Contributing
-
-## License
-This project is licensed under the Apache License 2.0.  
-See the [LICENSE](../LICENSE) file for more information.
+[Troubleshooting](troubleshooting.md) · [GitHub](https://github.com/WrenchApps/GoWrench) · [Apache 2.0](https://github.com/WrenchApps/GoWrench/blob/main/LICENSE)
