@@ -1,0 +1,26 @@
+service:
+  name: hello
+  version: "1.0.0"
+
+api:
+  endpoints:
+    - route: /hello
+      method: get
+      flowActionId: [greeting, mark_response]
+
+actions:
+  - id: greeting
+    type: httpRequestMock
+    http:
+      mock:
+        statusCode: 200
+        contentType: application/json
+        body: '{"message":"Hello, GoWrench!"}'
+  - id: mark_response
+    type: httpRequestMock
+    http:
+      mock:
+        mirrorBody: true
+        contentType: application/json
+        headers:
+          X-Flow: "complete"

@@ -1,0 +1,18 @@
+service:
+  name: hello
+  version: "1.0.0"
+
+api:
+  endpoints:
+    - route: /hello
+      method: get
+      actionId: greeting
+
+actions:
+  - id: greeting
+    type: httpRequestMock
+    http:
+      mock:
+        statusCode: 200
+        contentType: application/json
+        body: '{"message":"Hello, GoWrench!"}'

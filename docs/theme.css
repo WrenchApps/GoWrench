@@ -1,0 +1,8 @@
+:root { --theme-color: #08675e; }
+.sidebar .app-name { font-weight: 700; letter-spacing: -0.04em; }
+.markdown-section { max-width: 860px; padding-bottom: 6rem; }
+.markdown-section h1 { letter-spacing: -0.035em; }
+.markdown-section pre { border-left: 3px solid var(--theme-color); border-radius: 4px; }
+.markdown-section pre > code { color: #243848; line-height: 1.6; }
+.markdown-section th { text-align: left; background: #edf7f5; }
+.markdown-section > p:first-child { font-size: 0.9rem; text-align: right; }

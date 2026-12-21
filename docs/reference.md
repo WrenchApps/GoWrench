@@ -1,0 +1,41 @@
+# YAML and environment
+
+This reference covers HTTP endpoints and simulated responses. See the [complete example](quick-start.md).
+
+## Service and routing
+
+| Field | Usage |
+| --- | --- |
+| `service.name` | Service name. Required. |
+| `service.version` | Service version string. Required. |
+| `api.endpoints[].route` | Use a lowercase path starting with / because incoming paths are lowercased. |
+| `method` | For regular routes use get, post, put, patch or delete. |
+| `actionId` | ID of one action. |
+| `flowActionId` | Ordered list of IDs instead of actionId. |
+| `isProxy` | When true, omit method and point actionId to an httpRequest action. |
+| `actions[].id` | Unique identifier referenced by the endpoint. |
+| `actions[].type` | Use httpRequestMock for a simulated response. |
+
+## httpRequestMock
+
+Place these fields under `actions[].http.mock`. Omit `http.request` for this action type.
+
+| Field | Usage |
+| --- | --- |
+| `contentType` | Required media type, e.g. application/json. |
+| `body` | String required unless mirrorBody is true. Quote JSON as text. |
+| `mirrorBody` | Set true to keep the current body and ignore body. |
+| `statusCode` | Positive HTTP status overrides the current value, initially 200. |
+| `headers` | Map of strings replacing the current response headers. |
+
+## Startup
+
+| Variable | Effect |
+| --- | --- |
+| `PORT` | Listening port, default 9090. |
+| `PATH_FILE_CONFIG` | One path or comma-separated paths. |
+| `PATH_FOLDER_CONFIG` | Directory scanned recursively. Keep only manifest files there. |
+
+Choose one config source. If both variables are empty, the process looks for `../../configApp.yaml` relative to its working directory. For Docker, provide a path inside the container.
+
+To inject a service name, set `service.name` to `"{{SERVICE_NAME}}"` and add `-e SERVICE_NAME=demo` before the image name in the Docker command. Replacement occurs before YAML parsing.
