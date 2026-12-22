@@ -15,6 +15,7 @@ Esta referÃªncia cobre endpoints HTTP e respostas simuladas. Veja o [exemplo com
 | `isProxy` | Quando ativo, omita method e aponte actionId para uma action httpRequest. |
 | `actions[].id` | Identificador Ãºnico usado pelo endpoint. |
 | `actions[].type` | Use httpRequestMock para simular uma resposta. |
+| `actions[].runEvenIfFlowHasError` | Permite executar a action após um erro no fluxo. Cache e acesso negado continuam bloqueando a execução. |
 
 ## httpRequestMock
 
@@ -22,10 +23,10 @@ Defina os campos abaixo em `actions[].http.mock`. Omita `http.request` nesse tip
 
 | Campo | Uso |
 | --- | --- |
-| `contentType` | Tipo de mÃ­dia obrigatÃ³rio, como application/json. |
-| `body` | Texto obrigatÃ³rio salvo quando mirrorBody Ã© verdadeiro. Coloque o JSON entre aspas. |
+| `contentType` | Se omitido, mantém o tipo de mídia atual. |
+| `body` | Texto usado como corpo quando mirrorBody está desativado. |
 | `mirrorBody` | Use true para manter o corpo atual e ignorar body. |
-| `statusCode` | CÃ³digo HTTP positivo substitui o atual, inicialmente 200. |
+| `statusCode` | Obrigatório em cada mock, inclusive com mirrorBody. Use 200 ou uma expressão que produza um código HTTP válido, como `"{{wrenchContext.response.httpStatusCode}}"` para manter o status atual. |
 | `headers` | Mapa de textos que substitui os cabeÃ§alhos atuais da resposta. |
 
 ## InicializaÃ§Ã£o

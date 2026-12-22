@@ -5,8 +5,10 @@ O produto permite compor APIs e serviços por YAML. Antes de criar uma nova opç
 Leia os arquivos relevantes em `.agents/skills/` antes de editar. Combine as orientações quando a tarefa atravessar camadas.
 
 - [Manifestos](.agents/skills/gowrench-manifest/SKILL.md) para YAML, carga, merge, validações e referências entre IDs.
-- [Actions](.agents/skills/gowrench-actions/SKILL.md) para tipos de ação, parâmetros calculados e transformação de dados.
+- [Actions](.agents/skills/gowrench-actions/SKILL.md) para tipos de ação, integrações, assinatura, DynamoDB e passagem de dados.
+- [Mapas](.agents/skills/gowrench-maps/SKILL.md) para mapas de contrato, ordem de operações, expressões e valores alternativos.
 - [HTTP](.agents/skills/gowrench-http/SKILL.md) para rotas, cadeia de handlers, autenticação, cache, respostas e telemetria.
+- [Testes](.agents/skills/gowrench-testing/SKILL.md) para caracterização, regressão e comparação de comportamento entre versões.
 
 Use o código do módulo `wrench` e o exemplo `configApp*.yaml` mais próximo como referência. Mantenha identificadores e mensagens de validação em inglês. Use valores fictícios em exemplos e testes, sem copiar credenciais dos arquivos de ambiente.
 

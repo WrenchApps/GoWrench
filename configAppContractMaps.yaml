@@ -32,12 +32,14 @@ actions:
     type: httpRequestMock
     http:
       mock:
+        statusCode: "{{wrenchContext.response.httpStatusCode}}"
         mirrorBody: true
 
   - id: mocked
     type: httpRequestMock
     http:
       mock:
+        statusCode: "{{wrenchContext.response.httpStatusCode}}"
         body: '{ "customers": [{ "name": "test1", "age": "21" },{ "name": "test2", "age": "22" }] }'
         contentType: "application/json"
 
