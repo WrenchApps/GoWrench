@@ -43,3 +43,14 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Ciclo de credenciais](029-token-lifecycle/spec.md) | [Plano](029-token-lifecycle/plan.md) | [Tarefas](029-token-lifecycle/tasks.md) | [Execução](029-token-lifecycle/exec.md) |
 | [Carga de configuração](030-configuration-loading/spec.md) | [Plano](030-configuration-loading/plan.md) | [Tarefas](030-configuration-loading/tasks.md) | [Execução](030-configuration-loading/exec.md) |
 | [Inicialização](031-startup/spec.md) | [Plano](031-startup/plan.md) | [Tarefas](031-startup/tasks.md) | [Execução](031-startup/exec.md) |
+| [Idempotência avançada](032-idempotency/spec.md) | [Plano](032-idempotency/plan.md) | [Tarefas](032-idempotency/tasks.md) | [Execução](032-idempotency/exec.md) |
+| [Isolamento entre consumidores](033-consumers/spec.md) | [Plano](033-consumers/plan.md) | [Tarefas](033-consumers/tasks.md) | [Execução](033-consumers/exec.md) |
+| [Rotação de JWKS](034-rotation/spec.md) | [Plano](034-rotation/plan.md) | [Tarefas](034-rotation/tasks.md) | [Execução](034-rotation/exec.md) |
+| [Cancelamento HTTP](035-cancel/spec.md) | [Plano](035-cancel/plan.md) | [Tarefas](035-cancel/tasks.md) | [Execução](035-cancel/exec.md) |
+| [Recuperação de serviços](036-recovery/spec.md) | [Plano](036-recovery/plan.md) | [Tarefas](036-recovery/tasks.md) | [Execução](036-recovery/exec.md) |
+| [Corpos grandes](037-payload/spec.md) | [Plano](037-payload/plan.md) | [Tarefas](037-payload/tasks.md) | [Execução](037-payload/exec.md) |
+| [Precisão numérica](038-precision/spec.md) | [Plano](038-precision/plan.md) | [Tarefas](038-precision/tasks.md) | [Execução](038-precision/exec.md) |
+| [Fusos horários](039-dates/spec.md) | [Plano](039-dates/plan.md) | [Tarefas](039-dates/tasks.md) | [Execução](039-dates/exec.md) |
+| [Texto Unicode](040-unicode/spec.md) | [Plano](040-unicode/plan.md) | [Tarefas](040-unicode/tasks.md) | [Execução](040-unicode/exec.md) |
+| [Recursos HTTP](041-resources/spec.md) | [Plano](041-resources/plan.md) | [Tarefas](041-resources/tasks.md) | [Execução](041-resources/exec.md) |
+| [Encerramento do serviço](042-shutdown/spec.md) | [Plano](042-shutdown/plan.md) | [Tarefas](042-shutdown/tasks.md) | [Execução](042-shutdown/exec.md) |

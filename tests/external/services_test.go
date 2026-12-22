@@ -24,8 +24,12 @@ import (
 
 // This package runs in its own process with disposable services.
 func TestServices(t *testing.T) {
-	var calls atomic.Int32
+	var calls, retries atomic.Int32
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/retry" && retries.Add(1) == 1 {
+			w.WriteHeader(503)
+			return
+		}
 		// Keep the first concurrent request in flight while peers reach Redis.
 		if r.URL.Path == "/concurrent" {
 			time.Sleep(100 * time.Millisecond)
@@ -59,6 +63,7 @@ idemps:
     redisConnectionId: cache
     key: "{{wrenchContext.request.headers.X-Order}}"
     ttlInSeconds: 60
+  - {id: short, redisConnectionId: cache, key: "{{wrenchContext.request.headers.X-Order}}", ttlInSeconds: 60}
 rateLimits:
   - id: once
     redisConnectionId: cache
@@ -68,6 +73,8 @@ rateLimits:
     burstLimit: 1
 api:
   endpoints:
+    - {route: /retry, method: post, idempId: orders, actionId: retry}
+    - {route: /short, method: post, idempId: short, actionId: create}
     - {route: /orders, method: post, idempId: orders, actionId: create}
     - {route: /recover-limit, method: post, rateLimitId: once, actionId: recover}
     - {route: /recover-orders, method: post, idempId: orders, actionId: recover}
@@ -79,6 +86,10 @@ actions:
     type: httpRequest
     http:
       request: {method: post, url: "` + backend.URL + `/concurrent"}
+  - id: retry
+    type: httpRequest
+    http:
+      request: {method: post, url: "` + backend.URL + `/retry"}
   - id: create
     type: httpRequest
     http:
@@ -214,6 +225,68 @@ actions:
 		}
 		if string(msg.Data) != body {
 			t.Errorf("payload = %s, want %s", msg.Data, body)
+		}
+	})
+	order := func(t *testing.T, path, tenant, key string, status int) string {
+		t.Helper()
+		r := httptest.NewRequest("POST", path, strings.NewReader(tenant))
+		r.Header.Set("X-Tenant", tenant)
+		if key != "" {
+			r.Header.Set("X-Order", key)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("%s got %d %s want %d", path, w.Code, w.Body, status)
+		}
+		return w.Body.String()
+	}
+	t.Run("RetryAfterFailure", func(t *testing.T) {
+		order(t, "/retry", "a", "retry", 503)
+		order(t, "/retry", "a", "retry", 201)
+		order(t, "/retry", "a", "retry", 201)
+		if retries.Load() != 2 {
+			t.Fatalf("attempts %d", retries.Load())
+		}
+	})
+	t.Run("Expiration", func(t *testing.T) {
+		a := order(t, "/short", "a", "ttl", 201)
+		if order(t, "/short", "a", "ttl", 201) != a {
+			t.Fatal("missing cache hit")
+		}
+		client, err := connections.GetRedisConnection("cache")
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys, err := client.Keys(ctx, "test:/short:*:data").Result()
+		if err != nil || len(keys) != 1 {
+			t.Fatalf("keys %v err %v", keys, err)
+		}
+		ttl, err := client.TTL(ctx, keys[0]).Result()
+		if err != nil || ttl < 55*time.Second || ttl > 60*time.Second {
+			t.Fatalf("ttl %v err %v", ttl, err)
+		}
+		if err := client.Expire(ctx, keys[0], time.Second).Err(); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(1200 * time.Millisecond)
+		if order(t, "/short", "a", "ttl", 201) == a {
+			t.Fatal("stale cache hit")
+		}
+	})
+	t.Run("ConsumerKeys", func(t *testing.T) {
+		for _, key := range []string{"", "shared"} {
+			before := calls.Load()
+			a := order(t, "/orders", "a", key, 201)
+			b := order(t, "/orders", "b", key, 201)
+			if a != b || calls.Load() != before+1 {
+				t.Errorf("expected shared result for key %q, got %q and %q", key, a, b)
+			}
+		}
+		a := order(t, "/orders", "a", "a:42", 201)
+		b := order(t, "/orders", "b", "b:42", 201)
+		if a == b || order(t, "/orders", "a", "a:42", 201) != a {
+			t.Fatal("tenant-prefixed keys must isolate results")
 		}
 	})
 	// Close the application's client only after the scenarios that require it.
