@@ -1,0 +1,39 @@
+# Estabilização do GoWrench / GoWrench stabilization
+
+**Base d10f626 · Specs 001–052 · [Testes / Tests](tests/README.md)**
+
+Os 15 itens estão abertos nesta base. São observações de laboratório, sem confirmação nas instalações dos clientes. A coluna de evidência leva ao cenário e ao comando. Um teste de caracterização pode passar reproduzindo um defeito.
+
+All 15 items are open at this baseline. These are lab observations, unverified on customer installations. Evidence links give the scenario and command. A characterization test can pass while reproducing a defect.
+
+| ID | Prioridade / Priority | Evidência / Evidence | Impacto e critério de saída | Impact and exit criterion |
+| --- | --- | --- | --- | --- |
+| GW-01 | P0 | [TestCluster/ColdStart](specs/044-cold-start/exec.md) | As primeiras chamadas disputam o mapa de RedSync e podem encerrar o processo. Exigir oito recibos sem corrida. | Initial requests race on the RedSync map and may terminate the process. Require eight receipts with no race. |
+| GW-02 | P0 | [TestCluster/LockExpiry](specs/047-lock-expiry/exec.md) | Após 20 s, outra réplica duplica o pedido e o primeiro recibo sobrescreve o segundo. Exigir um efeito e recibo estável. | After 20 s another replica repeats the order and the first receipt overwrites the second. Require one effect and a stable receipt. |
+| GW-03 | P0 | [TestCluster/LostResponse](specs/045-lost-response/exec.md) | Após EOF, a repetição pode duplicar um efeito confirmado no destino. Definir reconciliação com o destino antes de repetir. | After EOF a retry may duplicate an upstream effect. Define how to reconcile the outcome with the upstream before retrying. |
+| GW-04 | P0 | [TestServices/ConsumerKeys](specs/033-consumers/exec.md) | Chaves iguais ou ausentes reutilizam respostas entre empresas no manifesto testado. Definir escopo de identidade e política para chave ausente. | Shared or absent keys replay responses across tenants in this fixture. Define identity scope and missing-key handling. |
+| GW-05 | P0 | [TestServices/RateLimitWithRecovery](specs/025-error-propagation/exec.md) | Com runEvenIfFlowHasError o limite permite nova execução e 201. Exigir 429 sem novo efeito. | With runEvenIfFlowHasError the limited call runs again and returns 201. Require 429 without another effect. |
+| GW-06 | P0 | [TestJWKSRotation](specs/034-rotation/exec.md) | Logo após a rotação, a chave nova falha e a anterior funciona. Definir janela de atualização e retirada. | Immediately after rotation the new key fails and the previous key works. Define refresh and key retirement windows. |
+| GW-07 | P1 | [TestResilience/offline](specs/013-resilience-testing/exec.md) | Resposta nula causa panic e EOF. Retornar erro 5xx controlado sem repetir a operação. | A nil response causes a panic and EOF. Return a controlled 5xx without retrying the operation. |
+| GW-08 | P1 | [TestContractSequence](specs/020-contract-maps/exec.md) | Campo ausente ou booleano em math seguido de concatenate causa panic. Exigir erro controlado e manter entradas válidas. | Missing or boolean math input followed by concatenate panics. Require a controlled error and preserve valid results. |
+| GW-09 | P1 | [TestDynamoDB](specs/027-dynamodb/exec.md) | Criação, atualização, upsert e listagem retornam 500 nos exemplos. Verificar chaves, leitura após escrita e contrato de listagem. | Create, update, upsert and list return 500 in the fixtures. Verify keys, read-after-write and the listing contract. |
+| GW-10 | P1 | [TestShutdownInFlight](specs/042-shutdown/exec.md) | SIGTERM interrompe pedidos em andamento. Definir prazo de encerramento e testar drenagem. | SIGTERM drops in-flight requests. Specify a shutdown deadline and test draining. |
+| GW-11 | P1 | [TestClientCancellation](specs/035-cancel/exec.md) | O destino continua ativo por pelo menos 1 s após cancelamento. Verificar propagação e efeitos já iniciados. | Upstream stays active for at least one second after cancellation. Verify propagation and effects already started. |
+| GW-12 | P2 | [TestHealthStartup](specs/031-startup/exec.md) | /hc continua em 500 após remover o erro. Exigir recuperação para 200 sem limpar o cache manualmente. | /hc stays at 500 after clearing the error. Require recovery to 200 without manual cache resets. |
+| GW-13 | P2 | [TestMappedValues](specs/038-precision/exec.md) | Operações alteram 9007199254740993 e expõem arredondamento decimal. Definir precisão e comparar JSON sem converter a referência para float64. | Math changes 9007199254740993 and exposes decimal rounding. Define precision and compare JSON without converting the reference to float64. |
+| GW-14 | P2 | [TestMappedValues](specs/039-dates/exec.md) | Datas com +02:00 e -03:00 retornam 500. Definir fuso de saída e verificar viradas de dia e UTC. | Dates with +02:00 and -03:00 return 500. Define the output zone and verify day boundaries and UTC. |
+| GW-15 | P1 | [TestLegacy](specs/014-yaml-backward-compatibility/exec.md) | O mock antigo com mirrorBody sem statusCode falha na validação. Definir compatibilidade ou migração e comparar com 9df8b01. | Legacy mirrorBody without statusCode fails validation. Define compatibility or migration and compare with 9df8b01. |
+
+## Roadmap
+
+1. **P0 · Crítica / Critical** — Começar por GW-01 na spec 054. Tratar GW-02 e GW-03 separadamente, pois renovar o lock não resolve um resultado desconhecido no destino. Revisar isolamento, limites e rotação antes da RC.
+2. **P1 · Alta / High** — Eliminar panics, validar DynamoDB e o ciclo HTTP. Conferir GW-15 antes de atualizar manifestos antigos.
+3. **P2 · Média / Medium** — Definir contratos numéricos e de data. Elevar prioridade se o uso real envolver valores financeiros ou identificadores afetados.
+
+Para fechar cada item, registrar spec, PR e evidência na linha, exigir o comportamento corrigido no teste e executar a regressão. Para a RC, resolver P0, comparar a revisão instalada com a candidata, repetir os [perfis de carga](specs/016-load-testing/exec.md) e documentar migração, riscos restantes e retorno à versão anterior.
+
+1. **P0** — Start with GW-01 in spec 054. Handle GW-02 and GW-03 separately because lock renewal cannot resolve an unknown upstream outcome. Review isolation, limits and rotation before the RC.
+2. **P1** — Eliminate panics and validate DynamoDB and HTTP lifecycle behavior. Check GW-15 before upgrading legacy manifests.
+3. **P2** — Define numeric and date contracts. Escalate if affected identifiers or monetary values are in use.
+
+To close each item, record its spec, PR and evidence in the row, enforce the corrected behavior in the test and run regression checks. Before the RC, resolve P0, compare the installed and candidate revisions, repeat the [load profiles](specs/016-load-testing/exec.md) and document migration, residual risks and rollback.

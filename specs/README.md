@@ -64,3 +64,4 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Corpos grandes em paralelo](050-parallel-payload/spec.md) | [Plano](050-parallel-payload/plan.md) | [Tarefas](050-parallel-payload/tasks.md) | [Execução](050-parallel-payload/exec.md) |
 | [Políticas combinadas](051-combined/spec.md) | [Plano](051-combined/plan.md) | [Tarefas](051-combined/tasks.md) | [Execução](051-combined/exec.md) |
 | [Jornada de pedido](052-journey/spec.md) | [Plano](052-journey/plan.md) | [Tarefas](052-journey/tasks.md) | [Execução](052-journey/exec.md) |
+| [Roadmap de estabilização](053-stabilization/spec.md) | [Plano](053-stabilization/plan.md) | [Tarefas](053-stabilization/tasks.md) | [Inventário](../KNOWN_ISSUES.md) |
