@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -24,6 +25,10 @@ import (
 func TestServices(t *testing.T) {
 	var calls atomic.Int32
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Keep the first concurrent request in flight while peers reach Redis.
+		if r.URL.Path == "/concurrent" {
+			time.Sleep(100 * time.Millisecond)
+		}
 		w.WriteHeader(201)
 		fmt.Fprintf(w, "order-%d", calls.Add(1))
 	}))
@@ -63,9 +68,14 @@ rateLimits:
 api:
   endpoints:
     - {route: /orders, method: post, idempId: orders, actionId: create}
+    - {route: /concurrent, method: post, idempId: orders, actionId: slow}
     - {route: /limited, method: get, rateLimitId: once, actionId: ok}
     - {route: /publish, method: post, actionId: send}
 actions:
+  - id: slow
+    type: httpRequest
+    http:
+      request: {method: post, url: "` + backend.URL + `/concurrent"}
   - id: create
     type: httpRequest
     http:
@@ -108,6 +118,40 @@ actions:
 			}
 		}
 	})
+	t.Run("ConcurrentIdempotency", func(t *testing.T) {
+		before := calls.Load()
+		check := func(key string, want int32) {
+			req := httptest.NewRequest("POST", "/concurrent", nil)
+			req.Header.Set("X-Order", key)
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, req)
+			if w.Code != 201 || w.Body.String() != fmt.Sprintf("order-%d", want) {
+				t.Errorf("key %s: got %d %s, want 201 order-%d", key, w.Code, w.Body, want)
+			}
+		}
+		var ready, done sync.WaitGroup
+		start := make(chan struct{})
+		ready.Add(4)
+		done.Add(4)
+		for range 4 {
+			go func() {
+				defer done.Done()
+				ready.Done()
+				<-start
+				check("shared", before+1)
+			}()
+		}
+		ready.Wait()
+		close(start)
+		done.Wait()
+		if calls.Load() != before+1 {
+			t.Fatalf("same key caused %d backend calls", calls.Load()-before)
+		}
+		check("other", before+2)
+		if calls.Load() != before+2 {
+			t.Fatalf("expected two calls, got %d", calls.Load()-before)
+		}
+	})
 	t.Run("Redis", func(t *testing.T) {
 		for _, want := range []int{200, 429} {
 			w := httptest.NewRecorder()
@@ -133,6 +177,21 @@ actions:
 		}
 		if string(msg.Data) != body {
 			t.Errorf("payload = %s, want %s", msg.Data, body)
+		}
+	})
+	// Close the application's client only after the scenarios that require it.
+	t.Run("RedisClientClosed", func(t *testing.T) {
+		client, err := connections.GetRedisConnection("cache")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := client.Close(); err != nil {
+			t.Fatal(err)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "/limited", nil))
+		if w.Code != 500 || w.Body.String() == "ok" || w.Header().Get("Content-Type") != "text/plain" {
+			t.Fatalf("closed Redis client returned %d %q", w.Code, w.Body)
 		}
 	})
 }

@@ -1,0 +1,36 @@
+services:
+  gateway:
+    image: golang:1.23
+    working_dir: /src
+    volumes:
+      - ../..:/src:ro
+      - modules:/go/pkg/mod
+      - build:/root/.cache/go-build
+    environment:
+      PATH_FILE_CONFIG: /src/docs/examples/flow.yaml
+      PATH_FOLDER_ENV_FILES: /tmp/
+      PORT: "9090"
+    command: ["sh", "-ec", "go build -o /tmp/gateway ./app/cmd && cd /tmp && exec ./gateway"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9090/hello"]
+      interval: 2s
+      retries: 60
+  load:
+    image: grafana/k6:0.57.0
+    volumes:
+      - ./flow.js:/flow.js:ro
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      K6_NO_USAGE_REPORT: "true"
+networks:
+  default:
+    internal: true
+volumes:
+  modules:
+    external: true
+    name: gowrench-test-mod
+  build:
+    external: true
+    name: gowrench-test-build
