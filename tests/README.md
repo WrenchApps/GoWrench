@@ -171,3 +171,25 @@ try {
     Remove-Item Env:GOWRENCH_STRICT_REGRESSION -ErrorAction SilentlyContinue
 }
 ```
+
+## Cenários de produção 032 a 042
+
+A suíte local cobre rotação de JWKS, cancelamento, payload binário, precisão numérica,
+datas, Unicode, uso de recursos e encerramento com SIGTERM (Linux). O benchmark inclui
+o custo do servidor local e da captura da resposta. Execute a partir da raiz.
+
+```powershell
+go test -v ./...
+go test ./tests/integration -run '^$' -bench '^BenchmarkLargePayload$' -benchmem
+./tests/external/run.ps1 core
+./tests/external/recovery.ps1
+```
+
+O grupo core verifica expiração e repetição de pedidos com chaves iguais, ausentes e
+prefixadas por consumidor. O script recovery cria um projeto Compose isolado, interrompe
+Redis, NATS e Kafka e verifica as operações após a volta dos serviços com o mesmo roteador.
+O workflow de regressão roda esse script após Kafka. Não há tráfego durante a parada.
+
+Os testes registram inclusive comportamentos indesejados. Consulte o [índice de
+execuções](../specs/README.md) para interpretar respostas compartilhadas entre consumidores,
+rejeição da chave nova, falhas de data, arredondamento e interrupção de requisições.

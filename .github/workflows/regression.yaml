@@ -66,3 +66,7 @@ jobs:
           persist-credentials: false
       - shell: pwsh
         run: ./tests/external/run.ps1 ${{ matrix.service }}
+      - name: Verify Redis, NATS and Kafka recovery
+        if: matrix.service == 'kafka'
+        shell: pwsh
+        run: ./tests/external/recovery.ps1

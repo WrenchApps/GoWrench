@@ -1,0 +1,1 @@
+- [x] Cenário observável com dados fictícios e escopo de regressão.
