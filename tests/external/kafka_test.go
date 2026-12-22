@@ -4,9 +4,11 @@ package external_test
 
 import (
 	"context"
-	"github.com/segmentio/kafka-go"
 	"testing"
 	"time"
+
+	"github.com/segmentio/kafka-go"
+	"wrench/app/startup/connections"
 )
 
 func TestKafka(t *testing.T) {
@@ -46,4 +48,16 @@ actions:
 	if string(msg.Key) != "A1" || string(msg.Value) != payload || len(msg.Headers) != 1 || msg.Headers[0].Key != "source" || string(msg.Headers[0].Value) != "fixture" {
 		t.Fatalf("unexpected record: %+v", msg)
 	}
+	t.Run("ClosedWriter", func(t *testing.T) {
+		writer, err := connections.GetKafkaWrite("broker", "orders")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if body := post(t, h, "/orders", payload, 500); body == "" {
+			t.Fatal("expected an error after closing the Kafka writer")
+		}
+	})
 }

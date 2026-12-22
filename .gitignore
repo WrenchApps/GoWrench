@@ -1,2 +1,6 @@
 .vscode
 .DS_Store
+# Relatórios de cobertura locais
+/coverage.out
+/coverage.txt
+/coverage.html

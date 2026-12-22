@@ -14,6 +14,22 @@ Use o código do módulo `wrench` e o exemplo `configApp*.yaml` mais próximo co
 
 Para alterações Go, formate os arquivos tocados com `gofmt` e rode `go test -v ./...` na raiz, como em `.github/workflows/ci.yaml`. Confira quais testes realmente executaram. O arquivo histórico `app/manifest/load_yaml_file_test.go` contém testes comentados. Para mudanças de comportamento, cubra o caso alterado com teste executável e verifique a compatibilidade do fluxo anterior.
 
+## Fluxo obrigatório do Spec Kit
+
+Para toda mudança no GoWrench, inclusive testes, documentação e CI, siga o Spec Kit.
+Antes de editar, leia a Constitution e identifique a especificação em `specs/` ou crie uma
+com `$speckit-specify`. Resolva ambiguidades relevantes com `$speckit-clarify` quando necessário.
+Registre o plano com `$speckit-plan`, gere as tarefas com `$speckit-tasks` e execute com
+`$speckit-implement`. Mantenha `spec.md`, `plan.md` e `tasks.md` sincronizados. Registre em
+`exec.md` os comandos, resultados, limitações e pendências. Em caracterização, registre
+as falhas encontradas e reserve correções de comportamento para uma mudança própria.
+
 ## Pull requests
 
 Abra os PRs do GoWrench prontos para revisão por padrão. Use rascunho (draft) somente quando o usuário pedir explicitamente.
+
+Ao concluir uma tarefa com alterações no repositório, faça commit apenas das mudanças da tarefa
+e publique a branch. Se já houver um PR aberto para esse trabalho, atualize-o. Caso contrário,
+abra um PR para a branch de destino (main por padrão). Confira se o PR inclui o último commit
+e envie o link na resposta final. Não faça merge automático. Respeite pedidos explícitos para
+manter as mudanças locais. Se a publicação falhar, informe o bloqueio e o que ficou pendente.

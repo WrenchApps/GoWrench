@@ -1,0 +1,1 @@
+- [x] Criação, atualização e exceções têm resultados verificáveis.

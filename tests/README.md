@@ -46,10 +46,12 @@ Na raiz, com Docker Desktop em modo Linux e PowerShell, execute
 ```
 
 O script prepara o cache de compilação e inicia uma rede interna sem portas publicadas.
-A tag `external` separa esses casos da execução padrão. Confira os três resultados de
+A tag `external` separa esses casos da execução padrão. Confira os resultados de
 `TestServices` antes da limpeza automática.
 
 - Idempotency — duas requisições com a mesma chave geram uma única chamada ao destino. Uma nova chave gera outra chamada.
+- ConcurrentIdempotency — quatro chamadas simultâneas compartilham um único resultado no destino. Uma nova chave cria outro pedido.
+- RedisClientClosed — a aplicação retorna 500 quando o cliente do limitador já foi fechado.
 - Redis — a primeira requisição recebe 200 e a seguinte recebe 429 com Retry-After.
 - NATS — um assinante independente confirma o conteúdo enviado pela action que devolveu 204.
 
@@ -86,3 +88,70 @@ O comparador usa dois commits disponíveis localmente. Ele compila apenas os arq
 ```
 
 Use revisões confiáveis. A comparação inclui código HTTP, Content-Type, X-Flow e corpo. Consulte o [índice de especificações, planos e resultados](../specs/README.md).
+
+## Concorrência, entradas inesperadas e OpenTelemetry
+
+Use Go 1.23 ou o contêiner da primeira seção. A suíte normal inclui as sementes de fuzzing.
+Para gerar entradas novas por cinco segundos em cada alvo, use PowerShell na raiz.
+
+```powershell
+go test -race -shuffle=on -count=3 ./tests/integration
+go test ./app/contexts -run '^$' -fuzz '^FuzzPreservedBody$' -fuzztime=5s -parallel=2
+go test ./app/contexts -run '^$' -fuzz '^FuzzActionManifest$' -fuzztime=5s -parallel=2
+```
+
+O teste de isolamento dispara 64 chamadas sobre uma cadeia compartilhada. As verificações de
+telemetria usam coletores em memória. Para verificar os clientes Redis e Kafka fechados, rode
+os grupos externos core e kafka. A suíte usa somente os clientes das instâncias descartáveis.
+
+## Caracterização e modo estrito
+
+Os testes normais registram duas falhas conhecidas do código de referência. Uma conexão
+recusada pelo destino causa panic no handler HTTP. O exemplo histórico de 9df8b01 sem
+statusCode falha na validação e, se executado diretamente, tenta escrever status zero.
+
+Para exigir uma resposta HTTP 5xx controlada e compatibilidade com o manifesto antigo,
+execute o diagnóstico abaixo. Ele retorna erro enquanto os problemas persistirem.
+A variável é lida somente pelos testes. As expectativas de caracterização devem ser
+revistas quando o produto mudar.
+
+```powershell
+docker run --rm -e GOWRENCH_STRICT_REGRESSION=1 --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -count=1 ./tests/integration -run 'TestLegacy|TestResilience'
+```
+
+## Carga com k6
+
+Execute na raiz com Docker Desktop e PowerShell 7. O script compila o servidor, inicia
+uma rede interna e usa o exemplo flow.yaml. O comando padrão roda apenas smoke.
+
+```powershell
+./tests/load/run.ps1 smoke
+./tests/load/run.ps1 all
+```
+
+| Perfil | Usuários virtuais | Duração |
+| --- | --- | --- |
+| smoke | 1 | 5 s |
+| load | 10 | 20 s |
+| stress | até 60 | 25 s |
+| spike | até 80 | 10 s |
+| soak | 5 | 5 min |
+
+Também é possível passar o nome de qualquer perfil separadamente. A carga mede tempo HTTP,
+taxa de requisições e erros. Cada resposta deve trazer status 200, X-Flow igual a complete
+e a saudação original. Os perfis não são executados automaticamente em PRs. O ensaio de
+cinco minutos é curto e não comprova ausência de vazamentos em produção.
+
+## Cobertura
+
+O job coverage do workflow Regression gera o artefato go-coverage com os arquivos abaixo.
+Para reproduzir com Go local, execute na raiz.
+
+```powershell
+go test -coverpkg=./app/... -coverprofile=coverage.out ./app/... ./tests/integration
+go tool cover -func=coverage.out > coverage.txt
+go tool cover -html=coverage.out -o coverage.html
+```
+
+O percentual mede instruções dos pacotes de app atingidas pelos testes locais. Exclui os
+serviços externos e os perfis do k6. Não há percentual mínimo para aprovação.
