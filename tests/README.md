@@ -224,3 +224,22 @@ O script recovery aguarda a parada dos contêineres descartáveis e inicia pedid
 de reativá-los. A leitura no Kafka confere a mensagem enviada durante a parada. Para
 NATS, o contador do servidor confirma a entrada após a reconexão. Esse contador não
 comprova entrega a um assinante durante a interrupção.
+
+## Testes obrigatórios para merge
+
+A [regra main-required-tests](https://github.com/WrenchApps/GoWrench/rules/30259595) protege a
+`main` e exige uma branch atualizada. Todos os sete checks abaixo devem vir do GitHub Actions.
+
+| Workflow | Jobs obrigatórios |
+| --- | --- |
+| CI | `test` |
+| Regression | `local`, `coverage`, `external (core)`, `external (kafka)`, `external (dynamodb)`, `external (sns)` |
+
+Falha, cancelamento, espera e ausência de um check impedem o merge. Os sete jobs são
+incondicionais em PRs. Mantenha essa propriedade porque o [GitHub aceita também
+resultados skipped e neutral](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging).
+A regra não exige percentual mínimo de cobertura. Licença e SonarCloud ficam fora desse conjunto.
+
+Ao incluir ou renomear jobs de teste, atualize também os contextos na regra do GitHub.
+O YAML sozinho não altera a proteção. Para renomear, publique primeiro o novo nome ao lado
+do antigo e só retire o antigo após atualizar a regra.
