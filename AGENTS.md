@@ -13,3 +13,7 @@ Leia os arquivos relevantes em `.agents/skills/` antes de editar. Combine as ori
 Use o código do módulo `wrench` e o exemplo `configApp*.yaml` mais próximo como referência. Mantenha identificadores e mensagens de validação em inglês. Use valores fictícios em exemplos e testes, sem copiar credenciais dos arquivos de ambiente.
 
 Para alterações Go, formate os arquivos tocados com `gofmt` e rode `go test -v ./...` na raiz, como em `.github/workflows/ci.yaml`. Confira quais testes realmente executaram. O arquivo histórico `app/manifest/load_yaml_file_test.go` contém testes comentados. Para mudanças de comportamento, cubra o caso alterado com teste executável e verifique a compatibilidade do fluxo anterior.
+
+## Pull requests
+
+Abra os PRs do GoWrench prontos para revisão por padrão. Use rascunho (draft) somente quando o usuário pedir explicitamente.
