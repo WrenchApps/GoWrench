@@ -54,3 +54,13 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Texto Unicode](040-unicode/spec.md) | [Plano](040-unicode/plan.md) | [Tarefas](040-unicode/tasks.md) | [Execução](040-unicode/exec.md) |
 | [Recursos HTTP](041-resources/spec.md) | [Plano](041-resources/plan.md) | [Tarefas](041-resources/tasks.md) | [Execução](041-resources/exec.md) |
 | [Encerramento do serviço](042-shutdown/spec.md) | [Plano](042-shutdown/plan.md) | [Tarefas](042-shutdown/tasks.md) | [Execução](042-shutdown/exec.md) |
+| [Idempotência entre réplicas](043-replicas/spec.md) | [Plano](043-replicas/plan.md) | [Tarefas](043-replicas/tasks.md) | [Execução](043-replicas/exec.md) |
+| [Primeiras chamadas concorrentes](044-cold-start/spec.md) | [Plano](044-cold-start/plan.md) | [Tarefas](044-cold-start/tasks.md) | [Execução](044-cold-start/exec.md) |
+| [Resposta perdida](045-lost-response/spec.md) | [Plano](045-lost-response/plan.md) | [Tarefas](045-lost-response/tasks.md) | [Execução](045-lost-response/exec.md) |
+| [Operações durante indisponibilidade](046-outage/spec.md) | [Plano](046-outage/plan.md) | [Tarefas](046-outage/tasks.md) | [Execução](046-outage/exec.md) |
+| [Expiração do lock](047-lock-expiry/spec.md) | [Plano](047-lock-expiry/plan.md) | [Tarefas](047-lock-expiry/tasks.md) | [Execução](047-lock-expiry/exec.md) |
+| [Fluxo extenso](048-long-flow/spec.md) | [Plano](048-long-flow/plan.md) | [Tarefas](048-long-flow/tasks.md) | [Execução](048-long-flow/exec.md) |
+| [Cache entre versões](049-cache-upgrade/spec.md) | [Plano](049-cache-upgrade/plan.md) | [Tarefas](049-cache-upgrade/tasks.md) | [Execução](049-cache-upgrade/exec.md) |
+| [Corpos grandes em paralelo](050-parallel-payload/spec.md) | [Plano](050-parallel-payload/plan.md) | [Tarefas](050-parallel-payload/tasks.md) | [Execução](050-parallel-payload/exec.md) |
+| [Políticas combinadas](051-combined/spec.md) | [Plano](051-combined/plan.md) | [Tarefas](051-combined/tasks.md) | [Execução](051-combined/exec.md) |
+| [Jornada de pedido](052-journey/spec.md) | [Plano](052-journey/plan.md) | [Tarefas](052-journey/tasks.md) | [Execução](052-journey/exec.md) |

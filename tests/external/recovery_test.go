@@ -4,9 +4,15 @@ package external_test
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/nats-io/nats.go"
 	"github.com/segmentio/kafka-go"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 	"wrench/app/startup/connections"
@@ -48,18 +54,55 @@ actions:
   - id: record
     type: kafkaProducer
     kafka: {connectionId: broker, topicName: orders, messageKey: "{{id}}"}`)
+	offset := int64(0)
 	for i, body := range []string{`{"id":"before"}`, `{"id":"after"}`} {
 		if i == 1 {
 			t.Log("READY_FOR_RESTART")
-			for {
-				if _, err := os.Stat("/tmp/restored"); err == nil {
-					break
+			waitForSignal(t, ctx, "/tmp/offline")
+			const during = `{"id":"during"}`
+			reading := make(chan struct{})
+			request := func(path string) int {
+				w := httptest.NewRecorder()
+				req := httptest.NewRequest("POST", path, strings.NewReader(during))
+				if path == "/record" {
+					req.Body = &observedBody{ReadCloser: req.Body, reading: reading}
 				}
-				select {
-				case <-ctx.Done():
-					t.Fatal(ctx.Err())
-				case <-time.After(200 * time.Millisecond):
-				}
+				h.ServeHTTP(w, req)
+				t.Logf("outage %s returned %d", path, w.Code)
+				return w.Code
+			}
+			if got := request("/cached"); got != 409 {
+				t.Errorf("Redis outage status %d", got)
+			}
+			if got := request("/event"); got != 204 {
+				t.Errorf("NATS outage status %d", got)
+			}
+			kafkaStatus := make(chan int, 1)
+			go func() { kafkaStatus <- request("/record") }()
+			// Signal recovery only after GoWrench has begun reading the Kafka request.
+			select {
+			case <-reading:
+			case <-ctx.Done():
+				t.Fatal("Kafka request did not start")
+			}
+			t.Log("OUTAGE_REQUESTS_SENT")
+			waitForSignal(t, ctx, "/tmp/restored")
+			if got := <-kafkaStatus; got != 200 {
+				t.Errorf("Kafka outage status %d", got)
+			}
+			// The isolated NATS server restarted with zero counters. Check admission before the next publish.
+			monitor := http.Client{Timeout: 3 * time.Second}
+			res, err := monitor.Get("http://nats:8222/varz")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var stats struct {
+				Received int `json:"in_msgs"`
+			}
+			err = json.NewDecoder(res.Body).Decode(&stats)
+			res.Body.Close()
+			if err != nil || stats.Received != 1 {
+				t.Errorf("NATS received %d after restart, err %v", stats.Received, err)
 			}
 		}
 		t.Run([]string{"before", "after"}[i], func(t *testing.T) {
@@ -99,16 +142,48 @@ actions:
 				post(t, h, "/record", body, 200)
 				reader := kafka.NewReader(kafka.ReaderConfig{Brokers: []string{"kafka:9092"}, Topic: "orders", Partition: 0})
 				defer reader.Close()
-				if err := reader.SetOffset(int64(i)); err != nil {
+				if err := reader.SetOffset(offset); err != nil {
 					t.Fatal(err)
 				}
 				readCtx, stop := context.WithTimeout(ctx, 10*time.Second)
 				defer stop()
+				if i == 1 {
+					queued, err := reader.ReadMessage(readCtx)
+					if err != nil || string(queued.Value) != `{"id":"during"}` {
+						t.Fatalf("outage delivery %s %v", queued.Value, err)
+					}
+				}
 				msg, err := reader.ReadMessage(readCtx)
+				offset = msg.Offset + 1
 				if err != nil || string(msg.Value) != body {
 					t.Fatalf("delivery %s %v", msg.Value, err)
 				}
 			})
 		})
+	}
+}
+
+type observedBody struct {
+	io.ReadCloser
+	reading chan struct{}
+	once    sync.Once
+}
+
+func (b *observedBody) Read(buf []byte) (int, error) {
+	b.once.Do(func() { close(b.reading) })
+	return b.ReadCloser.Read(buf)
+}
+
+func waitForSignal(t *testing.T, ctx context.Context, file string) {
+	t.Helper()
+	for {
+		if _, err := os.Stat(file); err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		case <-time.After(200 * time.Millisecond):
+		}
 	}
 }
