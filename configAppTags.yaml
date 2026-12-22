@@ -25,5 +25,6 @@ actions:
     type: httpRequestMock
     http:
       mock:
+        statusCode: "{{wrenchContext.response.httpStatusCode}}"
         contentType: application/json
         mirrorBody: true

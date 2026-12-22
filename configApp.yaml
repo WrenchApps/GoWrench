@@ -109,6 +109,7 @@ actions:
     type: httpRequestMock
     http:
       mock:
+        statusCode: "{{wrenchContext.response.httpStatusCode}}"
         body: "{ 'say':'Hello', 'observation': 'Will work' }"
         #mirrorBody: true
         # contentType: "application/json"

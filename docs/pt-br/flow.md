@@ -27,6 +27,7 @@ actions:
     type: httpRequestMock
     http:
       mock:
+        statusCode: 200
         mirrorBody: true
         contentType: application/json
         headers:

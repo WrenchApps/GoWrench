@@ -1,0 +1,36 @@
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 4s
+      timeout: 15s
+      retries: 10
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.4
+    command: "-jar DynamoDBLocal.jar -inMemory -sharedDb"
+  sns:
+    image: localstack/localstack:4.4.0
+    environment:
+      SERVICES: sns
+      DISABLE_EVENTS: "1"
+    healthcheck:
+      test: ["CMD", "awslocal", "sns", "list-topics"]
+      interval: 3s
+      retries: 20
+  suite:
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_ENDPOINT_URL_SNS: http://sns:4566

@@ -15,6 +15,7 @@ This reference covers HTTP endpoints and simulated responses. See the [complete 
 | `isProxy` | When true, omit method and point actionId to an httpRequest action. |
 | `actions[].id` | Unique identifier referenced by the endpoint. |
 | `actions[].type` | Use httpRequestMock for a simulated response. |
+| `actions[].runEvenIfFlowHasError` | Allows the action to run after a flow error. Cache hits and denied access still block execution. |
 
 ## httpRequestMock
 
@@ -22,10 +23,10 @@ Place these fields under `actions[].http.mock`. Omit `http.request` for this act
 
 | Field | Usage |
 | --- | --- |
-| `contentType` | Required media type, e.g. application/json. |
-| `body` | String required unless mirrorBody is true. Quote JSON as text. |
+| `contentType` | Omit to keep the current media type. |
+| `body` | Text used as the body when mirrorBody is disabled. |
 | `mirrorBody` | Set true to keep the current body and ignore body. |
-| `statusCode` | Positive HTTP status overrides the current value, initially 200. |
+| `statusCode` | Required for every mock, including mirrorBody. Use 200 or an expression resolving to a valid HTTP status, such as `"{{wrenchContext.response.httpStatusCode}}"` to retain the current status. |
 | `headers` | Map of strings replacing the current response headers. |
 
 ## Startup

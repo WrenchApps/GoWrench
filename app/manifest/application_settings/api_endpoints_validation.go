@@ -19,10 +19,8 @@ func apiEndpointsValidation() validation.ValidateResult {
 				action, err := appSettings.GetActionById(endpoint.ActionID)
 				if err != nil {
 					result.AddError(err.Error())
-				}
-
-				if endpoint.IsProxy && action.Type != action_settings.ActionTypeHttpRequest &&
-					endpoint.IsProxy && action.Type != action_settings.ActionTypeHttpRequestMock {
+				} else if endpoint.IsProxy && action.Type != action_settings.ActionTypeHttpRequest &&
+					action.Type != action_settings.ActionTypeHttpRequestMock {
 					result.AddError("when endpoint is Proxy the action type should be httpRequest or httpRequestMock")
 				}
 			}

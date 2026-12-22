@@ -1,6 +1,6 @@
 ---
 name: gowrench-actions
-description: Implementar ou corrigir actions do GoWrench, incluindo tipos, handlers de integração, funções, expressões e passagem de body entre ações.
+description: Implementar ou corrigir actions do GoWrench, incluindo tipos, handlers de integração, funções, DynamoDB, assinatura e passagem de body entre ações.
 ---
 
 # Actions do GoWrench
@@ -15,6 +15,13 @@ Para uma transformação, acompanhe `ActionTypeFuncHash` até `app/handlers/func
 
 ## Dados do fluxo
 
-Em `app/contexts/body_context.go`, `GetBody(settings)` resolve `body.use` ou lê o corpo atual. Para resultados de transformação, use `SetBodyAction`. Com `body.preserveCurrentBody` ativo, o resultado fica guardado pelo ID da action e o corpo atual permanece intacto.
+Em `app/contexts/body_context.go`, `GetBody(settings)` retorna `([]byte, error)`. Trate o erro de referência ausente antes de produzir efeitos. Sem `body.use` ou com `{{bodyContext.currentBody}}`, lê o corpo atual. Para resultados de transformação, use `SetBodyAction`. Com `body.preserveCurrentBody` ativo, o resultado fica guardado pelo ID da action e o corpo atual permanece intacto.
 
-Teste a action isolada por `actionId` e em `flowActionId`. Num fluxo com duas ações, preserve o resultado da primeira, confira que o corpo corrente não mudou e leia o resultado pela referência na segunda. Confira também a ausência do bloco obrigatório e que cache ou erro anterior evita efeitos externos.
+Teste a action isolada por `actionId` e em `flowActionId`. Num fluxo com duas ações, preserve o resultado da primeira, confira que o corpo corrente não mudou e leia o resultado pela referência na segunda. Confira também a ausência do bloco obrigatório e teste o tratamento de erros descrito abaixo.
+
+## Integrações e erros
+
+- Confira também `ActionSettings.checkTypes`. Teste blocos ausentes e subcampos ausentes separadamente. A validação do tipo pode ser alcançada depois de um acesso a ponteiro.
+- Para `dynamodb`, rastreie `dynamodb.tableId` em `configAppDynamodb.yaml`, validação cruzada, `app/startup/connections/startup_dynamodb.go` e `buildChainToAction`. Teste a operação com uma tabela isolada e confira a implementação do comando no handler.
+- Para `funcSignature`, acompanhe `func.sign` em `configAppSignature.yaml`, a referência em `keys` e a carga em `app/startup/keys`. Use material de teste descartável.
+- No fluxo normal, pule efeitos após erro. Com `runEvenIfFlowHasError: true`, teste a recuperação e o status final. Mesmo com essa opção, cache e acesso negado impedem a execução.

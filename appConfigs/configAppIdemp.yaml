@@ -35,4 +35,5 @@ actions:
     type: httpRequestMock
     http:
       mock:
+        statusCode: "{{wrenchContext.response.httpStatusCode}}"
         mirrorBody: true
