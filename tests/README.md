@@ -188,8 +188,39 @@ go test ./tests/integration -run '^$' -bench '^BenchmarkLargePayload$' -benchmem
 O grupo core verifica expiração e repetição de pedidos com chaves iguais, ausentes e
 prefixadas por consumidor. O script recovery cria um projeto Compose isolado, interrompe
 Redis, NATS e Kafka e verifica as operações após a volta dos serviços com o mesmo roteador.
-O workflow de regressão roda esse script após Kafka. Não há tráfego durante a parada.
+O workflow de regressão roda esse script após Kafka. A partir da spec 046, o teste também envia pedidos durante a parada.
 
 Os testes registram inclusive comportamentos indesejados. Consulte o [índice de
 execuções](../specs/README.md) para interpretar respostas compartilhadas entre consumidores,
 rejeição da chave nova, falhas de data, arredondamento e interrupção de requisições.
+
+## Cenários críticos 043 a 052
+
+Rode os comandos a partir da raiz. O grupo core valida autenticação, cache, limite e mapas
+no mesmo endpoint. A suíte local inclui uma jornada de seis ações e quatro uploads
+simultâneos de 4 MiB.
+
+```powershell
+go test -v ./...
+go test -race -shuffle=on -count=3 ./app/contexts ./app/startup/token_credentials ./tests/integration
+./tests/external/run.ps1 core
+./tests/external/cluster.ps1
+./tests/external/recovery.ps1
+```
+
+O script cluster precisa do commit `9df8b01` no histórico Git. Ele compila a revisão
+anterior, o código do diretório atual e um binário com detector de corrida. Os processos
+compartilham somente o Redis de teste e um destino HTTP local. Dois casos aguardam
+individualmente a expiração real de 20 segundos do lock. A comparação nos dois sentidos
+cobre o manifesto de pedidos da suíte. Versões de clientes podem ser diferentes.
+
+Na inicialização concorrente, o processo com `-race` para no primeiro relatório.
+O teste registra a corrida conhecida em `GetRedsyncInstance` e falha para relatórios
+inesperados. Para fazer a corrida conhecida também falhar, defina
+`GOWRENCH_STRICT_REGRESSION=1` ao executar `cluster.ps1`. Se a corrida não ocorrer,
+o teste verifica as oito respostas e seus efeitos.
+
+O script recovery aguarda a parada dos contêineres descartáveis e inicia pedidos antes
+de reativá-los. A leitura no Kafka confere a mensagem enviada durante a parada. Para
+NATS, o contador do servidor confirma a entrada após a reconexão. Esse contador não
+comprova entrega a um assinante durante a interrupção.

@@ -64,8 +64,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: ${{ matrix.service == 'core' && '0' || '1' }}
       - shell: pwsh
         run: ./tests/external/run.ps1 ${{ matrix.service }}
+      - name: Verify replicas and shared cache across revisions
+        if: matrix.service == 'core'
+        shell: pwsh
+        run: ./tests/external/cluster.ps1
       - name: Verify Redis, NATS and Kafka recovery
         if: matrix.service == 'kafka'
         shell: pwsh

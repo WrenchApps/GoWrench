@@ -1,0 +1,1 @@
+- [x] Cenário observável e reproduzível com dados fictícios e ambiente isolado.

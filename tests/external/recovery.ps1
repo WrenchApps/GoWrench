@@ -17,6 +17,13 @@ try {
     }
     docker @compose stop redis nats kafka
     if ($LASTEXITCODE) { throw 'Stop failed' }
+    docker exec $name touch /tmp/offline
+    if ($LASTEXITCODE) { throw 'Cannot signal outage' }
+    $deadline = (Get-Date).AddSeconds(40)
+    while (-not (docker logs $name | Select-String OUTAGE_REQUESTS_SENT)) {
+        if ((Get-Date) -gt $deadline -or (docker inspect -f '{{.State.Running}}' $name) -ne 'true') { throw 'Outage requests did not complete' }
+        Start-Sleep -Seconds 1
+    }
     docker @compose up -d --wait --wait-timeout 60 redis nats kafka
     if ($LASTEXITCODE) { throw 'Recovery failed' }
     docker exec $name touch /tmp/restored
