@@ -25,7 +25,7 @@ Com Go 1.23 local, use os comandos a partir de `go test`. Para reproduzir uma fa
 
 - `app/contexts` verifica seleção e preservação de corpo e valores alternativos.
 - `tests/integration` usa os dois manifestos da documentação, valida a configuração e exercita o roteador em memória. Não executa o processo principal, arquivos de ambiente, serviço de rede ou integrações externas.
-- Para verificar todos os pacotes, use `go test -v ./...`. Na referência inicial, o vet já acusava a condição TLS em `tls_settings.go:36` e o predicado repetido em `api_endpoints_validation.go:24`. Para separar os resultados durante o diagnóstico, `go test -vet=off -count=1 -v ./...` executa os testes sem essas verificações. Mantenha a verificação normal na CI.
+- Para verificar todos os pacotes com as verificações padrão do Go, use `go test -v ./...`. Os testes de manifesto cobrem os tipos de certificado TLS e as referências de actions em proxies.
 
 Ao detectar divergência, registre a versão, a entrada e a diferença observada antes de modificar as expectativas. Use somente dados fictícios.
 
