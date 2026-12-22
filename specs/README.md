@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+Correção de concorrência — [Inicialização do RedSync e dos clientes HTTP](054-redis-initialization/spec.md) · [Evidências](054-redis-initialization/exec.md).
+
 A referência de produção analisada é o código de 7972005. Os testes usam dados fictícios.
 Consulte [como executar](../tests/README.md) e a [base inicial](001-testing-foundation/spec.md).
 

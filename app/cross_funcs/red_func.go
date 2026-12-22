@@ -1,32 +1,29 @@
 package cross_funcs
 
 import (
+	"sync"
+
 	"wrench/app/startup/connections"
 
 	"github.com/go-redsync/redsync/v4"
-	"github.com/go-redsync/redsync/v4/redis"
 	redisync "github.com/go-redsync/redsync/v4/redis/goredis/v9"
 )
 
-var redsyncs map[string]*redsync.Redsync
+var (
+	redsyncMu sync.Mutex
+	redsyncs  = make(map[string]*redsync.Redsync)
+)
 
 func GetRedsyncInstance(redisConnectionId string) *redsync.Redsync {
+	redsyncMu.Lock()
+	defer redsyncMu.Unlock()
 
-	if len(redsyncs) == 0 {
-		redsyncs = make(map[string]*redsync.Redsync)
+	if rs := redsyncs[redisConnectionId]; rs != nil {
+		return rs
 	}
 
-	rs := redsyncs[redisConnectionId]
-
-	if rs == nil {
-		var pool redis.Pool
-
-		redisClient, _ := connections.GetRedisConnection(redisConnectionId)
-		pool = redisync.NewPool(redisClient)
-
-		rs = redsync.New(pool)
-		redsyncs[redisConnectionId] = rs
-	}
-
+	redisClient, _ := connections.GetRedisConnection(redisConnectionId)
+	rs := redsync.New(redisync.NewPool(redisClient))
+	redsyncs[redisConnectionId] = rs
 	return rs
 }

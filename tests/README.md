@@ -214,11 +214,9 @@ compartilham somente o Redis de teste e um destino HTTP local. Dois casos aguard
 individualmente a expiração real de 20 segundos do lock. A comparação nos dois sentidos
 cobre o manifesto de pedidos da suíte. Versões de clientes podem ser diferentes.
 
-Na inicialização concorrente, o processo com `-race` para no primeiro relatório.
-O teste registra a corrida conhecida em `GetRedsyncInstance` e falha para relatórios
-inesperados. Para fazer a corrida conhecida também falhar, defina
-`GOWRENCH_STRICT_REGRESSION=1` ao executar `cluster.ps1`. Se a corrida não ocorrer,
-o teste verifica as oito respostas e seus efeitos.
+Na inicialização concorrente, qualquer relatório de corrida reprova o teste.
+O cenário exige oito respostas 201 com um efeito por ID. Para verificar o
+compartilhamento por conexão em memória, rode `go test -race ./app/cross_funcs`.
 
 O script recovery aguarda a parada dos contêineres descartáveis e inicia pedidos antes
 de reativá-los. A leitura no Kafka confere a mensagem enviada durante a parada. Para
