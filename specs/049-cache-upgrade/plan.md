@@ -5,3 +5,4 @@ Compartilhar Redis entre binários de duas revisões e comparar respostas e cham
 ## Constitution Check
 
 Manter YAML, validação e contratos existentes (I–IV). Isolar processos e dados, limitar esperas, medir efeitos e reutilizar a suíte sem dependências novas (V–VIII).
+No script de cluster, desativar metadados VCS apenas nos builds de teste e guardar executáveis em volume Docker descartável. Reproduzir o erro com donos distintos no Linux e verificar a limpeza.
