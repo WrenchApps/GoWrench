@@ -1,0 +1,36 @@
+name: Regression
+on:
+  pull_request:
+    branches: [main, 'rc/*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -race -shuffle=on -count=3 ./app/contexts ./app/startup/token_credentials ./tests/integration
+      - run: go test ./tests/integration -run '^$' -bench BenchmarkAPI -benchmem -count=3
+
+  external:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [core, kafka, dynamodb, sns]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: ./tests/external/run.ps1 ${{ matrix.service }}
