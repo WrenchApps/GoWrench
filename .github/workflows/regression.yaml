@@ -1,7 +1,8 @@
 name: Regression
 on:
   pull_request:
-    branches: [main, 'rc/*']
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
