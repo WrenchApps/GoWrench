@@ -31,3 +31,15 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Carga HTTP](016-load-testing/spec.md) | [Plano](016-load-testing/plan.md) | [Tarefas](016-load-testing/tasks.md) | [Carga](016-load-testing/exec.md) |
 | [Cobertura de código](017-code-coverage/spec.md) | [Plano](017-code-coverage/plan.md) | [Tarefas](017-code-coverage/tasks.md) | [Cobertura](017-code-coverage/exec.md) |
 | [Observabilidade](018-observability-testing/spec.md) | [Plano](018-observability-testing/plan.md) | [Tarefas](018-observability-testing/tasks.md) | [OpenTelemetry](018-observability-testing/exec.md) |
+| [Mapas de contrato](020-contract-maps/spec.md) | [Plano](020-contract-maps/plan.md) | [Tarefas](020-contract-maps/tasks.md) | [Execução](020-contract-maps/exec.md) |
+| [Expressões](021-expression-engine/spec.md) | [Plano](021-expression-engine/plan.md) | [Tarefas](021-expression-engine/tasks.md) | [Execução](021-expression-engine/exec.md) |
+| [Validação de manifestos](022-manifest-validation/spec.md) | [Plano](022-manifest-validation/plan.md) | [Tarefas](022-manifest-validation/tasks.md) | [Execução](022-manifest-validation/exec.md) |
+| [Autorização](023-auth-authorization/spec.md) | [Plano](023-auth-authorization/plan.md) | [Tarefas](023-auth-authorization/tasks.md) | [Execução](023-auth-authorization/exec.md) |
+| [Proxy HTTP](024-http-proxy/spec.md) | [Plano](024-http-proxy/plan.md) | [Tarefas](024-http-proxy/tasks.md) | [Execução](024-http-proxy/exec.md) |
+| [Propagação de erros](025-error-propagation/spec.md) | [Plano](025-error-propagation/plan.md) | [Tarefas](025-error-propagation/tasks.md) | [Execução](025-error-propagation/exec.md) |
+| [Funções](026-action-functions/spec.md) | [Plano](026-action-functions/plan.md) | [Tarefas](026-action-functions/tasks.md) | [Execução](026-action-functions/exec.md) |
+| [Operações DynamoDB](027-dynamodb/spec.md) | [Plano](027-dynamodb/plan.md) | [Tarefas](027-dynamodb/tasks.md) | [Execução](027-dynamodb/exec.md) |
+| [Leitura de arquivos](028-file-reader/spec.md) | [Plano](028-file-reader/plan.md) | [Tarefas](028-file-reader/tasks.md) | [Execução](028-file-reader/exec.md) |
+| [Ciclo de credenciais](029-token-lifecycle/spec.md) | [Plano](029-token-lifecycle/plan.md) | [Tarefas](029-token-lifecycle/tasks.md) | [Execução](029-token-lifecycle/exec.md) |
+| [Carga de configuração](030-configuration-loading/spec.md) | [Plano](030-configuration-loading/plan.md) | [Tarefas](030-configuration-loading/tasks.md) | [Execução](030-configuration-loading/exec.md) |
+| [Inicialização](031-startup/spec.md) | [Plano](031-startup/plan.md) | [Tarefas](031-startup/tasks.md) | [Execução](031-startup/exec.md) |

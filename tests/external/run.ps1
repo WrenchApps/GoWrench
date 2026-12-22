@@ -13,7 +13,7 @@ if ($Service -ne 'core') {
 }
 try {
     if ($Service -eq 'core') {
-        docker @compose run --rm suite go test -tags=external -count=1 -timeout=60s -v -run '^TestServices$' ./tests/external
+        docker @compose run --rm -e GOWRENCH_STRICT_REGRESSION suite go test -tags=external -count=1 -timeout=60s -v -run '^TestServices$' ./tests/external
     } else {
         docker @compose up -d --wait --wait-timeout 120 $Service
         if ($LASTEXITCODE -ne 0) { throw "Startup failed for $Service" }
