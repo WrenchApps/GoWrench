@@ -159,14 +159,10 @@ func TestCluster(t *testing.T) {
 		}
 		if len(reports) > 0 {
 			report, err := os.ReadFile(reports[0])
-			if err != nil || !strings.Contains(string(report), "WARNING: DATA RACE") || !strings.Contains(string(report), "cross_funcs.GetRedsyncInstance") {
-				t.Fatalf("unexpected race report %v %s", err, report)
+			if err != nil {
+				t.Fatal(err)
 			}
-			t.Logf("known cold-start race in GetRedsyncInstance; child halted before completion:\n%s", report)
-			if os.Getenv("GOWRENCH_STRICT_REGRESSION") == "1" {
-				t.Error("concurrent Redis initialization")
-			}
-			return
+			t.Fatalf("race during concurrent startup:\n%s", report)
 		}
 		for i, result := range results {
 			id := fmt.Sprintf("first%d", i)

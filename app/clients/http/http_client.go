@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"wrench/app/startup/tls_load"
 
 	"go.opentelemetry.io/otel/trace"
@@ -17,10 +18,14 @@ import (
 var httpClient *http.Client = new(http.Client)
 var httpClientInsecure *http.Client
 
-var clients map[string]*http.Client = map[string]*http.Client{}
+var clientsMu sync.Mutex
+var clients = make(map[string]*http.Client)
 
 func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
 	clientKey := fmt.Sprintf("%s-%s", strconv.FormatBool(request.Insecure), request.TlsId)
+
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
 
 	client := clients[clientKey]
 	if client != nil {
@@ -36,7 +41,8 @@ func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
 			return nil, tlsErr
 		}
 
-		tlsConfig = tlsConfigById
+		// Clients with different verification settings can use the same TLS ID.
+		tlsConfig = tlsConfigById.Clone()
 	}
 
 	if tlsConfig == nil {
