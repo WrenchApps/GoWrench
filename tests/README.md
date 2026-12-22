@@ -155,3 +155,19 @@ go tool cover -html=coverage.out -o coverage.html
 
 O percentual mede instruções dos pacotes de app atingidas pelos testes locais. Exclui os
 serviços externos e os perfis do k6. Não há percentual mínimo para aprovação.
+
+## Diagnóstico das regressões 020, 025 e 031
+
+A suíte padrão registra o comportamento atual. Para exigir erro 500 sem panic,
+bloqueio da segunda chamada após atingir o limite e recuperação automática de /hc,
+execute em PowerShell com Go e Docker disponíveis. Esses casos falham na versão atual.
+
+```powershell
+$env:GOWRENCH_STRICT_REGRESSION = '1'
+try {
+    go test -count=1 ./tests/integration ./app/startup -run 'TestContractSequence|TestHealthStartup'
+    ./tests/external/run.ps1 core
+} finally {
+    Remove-Item Env:GOWRENCH_STRICT_REGRESSION -ErrorAction SilentlyContinue
+}
+```

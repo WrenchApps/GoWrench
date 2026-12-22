@@ -1,0 +1,1 @@
+- [x] Resultado observável, isolamento e limites definidos.

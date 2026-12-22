@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -68,6 +69,8 @@ rateLimits:
 api:
   endpoints:
     - {route: /orders, method: post, idempId: orders, actionId: create}
+    - {route: /recover-limit, method: post, rateLimitId: once, actionId: recover}
+    - {route: /recover-orders, method: post, idempId: orders, actionId: recover}
     - {route: /concurrent, method: post, idempId: orders, actionId: slow}
     - {route: /limited, method: get, rateLimitId: once, actionId: ok}
     - {route: /publish, method: post, actionId: send}
@@ -78,6 +81,11 @@ actions:
       request: {method: post, url: "` + backend.URL + `/concurrent"}
   - id: create
     type: httpRequest
+    http:
+      request: {method: post, url: "` + backend.URL + `"}
+  - id: recover
+    type: httpRequest
+    runEvenIfFlowHasError: true
     http:
       request: {method: post, url: "` + backend.URL + `"}
   - id: ok
@@ -150,6 +158,35 @@ actions:
 		check("other", before+2)
 		if calls.Load() != before+2 {
 			t.Fatalf("expected two calls, got %d", calls.Load()-before)
+		}
+	})
+	t.Run("IdempotencyWithRecovery", func(t *testing.T) {
+		before := calls.Load()
+		for i := 0; i < 2; i++ {
+			r := httptest.NewRequest("POST", "/recover-orders", nil)
+			r.Header.Set("X-Order", "recovery")
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != 201 || calls.Load()-before != 1 {
+				t.Fatalf("status=%d calls=%d", w.Code, calls.Load()-before)
+			}
+		}
+	})
+	t.Run("RateLimitWithRecovery", func(t *testing.T) {
+		before := calls.Load()
+		post(t, h, "/recover-limit", "{}", 201)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("POST", "/recover-limit", nil))
+		if w.Header().Get("Retry-After") == "" {
+			t.Fatal("limit was not reached")
+		}
+		// Recovery currently overrides the rate limit and repeats the operation.
+		wantStatus, wantCalls := 201, int32(2)
+		if os.Getenv("GOWRENCH_STRICT_REGRESSION") == "1" {
+			wantStatus, wantCalls = 429, 1
+		}
+		if w.Code != wantStatus || calls.Load()-before != wantCalls {
+			t.Errorf("limited response = %d, total calls = %d, want %d and %d", w.Code, calls.Load()-before, wantStatus, wantCalls)
 		}
 	})
 	t.Run("Redis", func(t *testing.T) {

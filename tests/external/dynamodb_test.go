@@ -9,6 +9,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"strings"
 	"testing"
 	"time"
 )
@@ -48,9 +49,15 @@ func TestDynamoDB(t *testing.T) {
 api:
   endpoints:
     - {route: /create, method: post, actionId: insert}
+    - {route: /update, method: post, actionId: update}
+    - {route: /upsert, method: post, actionId: upsert}
+    - {route: /list, method: post, actionId: list}
     - {route: /read, method: post, actionId: read}
     - {route: /delete, method: post, actionId: remove}
 actions:
+  - {id: update, type: dynamodb, dynamodb: {tableId: orders, command: update}}
+  - {id: upsert, type: dynamodb, dynamodb: {tableId: orders, command: createOrUpdate}}
+  - {id: list, type: dynamodb, dynamodb: {tableId: orders, command: list}}
   - {id: insert, type: dynamodb, dynamodb: {tableId: orders, command: create}}
   - {id: read, type: dynamodb, dynamodb: {tableId: orders, command: get, key: {partitionKeyValue: A1}}}
   - {id: remove, type: dynamodb, dynamodb: {tableId: orders, command: delete, key: {partitionKeyValue: A1}}}`)
@@ -67,6 +74,20 @@ actions:
 	}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Keep the SDK-seeded record intact while characterizing the current failures.
+	for path, fragment := range map[string]string{
+		"/create": "partition key id not exist",
+		"/update": "partition key id not exist",
+		"/upsert": "ValidationException",
+		"/list":   "not implemented",
+	} {
+		t.Run("existing"+path, func(t *testing.T) {
+			body := post(t, h, path, `{"id":"A1","state":"updated"}`, 500)
+			if !strings.Contains(body, fragment) {
+				t.Errorf("expected %q, got %q", fragment, body)
+			}
+		})
 	}
 	var item map[string]string
 	got := post(t, h, "/read", "{}", 200)
