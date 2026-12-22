@@ -1,0 +1,1 @@
+- [x] Objetivo, limites e evidências verificáveis definidos.
