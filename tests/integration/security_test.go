@@ -15,9 +15,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	client "wrench/app/clients/http"
 	keys "wrench/app/startup/keys"
 	"wrench/app/startup/tls_load"
 )
@@ -58,6 +60,39 @@ actions:
 	if len(keys.ErrorLoadKeys)+len(tls_load.ErrorLoadTls) > 0 {
 		t.Fatal(keys.ErrorLoadKeys, tls_load.ErrorLoadTls)
 	}
+	t.Run("concurrent client settings", func(t *testing.T) {
+		base, err := tls_load.GetTlsConfigById("outbound")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var results [16]*http.Client
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i := range results {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				c, err := client.GetHttpClient(&client.HttpClientRequestData{TlsId: "outbound", Insecure: i%2 == 1})
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				results[i] = c
+			}()
+		}
+		close(start)
+		wg.Wait()
+		for i, c := range results {
+			if c == nil || c != results[i%2] {
+				t.Fatalf("inconsistent HTTP client at index %d", i)
+			}
+			cfg := c.Transport.(*http.Transport).TLSClientConfig
+			if cfg == base || cfg.InsecureSkipVerify != (i%2 == 1) || len(cfg.Certificates) == 0 {
+				t.Fatalf("TLS settings not isolated for client %d", i)
+			}
+		}
+	})
 	t.Run("client certificate", func(t *testing.T) {
 		clientTLS, err := tls_load.GetTlsConfigById("outbound")
 		if err != nil {
