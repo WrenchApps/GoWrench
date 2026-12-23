@@ -40,3 +40,17 @@ Place these fields under `actions[].http.mock`. Omit `http.request` for this act
 Choose one config source. If both variables are empty, the process looks for `../../configApp.yaml` relative to its working directory. For Docker, provide a path inside the container.
 
 To inject a service name, set `service.name` to `"{{SERVICE_NAME}}"` and add `-e SERVICE_NAME=demo` before the image name in the Docker command. Replacement occurs before YAML parsing.
+
+## Idempotency for long operations
+
+Under `idemps`, `ttlInSeconds` controls how long Redis keeps the response after processing.
+For example, `ttlInSeconds: 300` retains the response for five minutes. Existing YAML needs no changes.
+
+The processing lock lasts 20 seconds and renews every third of that interval while the action runs.
+A competing request with the same key receives the cached response if available, or HTTP 409
+if it exhausts its attempts while the lock is busy.
+
+If renewal fails, the action can finish and its response is not cached. A stale owner cannot
+overwrite an existing receipt. On Redis Cluster, ownership verification and conditional storage
+use separate commands to preserve keys in different slots. For irreversible operations, check
+the order identity at the destination too. A Redis outage or lost response can allow another execution.

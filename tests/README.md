@@ -74,7 +74,7 @@ O caso KnownCreateFailure caracteriza o HTTP 500 observado no create do DynamoDB
 Com Go 1.23, execute os pacotes locais ou acrescente estes argumentos ao contêiner Go da primeira seção.
 
 ```powershell
-go test -race -shuffle=on -count=3 ./app/contexts ./app/startup/token_credentials ./tests/integration
+go test -race -shuffle=on -count=3 ./app/handlers ./app/cross_funcs ./app/contexts ./app/startup/token_credentials ./tests/integration
 go test ./tests/integration -run '^$' -bench BenchmarkAPI -benchmem -count=3
 ```
 
@@ -202,7 +202,7 @@ simultâneos de 4 MiB.
 
 ```powershell
 go test -v ./...
-go test -race -shuffle=on -count=3 ./app/contexts ./app/startup/token_credentials ./tests/integration
+go test -race -shuffle=on -count=3 ./app/handlers ./app/cross_funcs ./app/contexts ./app/startup/token_credentials ./tests/integration
 ./tests/external/run.ps1 core
 ./tests/external/cluster.ps1
 ./tests/external/recovery.ps1
@@ -210,8 +210,7 @@ go test -race -shuffle=on -count=3 ./app/contexts ./app/startup/token_credential
 
 O script cluster precisa do commit `9df8b01` no histórico Git. Ele compila a revisão
 anterior, o código do diretório atual e um binário com detector de corrida. Os processos
-compartilham somente o Redis de teste e um destino HTTP local. Dois casos aguardam
-individualmente a expiração real de 20 segundos do lock. A comparação nos dois sentidos
+compartilham somente o Redis de teste e um destino HTTP local. LostResponse aguarda a expiração do lock após um panic. LockExpiry mantém o destino ocupado por mais de 20 s e exige 409 para a tentativa concorrente. LostOwnership e ForeignLock simulam troca de proprietário com e sem recibo novo. A comparação nos dois sentidos
 cobre o manifesto de pedidos da suíte. Versões de clientes podem ser diferentes.
 
 Na inicialização concorrente, qualquer relatório de corrida reprova o teste.

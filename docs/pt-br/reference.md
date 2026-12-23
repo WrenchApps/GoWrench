@@ -40,3 +40,18 @@ Defina os campos abaixo em `actions[].http.mock`. Omita `http.request` nesse tip
 Escolha uma fonte de configuração. Com ambas as variáveis vazias, o processo busca `../../configApp.yaml` a partir do diretório de trabalho. No Docker, informe um caminho interno do contêiner.
 
 Para injetar o nome do serviço, defina `service.name` como `"{{SERVICE_NAME}}"` e adicione `-e SERVICE_NAME=demo` antes do nome da imagem no comando Docker. A substituição ocorre antes da leitura do YAML pelo parser.
+
+## Idempotência em operações longas
+
+Em `idemps`, `ttlInSeconds` controla por quanto tempo o Redis guarda a resposta após o processamento.
+Por exemplo, `ttlInSeconds: 300` mantém a resposta por cinco minutos. Não é necessário mudar o YAML.
+
+O lock de processamento dura 20 segundos e é renovado a cada terço desse prazo enquanto a
+ação está em andamento. Se outra chamada usar a mesma chave, ela recebe a resposta em cache
+quando disponível ou HTTP 409 se esgotar as tentativas enquanto o lock estiver ocupado.
+
+Se a renovação falhar, a ação em andamento pode concluir e a resposta não é salva. Uma réplica
+que perdeu o lock não sobrescreve uma resposta já gravada. No Redis Cluster, a confirmação
+de propriedade e a gravação condicional são comandos separados para preservar chaves em slots
+distintos. Para operações irreversíveis, valide a identidade do pedido também no destino.
+Uma queda do Redis ou a perda de uma resposta pode permitir nova execução.
