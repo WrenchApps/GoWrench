@@ -102,7 +102,12 @@ func TestCluster(t *testing.T) {
 	var mu sync.Mutex
 	calls := map[string]int{}
 	count := func(id string) int { mu.Lock(); defer mu.Unlock(); return calls[id] }
-	entered, release := make(chan struct{}), make(chan struct{})
+	type barrier struct{ entered, release chan struct{} }
+	blocked := map[string]barrier{
+		"slow":     {make(chan struct{}), make(chan struct{})},
+		"replaced": {make(chan struct{}), make(chan struct{})},
+		"foreign":  {make(chan struct{}), make(chan struct{})},
+	}
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var input struct{ ID string }
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -119,10 +124,10 @@ func TestCluster(t *testing.T) {
 		case id == "lost" && n == 1:
 			// Record the effect, then drop the connection without sending a response.
 			panic(http.ErrAbortHandler)
-		case id == "slow" && n == 1:
-			close(entered)
+		case blocked[id].entered != nil && n == 1:
+			close(blocked[id].entered)
 			select {
-			case <-release:
+			case <-blocked[id].release:
 			case <-time.After(32 * time.Second):
 			}
 		case id == "shared":
@@ -238,23 +243,83 @@ func TestCluster(t *testing.T) {
 			t.Errorf("effects after expiry %d", count("lost"))
 		}
 	})
-	t.Run("LockExpiry", func(t *testing.T) {
-		unblock := sync.OnceFunc(func() { close(release) })
-		defer unblock()
+	startBlocked := func(t *testing.T, id string) func() {
+		t.Helper()
+		unblock := sync.OnceFunc(func() { close(blocked[id].release) })
+		t.Cleanup(unblock)
 		done := make(chan receipt, 1)
-		go func() { done <- placeOrder(a, "slow") }()
+		go func() { done <- placeOrder(a, id) }()
 		select {
-		case <-entered:
+		case <-blocked[id].entered:
 		case <-time.After(4 * time.Second):
 			t.Fatal("first operation never started")
 		}
-		waitExpiry(t)
-		check(t, placeOrder(b, "slow"), "slow", 2)
-		unblock()
-		check(t, <-done, "slow", 1)
+		return func() {
+			unblock()
+			check(t, <-done, id, 1)
+		}
+	}
+	client := redis.NewClient(&redis.Options{Addr: "redis:6379"})
+	defer client.Close()
+	ctx := context.Background()
+	activeLock := func(t *testing.T) string {
+		t.Helper()
+		keys, err := client.Keys(ctx, "cluster:/orders:*:lock").Result()
+		if err != nil || len(keys) != 1 {
+			t.Fatalf("expected one active lock, got %v err %v", keys, err)
+		}
+		return keys[0]
+	}
+	t.Run("LockExpiry", func(t *testing.T) {
+		finish := startBlocked(t, "slow")
+		key := activeLock(t)
+		token, err := client.Get(ctx, key).Result()
+		if err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(21 * time.Second)
+		if owner, err := client.Get(ctx, key).Result(); err != nil || owner != token {
+			t.Errorf("lock ownership lost during processing: %v", err)
+		}
+		if retry := placeOrder(b, "slow"); retry.status != 409 {
+			t.Errorf("expected conflict, got %+v", retry)
+		}
+		finish()
 		check(t, placeOrder(b, "slow"), "slow", 1)
-		if count("slow") != 2 {
+		if count("slow") != 1 {
 			t.Errorf("effects %d", count("slow"))
+		}
+		dataKey := strings.TrimSuffix(key, ":lock") + ":data"
+		if ttl, err := client.TTL(ctx, dataKey).Result(); err != nil || ttl < 55*time.Second || ttl > 60*time.Second {
+			t.Errorf("cache TTL %v err %v", ttl, err)
+		}
+	})
+	t.Run("LostOwnership", func(t *testing.T) {
+		finish := startBlocked(t, "replaced")
+		if n, err := client.Del(ctx, activeLock(t)).Result(); err != nil || n != 1 {
+			t.Fatalf("cannot simulate loss of lock: %d %v", n, err)
+		}
+		check(t, placeOrder(b, "replaced"), "replaced", 2)
+		finish()
+		check(t, placeOrder(b, "replaced"), "replaced", 2)
+		if count("replaced") != 2 {
+			t.Errorf("effects %d", count("replaced"))
+		}
+	})
+	t.Run("ForeignLock", func(t *testing.T) {
+		finish := startBlocked(t, "foreign")
+		key := activeLock(t)
+		// A successor has acquired the lock but has not yet produced a receipt.
+		if err := client.Set(ctx, key, "other-owner", 20*time.Second).Err(); err != nil {
+			t.Fatal(err)
+		}
+		finish()
+		if owner, err := client.Get(ctx, key).Result(); err != nil || owner != "other-owner" {
+			t.Errorf("successor lock changed: %v", err)
+		}
+		dataKey := strings.TrimSuffix(key, ":lock") + ":data"
+		if n, err := client.Exists(ctx, dataKey).Result(); err != nil || n != 0 {
+			t.Errorf("stale owner wrote a receipt: count=%d err=%v", n, err)
 		}
 	})
 }

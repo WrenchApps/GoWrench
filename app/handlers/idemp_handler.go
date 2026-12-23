@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 	"wrench/app"
@@ -21,6 +22,8 @@ import (
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 )
+
+const idempLockTTL = 20 * time.Second
 
 type IdempHandler struct {
 	Next             Handler
@@ -63,10 +66,11 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 		mutex = rd.NewMutex(redisKeyLock,
 			redsync.WithTries(5),
 			redsync.WithRetryDelay(500*time.Millisecond),
-			redsync.WithExpiry(20*time.Second),
+			redsync.WithExpiry(idempLockTTL),
 		)
 
 		if err := mutex.Lock(); err != nil {
+			mutex = nil
 			msg := "the distributed lock block request"
 			handler.setHasError(span, msg, err, 409, wrenchContext, bodyContext)
 			failed = true
@@ -101,10 +105,20 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	}
 
 	if handler.Next != nil {
-		handler.Next.Do(ctx, wrenchContext, bodyContext)
+		if mutex != nil && !failed && !wrenchContext.HasCache {
+			err := runWithRenewal(ctx, idempLockTTL/3, mutex.ExtendContext, func() {
+				handler.Next.Do(ctx, wrenchContext, bodyContext)
+			})
+			if err != nil {
+				failed = true
+				app.LogError2("could not renew idempotency lock", err)
+			}
+		} else {
+			handler.Next.Do(ctx, wrenchContext, bodyContext)
+		}
 	}
 
-	if !wrenchContext.HasError &&
+	if mutex != nil && !failed && !wrenchContext.HasError &&
 		!wrenchContext.HasCache {
 
 		idempBody := idempBodyContext{
@@ -116,11 +130,13 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 
 		ttl := time.Duration(handler.IdempSettings.TtlInSeconds) * time.Second
 
-		redisValue, _ := json.Marshal(idempBody)
-		err := uClient.Set(ctx, redisKeyData, string(redisValue), ttl).Err()
-
+		redisValue, err := json.Marshal(idempBody)
+		if err == nil {
+			err = storeOwnedResponse(ctx, uClient, mutex, redisKeyData, redisValue, ttl)
+		}
 		if err != nil {
 			failed = true
+			app.LogError2("could not cache idempotent response", err)
 		}
 	}
 
@@ -133,6 +149,73 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	handler.setTraceSpanAttributes(span, redisKeyData, handler.IdempSettings.Id, handler.IdempSettings.RedisConnectionId)
 	duration := time.Since(start).Seconds() * 1000
 	handler.metricRecord(ctx, duration, failed)
+}
+
+func runWithRenewal(ctx context.Context, interval time.Duration, extend func(context.Context) (bool, error), run func()) (err error) {
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() {
+		done <- renewIdempLock(ctx, interval, extend)
+	}()
+	// Join before unlocking. On panic, stop renewing but let the lock expire
+	// naturally because the upstream outcome is unknown.
+	defer func() {
+		cancel()
+		err = <-done
+	}()
+	run()
+	return nil
+}
+
+func renewIdempLock(ctx context.Context, interval time.Duration, extend func(context.Context) (bool, error)) error {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+			attempt, stop := context.WithTimeout(ctx, interval)
+			ok, err := extend(attempt)
+			stop()
+			if ctx.Err() != nil {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return errors.New("idempotency lock lost")
+			}
+		}
+	}
+}
+
+var cacheIfOwner = redis.NewScript(`
+if redis.call("GET", KEYS[1]) ~= ARGV[1] then return 0 end
+if redis.call("SET", KEYS[2], ARGV[2], "PX", ARGV[3], "NX") then return 1 end
+return 0`)
+
+func storeOwnedResponse(ctx context.Context, client redis.UniversalClient, mutex *redsync.Mutex, key string, value []byte, ttl time.Duration) error {
+	var stored bool
+	var err error
+	if _, clustered := client.(*redis.ClusterClient); clustered {
+		// Legacy lock and response keys may occupy different slots. Refresh
+		// ownership immediately before SET NX so a newer receipt cannot be overwritten.
+		stored, err = mutex.ExtendContext(ctx)
+		if err == nil && stored {
+			stored, err = client.SetNX(ctx, key, value, ttl).Result()
+		}
+	} else {
+		stored, err = cacheIfOwner.Run(ctx, client, []string{mutex.Name(), key}, mutex.Value(), value, ttl.Milliseconds()).Bool()
+	}
+	if err != nil {
+		return err
+	}
+	if !stored {
+		return errors.New("idempotency lock lost or response already stored")
+	}
+	return nil
 }
 
 func (handler *IdempHandler) SetNext(next Handler) {

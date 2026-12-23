@@ -33,6 +33,17 @@ func TestBrokerRecovery(t *testing.T) {
 	if err = conn.CreateTopics(kafka.TopicConfig{Topic: "orders", NumPartitions: 1, ReplicationFactor: 1}); err != nil {
 		t.Fatal(err)
 	}
+	started, release := make(chan struct{}), make(chan struct{})
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		select {
+		case <-release:
+			w.WriteHeader(201)
+		case <-ctx.Done():
+			w.WriteHeader(504)
+		}
+	}))
+	t.Cleanup(backend.Close)
 	h := serviceRouter(t, `connections:
   redis: [{id: cache, addresses: ["redis:6379"], tls: false}]
   nats: [{id: events, serverAddress: "nats://nats:4222"}]
@@ -42,9 +53,13 @@ idemps:
 api:
   endpoints:
     - {route: /cached, method: post, idempId: orders, actionId: echo}
+    - {route: /pending, method: post, idempId: orders, actionId: pending}
     - {route: /event, method: post, actionId: event}
     - {route: /record, method: post, actionId: record}
 actions:
+  - id: pending
+    type: httpRequest
+    http: {request: {method: post, url: "`+backend.URL+`"}}
   - id: echo
     type: httpRequestMock
     http: {mock: {statusCode: 200, mirrorBody: true}}
@@ -57,8 +72,23 @@ actions:
 	offset := int64(0)
 	for i, body := range []string{`{"id":"before"}`, `{"id":"after"}`} {
 		if i == 1 {
+			pending := make(chan int, 1)
+			go func() {
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, httptest.NewRequest("POST", "/pending", strings.NewReader(`{"id":"pending"}`)))
+				pending <- w.Code
+			}()
+			select {
+			case <-started:
+			case code := <-pending:
+				t.Fatalf("pending request ended early: %d", code)
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
 			t.Log("READY_FOR_RESTART")
 			waitForSignal(t, ctx, "/tmp/offline")
+			// Keep Redis offline for at least one renewal attempt.
+			time.Sleep(8 * time.Second)
 			const during = `{"id":"during"}`
 			reading := make(chan struct{})
 			request := func(path string) int {
@@ -87,6 +117,17 @@ actions:
 			}
 			t.Log("OUTAGE_REQUESTS_SENT")
 			waitForSignal(t, ctx, "/tmp/restored")
+			close(release)
+			if code := <-pending; code != 201 {
+				t.Errorf("renewal failure changed upstream status to %d", code)
+			}
+			cache, err := connections.GetRedisConnection("cache")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if keys, err := cache.Keys(ctx, "fixture:/pending:*:data").Result(); err != nil || len(keys) != 0 {
+				t.Errorf("unexpected receipt after failed renewal, count=%d err=%v", len(keys), err)
+			}
 			if got := <-kafkaStatus; got != 200 {
 				t.Errorf("Kafka outage status %d", got)
 			}

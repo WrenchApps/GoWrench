@@ -1,0 +1,1 @@
+- [x] Contrato observável, compatibilidade, concorrência e perda de propriedade definidos.
