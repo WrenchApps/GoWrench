@@ -55,3 +55,27 @@ que perdeu o lock não sobrescreve uma resposta já gravada. No Redis Cluster, a
 de propriedade e a gravação condicional são comandos separados para preservar chaves em slots
 distintos. Para operações irreversíveis, valide a identidade do pedido também no destino.
 Uma queda do Redis ou a perda de uma resposta pode permitir nova execução.
+
+### Perda da resposta do destino
+
+Para um endpoint com `idempId: orders` e uma conexão Redis chamada `cache`, use um identificador único e estável por pedido.
+
+```yaml
+idemps:
+  - id: orders
+    redisConnectionId: cache
+    key: "{{wrenchContext.request.headers.X-Order}}"
+    ttlInSeconds: 300
+    unknownResultTtlInSeconds: 60
+```
+
+Se a transmissão já começou e a resposta se perde, a primeira chamada recebe 502. Quando o Redis grava o conflito, novas tentativas na mesma rota com a mesma chave recebem 409 (`Upstream result unknown`) por 60 segundos sem chamar o destino. Uma resposta 503 completa permite nova tentativa imediata. Omitir a opção ou usar zero mantém apenas o tempo restante do lock. Valores negativos são inválidos. Uma janela curta pode expirar antes do lock original.
+
+Se o destino aceita deduplicação, adicione este mapeamento em `http.request` na action.
+
+```yaml
+headers:
+  Idempotency-Key: "{{wrenchContext.request.headers.X-Order}}"
+```
+
+Consulte o pedido no destino antes de repetir. A expiração, a perda de posse do lock ou uma falha no Redis podem permitir efeitos duplicados.

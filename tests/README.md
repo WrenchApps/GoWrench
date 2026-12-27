@@ -209,7 +209,7 @@ go test -race -shuffle=on -count=3 ./app/handlers ./app/cross_funcs ./app/contex
 
 O script cluster precisa do commit `9df8b01` no histórico Git. Ele compila a revisão
 anterior, o código do diretório atual e um binário com detector de corrida. Os processos
-compartilham somente o Redis de teste e um destino HTTP local. LostResponse aguarda a expiração do lock após a perda de resposta. LockExpiry mantém o destino ocupado por mais de 20 s e exige 409 para a tentativa concorrente. LostOwnership e ForeignLock simulam troca de proprietário com e sem recibo novo. A comparação nos dois sentidos
+compartilham somente o Redis de teste e um destino HTTP local. UnknownResult verifica a chave enviada ao destino, o 409 entre réplicas e a expiração da janela opcional. LostResponse aguarda a expiração do lock após a perda de resposta. LockExpiry mantém o destino ocupado por mais de 20 s e exige 409 para a tentativa concorrente. LostOwnership e ForeignLock simulam troca de proprietário com e sem recibo novo. A comparação nos dois sentidos
 cobre o manifesto de pedidos da suíte. Versões de clientes podem ser diferentes.
 
 Na inicialização concorrente, qualquer relatório de corrida reprova o teste.

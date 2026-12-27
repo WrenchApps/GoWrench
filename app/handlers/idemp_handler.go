@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
 	"wrench/app"
 	contexts "wrench/app/contexts"
@@ -118,8 +119,10 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 		}
 	}
 
-	if mutex != nil && !failed && !wrenchContext.HasError &&
-		!wrenchContext.HasCache {
+	unknown := wrenchContext.HTTPResultUnknown
+	saveConflict := unknown && handler.IdempSettings.UnknownResultTtlInSeconds > 0
+	release := !unknown
+	if mutex != nil && !failed && !wrenchContext.HasCache && (saveConflict || (!unknown && !wrenchContext.HasError)) {
 
 		idempBody := idempBodyContext{
 			CurrentBodyByteArray: bodyContext.CurrentBodyByteArray,
@@ -129,6 +132,14 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 		}
 
 		ttl := time.Duration(handler.IdempSettings.TtlInSeconds) * time.Second
+		if saveConflict {
+			idempBody = idempBodyContext{
+				HttpStatusCode:       http.StatusConflict,
+				ContentType:          "text/plain",
+				CurrentBodyByteArray: []byte("Upstream result unknown"),
+			}
+			ttl = time.Duration(handler.IdempSettings.UnknownResultTtlInSeconds) * time.Second
+		}
 
 		redisValue, err := json.Marshal(idempBody)
 		if err == nil {
@@ -137,11 +148,13 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 		if err != nil {
 			failed = true
 			app.LogError2("could not cache idempotent response", err)
+		} else {
+			release = true
 		}
 	}
 
-	// Preserve the existing lock window when the upstream effect is uncertain.
-	if mutex != nil && !wrenchContext.HTTPResultUnknown {
+	// Keep the remaining lock window if no conflict receipt was saved.
+	if mutex != nil && release {
 		if ok, err := mutex.Unlock(); !ok || err != nil {
 			app.LogError2(fmt.Sprintf("could not release lock, redis key %v", redisKeyData), err)
 		}
