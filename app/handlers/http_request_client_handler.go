@@ -3,7 +3,10 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptrace"
 	"strings"
+	"sync/atomic"
 	"time"
 	"wrench/app"
 	client "wrench/app/clients/http"
@@ -61,10 +64,24 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 				}
 			}
 
-			response, err := client.HttpClientDo(ctx, request)
+			// A write does not prove that the destination committed the operation.
+			// Keep this signal local to the individual HTTP action.
+			requestCtx := ctx
+			var sent atomic.Bool
+			if wrenchContext.Endpoint != nil && wrenchContext.Endpoint.IdempId != "" {
+				requestCtx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+					WroteHeaders: func() { sent.Store(true) },
+				})
+			}
+			response, err := client.HttpClientDo(requestCtx, request)
 
 			if err != nil {
-				wrenchContext.SetHasError(span, "error to call server client", err)
+				if sent.Load() {
+					wrenchContext.HTTPResultUnknown = true
+				}
+				bodyContext.Headers = nil
+				bodyContext.ContentType = "text/plain"
+				wrenchContext.SetHasError3(span, "Bad Gateway", err, http.StatusBadGateway, bodyContext)
 			} else {
 				if response.StatusCode > 399 {
 					if handler.Service.HideBodyLogs {
@@ -85,10 +102,10 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 				}
 			}
 
-			handler.setTraceSpanAttributes(span, response.StatusCode, request.Url, request.Method, request.Insecure)
+			handler.setTraceSpanAttributes(span, bodyContext.HttpStatusCode, request.Url, request.Method, request.Insecure)
 
 			duration := time.Since(start).Seconds() * 1000
-			handler.metricRecord(ctx, duration, response.StatusCode, request.Url, request.Method)
+			handler.metricRecord(ctx, duration, bodyContext.HttpStatusCode, request.Url, request.Method)
 		}
 	}
 

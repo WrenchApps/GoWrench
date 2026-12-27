@@ -106,12 +106,11 @@ os grupos externos core e kafka. A suíte usa somente os clientes das instância
 
 ## Caracterização e modo estrito
 
-Os testes normais registram duas falhas conhecidas do código de referência. Uma conexão
-recusada pelo destino causa panic no handler HTTP. O exemplo histórico de 9df8b01 sem
-statusCode falha na validação e, se executado diretamente, tenta escrever status zero.
+TestResilience exige 502 para conexão recusada e leitura incompleta do corpo.
+O exemplo histórico de 9df8b01 sem statusCode ainda falha na validação e,
+se executado diretamente, tenta escrever status zero. Para exigir a compatibilidade
+com o manifesto antigo, execute o diagnóstico abaixo.
 
-Para exigir uma resposta HTTP 5xx controlada e compatibilidade com o manifesto antigo,
-execute o diagnóstico abaixo. Ele retorna erro enquanto os problemas persistirem.
 A variável é lida somente pelos testes. As expectativas de caracterização devem ser
 revistas quando o produto mudar.
 
@@ -210,7 +209,7 @@ go test -race -shuffle=on -count=3 ./app/handlers ./app/cross_funcs ./app/contex
 
 O script cluster precisa do commit `9df8b01` no histórico Git. Ele compila a revisão
 anterior, o código do diretório atual e um binário com detector de corrida. Os processos
-compartilham somente o Redis de teste e um destino HTTP local. LostResponse aguarda a expiração do lock após um panic. LockExpiry mantém o destino ocupado por mais de 20 s e exige 409 para a tentativa concorrente. LostOwnership e ForeignLock simulam troca de proprietário com e sem recibo novo. A comparação nos dois sentidos
+compartilham somente o Redis de teste e um destino HTTP local. LostResponse aguarda a expiração do lock após a perda de resposta. LockExpiry mantém o destino ocupado por mais de 20 s e exige 409 para a tentativa concorrente. LostOwnership e ForeignLock simulam troca de proprietário com e sem recibo novo. A comparação nos dois sentidos
 cobre o manifesto de pedidos da suíte. Versões de clientes podem ser diferentes.
 
 Na inicialização concorrente, qualquer relatório de corrida reprova o teste.

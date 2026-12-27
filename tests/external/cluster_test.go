@@ -5,7 +5,7 @@ package external_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
+
 	"fmt"
 	"io"
 	"net/http"
@@ -230,7 +230,7 @@ func TestCluster(t *testing.T) {
 	}
 	t.Run("LostResponse", func(t *testing.T) {
 		first := placeOrder(a, "lost")
-		if !errors.Is(first.err, io.EOF) || count("lost") != 1 {
+		if first.err != nil || first.status != 502 || first.body != "Bad Gateway" || count("lost") != 1 {
 			t.Errorf("first %+v calls %d", first, count("lost"))
 		}
 		retry := placeOrder(b, "lost")

@@ -15,14 +15,15 @@ import (
 )
 
 type WrenchContext struct {
-	ResponseWriter *http.ResponseWriter
-	Request        *http.Request
-	HasError       bool
-	HasCache       bool
-	Unauthorized   bool
-	Endpoint       *api_settings.EndpointSettings
-	Tracer         trace.Tracer
-	Meter          metric.Meter
+	ResponseWriter    *http.ResponseWriter
+	Request           *http.Request
+	HasError          bool
+	HasCache          bool
+	HTTPResultUnknown bool
+	Unauthorized      bool
+	Endpoint          *api_settings.EndpointSettings
+	Tracer            trace.Tracer
+	Meter             metric.Meter
 }
 
 func (wrenchContext *WrenchContext) SetHasError(span trace.Span, msg string, err error) {

@@ -15,3 +15,7 @@ Check the route for a 404 and the method for a 405. The tutorial uses `GET /hell
 ## Unexpected body or missing header
 
 Restart after editing the manifest. Match each ID exactly and use only one of `actionId` and `flowActionId`. In the [flow example](flow.md), the last mock controls the headers.
+
+## 502 Bad Gateway
+
+A refused connection or an interrupted HTTP response can produce a 502. If the destination received the request, it may have completed the operation before disconnecting. Check the outcome before retrying an irreversible operation. Complete HTTP responses keep their original status.

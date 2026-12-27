@@ -5,8 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"strings"
+
 	"testing"
 	"time"
 )
@@ -25,6 +24,9 @@ func TestResilience(t *testing.T) {
 			io.WriteString(w, "<html>offline</html>")
 		case "truncated":
 			io.WriteString(w, `{"open":`)
+		case "partial":
+			w.Header().Set("Content-Length", "100")
+			io.WriteString(w, "partial")
 		case "empty":
 			w.WriteHeader(204)
 		default:
@@ -47,20 +49,7 @@ actions:
     http:
       mock: {statusCode: 200, body: "alive", contentType: text/plain}`, upstream.URL))
 	h := router(t, install(t, cfg))
-	// Observe handler panics at the server boundary, separately from HTTP errors.
-	panics := make(chan any, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if p := recover(); p != nil {
-				select {
-				case panics <- p:
-				default:
-				}
-				panic(http.ErrAbortHandler)
-			}
-		}()
-		h.ServeHTTP(w, r)
-	}))
+	server := httptest.NewServer(h)
 	defer server.Close()
 	client := server.Client()
 	client.Timeout = 4 * time.Second
@@ -84,7 +73,7 @@ actions:
 		status int
 		body   string
 	}{
-		{"html", 502, "<html>offline</html>"}, {"truncated", 200, `{"open":`}, {"empty", 204, ""}, {"good", 200, `{"ok":true}`},
+		{"partial", 502, "Bad Gateway"}, {"html", 502, "<html>offline</html>"}, {"truncated", 200, `{"open":`}, {"empty", 204, ""}, {"good", 200, `{"ok":true}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status, body, err := call("/call", tc.name)
@@ -118,20 +107,8 @@ actions:
 	upstream.Close()
 	t.Run("offline", func(t *testing.T) {
 		status, body, err := call("/call", "offline")
-		if os.Getenv("GOWRENCH_STRICT_REGRESSION") == "1" {
-			if err != nil || status < 500 || status > 599 {
-				t.Errorf("expected a controlled 5xx, got %d %q %v", status, body, err)
-			}
-		} else {
-			select {
-			case p := <-panics:
-				if err == nil || !strings.Contains(fmt.Sprint(p), "nil pointer") {
-					t.Fatalf("unexpected panic: %v, response %d %q %v", p, status, body, err)
-				}
-				t.Logf("known upstream failure: %v", p)
-			default:
-				t.Fatalf("offline behavior changed: %d %q %v", status, body, err)
-			}
+		if err != nil || status != http.StatusBadGateway || body != "Bad Gateway" {
+			t.Fatalf("expected controlled 502, got %d %q %v", status, body, err)
 		}
 		if status, body, err = call("/alive", ""); err != nil || status != 200 || body != "alive" {
 			t.Fatalf("independent route: %d %q %v", status, body, err)

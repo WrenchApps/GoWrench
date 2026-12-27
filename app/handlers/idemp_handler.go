@@ -140,7 +140,8 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 		}
 	}
 
-	if mutex != nil {
+	// Preserve the existing lock window when the upstream effect is uncertain.
+	if mutex != nil && !wrenchContext.HTTPResultUnknown {
 		if ok, err := mutex.Unlock(); !ok || err != nil {
 			app.LogError2(fmt.Sprintf("could not release lock, redis key %v", redisKeyData), err)
 		}
