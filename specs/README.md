@@ -68,3 +68,4 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Jornada de pedido](052-journey/spec.md) | [Plano](052-journey/plan.md) | [Tarefas](052-journey/tasks.md) | [Execução](052-journey/exec.md) |
 | [Roadmap de estabilização](053-stabilization/spec.md) | [Plano](053-stabilization/plan.md) | [Tarefas](053-stabilization/tasks.md) | [Inventário](../KNOWN_ISSUES.md) |
 | [Renovação do lock de idempotência](056-renew-idempotency-lock/spec.md) | [Plano](056-renew-idempotency-lock/plan.md) | [Tarefas](056-renew-idempotency-lock/tasks.md) | [Validação](056-renew-idempotency-lock/exec.md) |
+| [Falhas HTTP](057-http-transport-errors/spec.md) | [Plano](057-http-transport-errors/plan.md) | [Tarefas](057-http-transport-errors/tasks.md) | [Validação](057-http-transport-errors/exec.md) |
