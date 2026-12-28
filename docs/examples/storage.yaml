@@ -1,0 +1,36 @@
+service:
+  name: documents
+  version: "1.0.0"
+connections:
+  storage:
+    - id: documents
+      provider: local
+      local:
+        root: "{{STORAGE_ROOT}}"
+api:
+  endpoints:
+    - {route: /upload, method: post, actionId: uploadDocument}
+    - {route: /download, method: get, actionId: downloadDocument}
+    - {route: /documents, method: get, actionId: listDocuments}
+actions:
+  - id: uploadDocument
+    type: objectStorage
+    objectStorage:
+      connectionId: documents
+      operation: put
+      key: "documents/{{wrenchContext.request.headers.X-File-Id}}"
+      maxBytes: 8388608
+  - id: downloadDocument
+    type: objectStorage
+    objectStorage:
+      connectionId: documents
+      operation: get
+      key: "documents/{{wrenchContext.request.headers.X-File-Id}}"
+  - id: listDocuments
+    type: objectStorage
+    objectStorage:
+      connectionId: documents
+      operation: list
+      prefix: documents/
+      after: "{{wrenchContext.request.headers.X-After}}"
+      limit: 20

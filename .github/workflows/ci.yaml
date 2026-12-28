@@ -18,6 +18,24 @@ jobs:
       with:
         persist-credentials: false
 
+    - name: Cache disposable MinIO server
+      uses: actions/cache@v4
+      id: minio
+      with:
+        path: ${{ runner.temp }}/minio-test
+        key: minio-linux-${{ runner.arch }}-${{ hashFiles('tests/storage/build-minio.sh') }}
+
+    - name: Set up Go for MinIO
+      if: steps.minio.outputs.cache-hit != 'true'
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.25'
+        cache: false
+
+    - name: Build disposable MinIO server
+      if: steps.minio.outputs.cache-hit != 'true'
+      run: sh tests/storage/build-minio.sh "$RUNNER_TEMP/minio-test"
+
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
@@ -28,3 +46,6 @@ jobs:
 
     - name: Run tests
       run: go test -v ./...
+
+    - name: Run storage contracts and HTTP provider swap
+      run: sh tests/storage/run.sh "$RUNNER_TEMP/minio-test"
