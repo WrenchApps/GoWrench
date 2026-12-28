@@ -157,17 +157,20 @@ serviços externos e os perfis do k6. Não há percentual mínimo para aprovaç�
 
 ## Diagnóstico das regressões 020, 025 e 031
 
+Para a regressão 020, execute `go test -v ./tests/integration -run 'TestContractSequence|TestMath'`.
+A suíte padrão verifica o HTTP 500, a mensagem e a ausência de chamadas ao destino
+quando o cálculo falha no mapa de entrada. Veja a [correção 068](../specs/068-contract-math-errors/exec.md).
+
 Para a regressão 025, execute `./tests/external/run.ps1 core`. A suíte padrão exige
 429 com `Retry-After` e uma única chamada ao destino, inclusive em fluxos com
 recuperação e idempotência. Veja a [correção 066](../specs/066-terminal-rate-limit/exec.md).
 
-Para exigir erro 500 sem panic e recuperação automática de /hc nos cenários 020
-e 031, execute em PowerShell com Go disponível.
+Para exigir recuperação automática de /hc no cenário 031, execute em PowerShell com Go disponível.
 
 ```powershell
 $env:GOWRENCH_STRICT_REGRESSION = '1'
 try {
-    go test -count=1 ./tests/integration ./app/startup -run 'TestContractSequence|TestHealthStartup'
+    go test -count=1 ./app/startup -run 'TestHealthStartup'
 } finally {
     Remove-Item Env:GOWRENCH_STRICT_REGRESSION -ErrorAction SilentlyContinue
 }

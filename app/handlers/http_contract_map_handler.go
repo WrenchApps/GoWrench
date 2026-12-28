@@ -51,7 +51,9 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 
 					resultCurrentBodyContext[i] = currentBodyContext
 				}
-				bodyContext.SetArrayMapObject(resultCurrentBodyContext)
+				if err == nil {
+					bodyContext.SetArrayMapObject(resultCurrentBodyContext)
+				}
 			}
 
 		} else {
@@ -62,7 +64,9 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 			} else {
 				currentBodyContext, err, errMsg = handler.doDefault(wrenchContext, bodyContext, currentBodyContext)
 			}
-			bodyContext.SetMapObject(currentBodyContext)
+			if err == nil {
+				bodyContext.SetMapObject(currentBodyContext)
+			}
 		}
 
 		if err != nil {
@@ -78,7 +82,6 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 func (handler *HttpContractMapHandler) doDefault(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, currentBodyContext map[string]interface{}) (map[string]interface{}, error, string) {
 
 	var err error
-	var errMsg string
 
 	if handler.ContractMap.Rename != nil {
 		currentBodyContext = json_map.RenameProperties(currentBodyContext, handler.ContractMap.Rename)
@@ -107,23 +110,27 @@ func (handler *HttpContractMapHandler) doDefault(wrenchContext *contexts.WrenchC
 
 	if handler.ContractMap.Format != nil {
 		currentBodyContext, err = contexts.FormatValues(currentBodyContext, handler.ContractMap.Format)
-		errMsg = "Failed to format values."
+		if err != nil {
+			return nil, err, "Failed to format values."
+		}
 	}
 
 	if handler.ContractMap.Math != nil {
 		currentBodyContext, err = contexts.ApplyMathOperations(currentBodyContext, handler.ContractMap.Math)
+		if err != nil {
+			return nil, err, "Failed to apply math operations."
+		}
 	}
 
 	if handler.ContractMap.Concatenate != nil {
 		currentBodyContext = contexts.ConcatenatePropertiesOrValues(currentBodyContext, handler.ContractMap.Concatenate, wrenchContext, bodyContext)
 	}
 
-	return currentBodyContext, err, errMsg
+	return currentBodyContext, nil, ""
 }
 
 func (handler *HttpContractMapHandler) doSequency(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, currentBodyContext map[string]interface{}) (map[string]interface{}, error, string) {
 	var err error
-	var errMsg string
 
 	for _, action := range handler.ContractMap.Sequence {
 		if action == "rename" {
@@ -143,18 +150,20 @@ func (handler *HttpContractMapHandler) doSequency(wrenchContext *contexts.Wrench
 			currentBodyContext = contexts.ParseValues(currentBodyContext, handler.ContractMap.Parse)
 		} else if action == "format" {
 			currentBodyContext, err = contexts.FormatValues(currentBodyContext, handler.ContractMap.Format)
-			errMsg = "Failed to format values."
 			if err != nil {
-				break
+				return nil, err, "Failed to format values."
 			}
 		} else if action == "math" {
 			currentBodyContext, err = contexts.ApplyMathOperations(currentBodyContext, handler.ContractMap.Math)
+			if err != nil {
+				return nil, err, "Failed to apply math operations."
+			}
 		} else if action == "concatenate" {
 			currentBodyContext = contexts.ConcatenatePropertiesOrValues(currentBodyContext, handler.ContractMap.Concatenate, wrenchContext, bodyContext)
 		}
 	}
 
-	return currentBodyContext, err, errMsg
+	return currentBodyContext, nil, ""
 }
 
 func (handler *HttpContractMapHandler) SetNext(next Handler) {

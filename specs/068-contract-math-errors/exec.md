@@ -1,0 +1,3 @@
+# Execução 068-contract-math-errors
+
+Docker Go 1.23. `gofmt`, `go test -v ./...` e `go test -race -shuffle=on -count=3 ./app/contexts ./app/handlers ./tests/integration` passaram. Base 3dcc9f4. Antes da correção, GOWRENCH_STRICT_REGRESSION=1 go test -count=1 -run TestContractSequence -v ./tests/integration reproduziu o panic assignment to entry in nil map para campo ausente e booleano. Após a correção os 14 casos de TestContractSequence passaram. TestMathFailureBeforeAction confirmou zero chamadas externas no erro e uma chamada no pedido válido seguinte. TestMath e TestPropagation passaram. O pacote histórico app/manifest não executou testes. Precisão decimal fora do escopo (GW-13).
