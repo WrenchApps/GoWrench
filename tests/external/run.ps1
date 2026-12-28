@@ -13,7 +13,7 @@ if ($Service -ne 'core') {
 }
 try {
     if ($Service -eq 'core') {
-        docker @compose run --rm -e GOWRENCH_STRICT_REGRESSION suite go test -tags=external -count=1 -timeout=60s -v -run '^TestServices$' ./tests/external
+        docker @compose run --rm suite go test -tags=external -count=1 -timeout=60s -v -run '^TestServices$' ./tests/external
         if ($LASTEXITCODE) { throw 'Core suite failed' }
         docker @compose run --rm suite go test -tags=external -count=1 -timeout=30s -v -run '^TestCombinedPolicies$' ./tests/external
     } else {

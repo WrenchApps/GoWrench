@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -83,6 +83,7 @@ api:
     - {route: /short, method: post, idempId: short, actionId: create}
     - {route: /orders, method: post, idempId: orders, actionId: create}
     - {route: /recover-limit, method: post, rateLimitId: once, actionId: recover}
+    - {route: /flow-limit, method: post, rateLimitId: once, idempId: orders, flowActionId: [ok, recover]}
     - {route: /recover-orders, method: post, idempId: orders, actionId: recover}
     - {route: /concurrent, method: post, idempId: orders, actionId: slow}
     - {route: /limited, method: get, rateLimitId: once, actionId: ok}
@@ -190,20 +191,29 @@ actions:
 		}
 	})
 	t.Run("RateLimitWithRecovery", func(t *testing.T) {
-		before := calls.Load()
-		post(t, h, "/recover-limit", "{}", 201)
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest("POST", "/recover-limit", nil))
-		if w.Header().Get("Retry-After") == "" {
-			t.Fatal("limit was not reached")
-		}
-		// Recovery currently overrides the rate limit and repeats the operation.
-		wantStatus, wantCalls := 201, int32(2)
-		if os.Getenv("GOWRENCH_STRICT_REGRESSION") == "1" {
-			wantStatus, wantCalls = 429, 1
-		}
-		if w.Code != wantStatus || calls.Load()-before != wantCalls {
-			t.Errorf("limited response = %d, total calls = %d, want %d and %d", w.Code, calls.Load()-before, wantStatus, wantCalls)
+		for _, path := range []string{"/recover-limit", "/flow-limit"} {
+			t.Run(strings.TrimPrefix(path, "/"), func(t *testing.T) {
+				before := calls.Load()
+				for i, key := range []string{"first", "first", "other"} {
+					req := httptest.NewRequest("POST", path, strings.NewReader("{}"))
+					req.Header.Set("X-Order", key)
+					w := httptest.NewRecorder()
+					h.ServeHTTP(w, req)
+					if calls.Load() != before+1 {
+						t.Fatalf("attempt %d: got %d upstream calls, want 1", i+1, calls.Load()-before)
+					}
+					if i == 0 {
+						if w.Code != 201 {
+							t.Fatalf("first call: %d %s", w.Code, w.Body)
+						}
+						continue
+					}
+					retry, err := strconv.Atoi(w.Header().Get("Retry-After"))
+					if err != nil || retry < 0 || retry > 60 || w.Code != 429 || w.Header().Get("Content-Type") != "text/plain" || w.Body.String() != "rate limit exceeded" {
+						t.Errorf("attempt %d: %d %v %q", i+1, w.Code, w.Header(), w.Body.String())
+					}
+				}
+			})
 		}
 	})
 	t.Run("Redis", func(t *testing.T) {

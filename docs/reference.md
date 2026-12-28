@@ -15,7 +15,9 @@ This reference covers HTTP endpoints and simulated responses. See the [complete 
 | `isProxy` | When true, omit method and point actionId to an httpRequest action. |
 | `actions[].id` | Unique identifier referenced by the endpoint. |
 | `actions[].type` | Use httpRequestMock for a simulated response. |
-| `actions[].runEvenIfFlowHasError` | Allows the action to run after a flow error. Cache hits and denied access still block execution. |
+| `actions[].runEvenIfFlowHasError` | Allows recovery after an action error. Cache hits, access denial and rejection by the GoWrench rate limiter still block execution. |
+
+When the configured rate limit is exceeded, GoWrench returns HTTP 429 with `Retry-After` in seconds and the plain text body `rate limit exceeded`. This happens before idempotency lookup and applies to both `actionId` and `flowActionId`. An upstream HTTP error can still trigger a recovery action.
 
 ## httpRequestMock
 

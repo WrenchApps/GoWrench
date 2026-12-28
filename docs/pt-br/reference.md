@@ -15,7 +15,9 @@ Esta referência cobre endpoints HTTP e respostas simuladas. Veja o [exemplo com
 | `isProxy` | Quando ativo, omita method e aponte actionId para uma action httpRequest. |
 | `actions[].id` | Identificador único usado pelo endpoint. |
 | `actions[].type` | Use httpRequestMock para simular uma resposta. |
-| `actions[].runEvenIfFlowHasError` | Permite executar a action ap�s um erro no fluxo. Cache e acesso negado continuam bloqueando a execu��o. |
+| `actions[].runEvenIfFlowHasError` | Permite recuperar um erro de uma action. Cache, acesso negado e recusa pelo limitador do GoWrench continuam bloqueando a execução. |
+
+Quando a cota da rota se esgota, o GoWrench retorna HTTP 429 com `Retry-After` em segundos e o corpo `rate limit exceeded` em texto simples. A recusa acontece antes da consulta de idempotência, tanto em `actionId` quanto em `flowActionId`. Um erro HTTP do destino ainda pode acionar a recuperação.
 
 ## httpRequestMock
 
