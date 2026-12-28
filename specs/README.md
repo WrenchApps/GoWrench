@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+GW-09 — [Operações DynamoDB](069-dynamodb-crud/spec.md) · [Plano](069-dynamodb-crud/plan.md) · [Tarefas](069-dynamodb-crud/tasks.md) · [Evidências](069-dynamodb-crud/exec.md).
+
 GW-08 — [Erros de cálculo em mapas](068-contract-math-errors/spec.md) · [Plano](068-contract-math-errors/plan.md) · [Tarefas](068-contract-math-errors/tasks.md) · [Evidências](068-contract-math-errors/exec.md).
 
 GW-06 — [Rotação de JWKS](067-jwks-rotation/spec.md) · [Plano](067-jwks-rotation/plan.md) · [Tarefas](067-jwks-rotation/tasks.md) · [Evidências](067-jwks-rotation/exec.md).

@@ -123,3 +123,42 @@ Each process caches keys per URL. Omitting the interval or setting it to zero se
 - Fetches time out after 5 seconds. During an issuer outage, known keys remain usable only until cache expiry. Without a valid key, protected routes return 401. A new request after the retry interval can restore service without restarting.
 
 For planned rotations, publish the new key with a distinct `kid` before issuing tokens with it. Keep the previous key published while older tokens must remain usable.
+
+## DynamoDB
+
+Set `type: dynamodb` and use `tableId` to reference a table configured in `connections.dynamodb.tables`. In this example, `events` has a string partition key `owner` and a string sort key `date`. Protect the query route with JWKS and a `tenant` claim.
+
+```yaml
+actions:
+  - id: createEvent
+    type: dynamodb
+    dynamodb: {tableId: events, command: create}
+  - id: listEvents
+    type: dynamodb
+    dynamodb:
+      tableId: events
+      command: list
+      key:
+        partitionKeyValue: "{{wrenchContext.request.token.claims.tenant}}"
+```
+
+To write an item, send a JSON object such as `{"owner":"A","date":"2026-01-02","state":"new"}`. Authorize the operation and bind the owner to the verified identity before writing. The list action key does not restrict writes.
+
+| Command | Behavior |
+|---|---|
+| `create` | Creates and returns the document with 201. An existing full key returns 409. |
+| `update` | Replaces the entire document and returns 200. A missing item returns 404. |
+| `createOrUpdate` | Creates or replaces the entire document and returns 200. |
+| `get` | Reads by full key with strong consistency. Returns the document with 200 or 404 if missing. |
+| `delete` | Deletes by full key. Returns `{}` with 200 or 404 if missing. |
+| `list` | Returns one eventually consistent page with 200. |
+
+Writes use the body selected by `body.use` or the current body. Include all table keys. Replacement drops omitted fields. For `get` and `delete` set `key.partitionKeyValue` and, for composite keys, `key.sortKeyValue`. Invalid input or keys return 400.
+
+### Listing
+
+With `key.partitionKeyValue`, the action uses Query to restrict results to the specified partition. A missing value returns 400. Omit `sortKeyValue` for list.
+
+**Without `key`, `list` uses Scan and may return data from every tenant.** Review authorization and permissions before enabling existing routes that previously returned 500.
+
+Send `{}` or an empty body for a page of up to 100 items. To set the page size send `{"limit":1}`. Accepted values range from 1 to 100. A response looks like `{"items":[{"owner":"A","date":"01"}],"nextKey":{"owner":"A","date":"01"}}`. Copy the full `nextKey` into `startKey` in the next request, for example `{"limit":1,"startKey":{"owner":"A","date":"01"}}`. Stop when `nextKey` is absent. An empty result returns `{"items":[]}`. Use string or numeric keys.

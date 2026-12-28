@@ -69,7 +69,7 @@ Cada comando externo cria seu próprio projeto Compose. As imagens e módulos po
 ./tests/external/run.ps1 sns
 ```
 
-O caso KnownCreateFailure caracteriza o HTTP 500 observado no create do DynamoDB. Consulte o [resultado](../specs/003-dynamodb/exec.md) antes de interpretar a suíte verde.
+`TestDynamoDB` exige criação condicional, conflito concorrente, atualização, upsert, paginação, chaves compostas, corpo preservado e exclusão em tabelas descartáveis. Consulte a [correção 069](../specs/069-dynamodb-crud/exec.md).
 
 Com Go 1.23, execute os pacotes locais ou acrescente estes argumentos ao contêiner Go da primeira seção.
 
