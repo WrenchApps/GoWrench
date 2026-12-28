@@ -171,3 +171,7 @@ SIGTERM e SIGINT interrompem novas conexões e aguardam as requisições ativas.
 ## Cancelamento HTTP
 
 O cancelamento do cliente interrompe a chamada HTTP em andamento no proxy e na action `httpRequest`. O contexto da cadeia continua disponível para finalizar a idempotência. Cancelar a conexão não desfaz operações já executadas no destino.
+
+## Health check
+
+O `/hc` volta a responder 200 na primeira consulta após a remoção do último erro. Consulta o manifesto e os erros registrados de conexões, chaves e credenciais a cada pedido. A renovação publica os erros a cada ciclo (intervalo de dois minutos). A sonda não tenta reconectar serviços.

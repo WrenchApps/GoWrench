@@ -170,3 +170,7 @@ SIGTERM and SIGINT stop new connections and wait for active requests. The defaul
 ## HTTP cancellation
 
 Client cancellation interrupts the in-flight HTTP call in proxy routes and `httpRequest` actions. The chain retains its context to finalize idempotency. Cancellation cannot undo an operation already committed upstream.
+
+## Health check
+
+`/hc` returns 200 on the first probe after the last error clears. Each request checks the manifest and recorded connection, key and credential errors. Credential refresh publishes errors after each cycle (two minutes between cycles). Probes do not reconnect services.

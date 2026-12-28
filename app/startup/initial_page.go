@@ -25,51 +25,21 @@ func (page *InitialPage) WriteInitialPage(w http.ResponseWriter, r *http.Request
 	w.Write([]byte(htmlFirst))
 }
 
-var bodyHcResult map[string]interface{}
-var statusCode int
-
 func (page *InitialPage) HealthCheckEndpoint(w http.ResponseWriter, r *http.Request) {
+	result := application_settings.ApplicationSettingsStatic.Valid()
+	result.Append(cross_validation.Valid())
+	result.AddErrors(token_credentials.CurrentErrors())
+	result.AddErrors(connections.ErrorLoadConnections)
+	result.AddErrors(keys_load.ErrorLoadKeys)
 
-	var errors []error
-
-	if token_credentials.CredentialErrors != nil {
-		errors = append(errors, token_credentials.CredentialErrors...)
+	w.Header().Set("Content-Type", "application/json")
+	if result.IsSuccess() {
+		json.NewEncoder(w).Encode(map[string]string{"status": "healthy"})
+		return
 	}
-
-	if connections.ErrorLoadConnections != nil {
-		errors = append(errors, connections.ErrorLoadConnections...)
+	for _, err := range result.GetErrors() {
+		app.LogError2(err, nil)
 	}
-
-	if keys_load.ErrorLoadKeys != nil {
-		errors = append(errors, keys_load.ErrorLoadKeys...)
-	}
-
-	if bodyHcResult == nil || len(errors) > 0 {
-		application := application_settings.ApplicationSettingsStatic
-		result := application.Valid()
-		result.Append(cross_validation.Valid())
-
-		w.Header().Set("Content-Type", "application/json")
-
-		if result.IsSuccess() && len(errors) == 0 {
-			statusCode = http.StatusOK
-			bodyHcResult = make(map[string]interface{})
-			bodyHcResult["status"] = "healthy"
-
-		} else {
-			statusCode = http.StatusInternalServerError
-			result.AddErrors(errors)
-
-			for _, err := range result.GetErrors() {
-				app.LogError2(err, nil)
-			}
-
-			bodyHcResult = make(map[string]interface{})
-			bodyHcResult["status"] = "unhealthy"
-			bodyHcResult["errors"] = result.GetErrors()
-		}
-	}
-
-	w.WriteHeader(statusCode)
-	json.NewEncoder(w).Encode(bodyHcResult)
+	w.WriteHeader(http.StatusInternalServerError)
+	json.NewEncoder(w).Encode(map[string]any{"status": "unhealthy", "errors": result.GetErrors()})
 }

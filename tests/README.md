@@ -165,16 +165,9 @@ Para a regressão 025, execute `./tests/external/run.ps1 core`. A suíte padrão
 429 com `Retry-After` e uma única chamada ao destino, inclusive em fluxos com
 recuperação e idempotência. Veja a [correção 066](../specs/066-terminal-rate-limit/exec.md).
 
-Para exigir recuperação automática de /hc no cenário 031, execute em PowerShell com Go disponível.
-
-```powershell
-$env:GOWRENCH_STRICT_REGRESSION = '1'
-try {
-    go test -count=1 ./app/startup -run 'TestHealthStartup'
-} finally {
-    Remove-Item Env:GOWRENCH_STRICT_REGRESSION -ErrorAction SilentlyContinue
-}
-```
+Para verificar a recuperação de /hc no cenário 031 e a atualização de erros de credenciais,
+execute `go test -race ./app/startup ./app/startup/token_credentials`. A suíte padrão exige
+que a próxima consulta retorne 200 assim que o erro deixar de existir.
 
 ## Cenários de produção 032 a 042
 
