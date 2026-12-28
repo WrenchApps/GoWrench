@@ -13,7 +13,14 @@ import (
 // LoadStorage validates the merged configuration before constructing any clients.
 func LoadStorage(ctx context.Context, cfg *application_settings.ApplicationSettings) error {
 	c := cfg.Connections
-	if result := c.ValidateStorage(); result.HasError() {
+	result := c.ValidateStorage()
+	result.Append(cfg.StorageReferences())
+	for _, a := range cfg.Actions {
+		if a != nil {
+			result.Append(a.ValidateStorage())
+		}
+	}
+	if result.HasError() {
 		return fmt.Errorf("invalid storage configuration: %s", strings.Join(result.GetErrors(), ", "))
 	}
 	if c == nil {

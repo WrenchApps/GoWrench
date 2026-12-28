@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"context"
+	"io"
+	"net/http"
 	contexts "wrench/app/contexts"
 )
 
@@ -22,7 +24,14 @@ func (httpLast *HttpLastHandler) Do(ctx context.Context, wrenchContext *contexts
 	}
 
 	w.WriteHeader(bodyContext.HttpStatusCode)
-	w.Write(bodyContext.GetCurrentBody())
+	if bodyContext.StorageOutput != nil {
+		defer bodyContext.StorageOutput.Close()
+		if _, err := io.Copy(w, bodyContext.StorageOutput); err != nil {
+			panic(http.ErrAbortHandler)
+		}
+	} else {
+		w.Write(bodyContext.GetCurrentBody())
+	}
 
 	if httpLast.Next != nil {
 		httpLast.Next.Do(ctx, wrenchContext, bodyContext)
