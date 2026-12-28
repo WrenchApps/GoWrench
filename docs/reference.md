@@ -101,3 +101,25 @@ Locks, responses and temporary conflicts are separated by service, route, method
 With `scope`, both values must be nonblank strings. Missing or blank values and repeated direct headers return 400 without running the action, even with `runEvenIfFlowHasError`. Prior authorization failures retain 401 or 403.
 
 Omitting `scope` preserves legacy behavior, including possible cross-tenant replay with missing or identical keys. Enabling it uses a separate Redis namespace. Upgrade all replicas first, drain requests and reconcile outstanding orders before switching or rolling back. Apply the same isolation upstream.
+
+## JWKS key rotation
+
+Add authorization to the existing `api` block. Replace the example URL with the issuer endpoint.
+
+```yaml
+api:
+  authorization:
+    type: jwks
+    jwksUrl: "https://issuer.example.invalid/keys"
+    algorithm: RS256
+    jwksRefreshIntervalInSeconds: 300
+```
+
+Each process caches keys per URL. Omitting the interval or setting it to zero selects 300 seconds. Negative values are invalid. Positive intervals require `type: jwks`.
+
+- The first request that needs signature verification after expiry fetches the keys. Idle processes do not poll.
+- An unknown `kid` can trigger an early fetch. Concurrent requests share the refresh. After that fetch or a failure, unknown-key retries wait up to 10 seconds or the configured interval, whichever is shorter.
+- A successful refresh replaces the entire set. Both keys can validate tokens during overlap. A retired key may remain usable until the next refresh. Replacing key material under the same `kid` does not trigger an early fetch.
+- Fetches time out after 5 seconds. During an issuer outage, known keys remain usable only until cache expiry. Without a valid key, protected routes return 401. A new request after the retry interval can restore service without restarting.
+
+For planned rotations, publish the new key with a distinct `kid` before issuing tokens with it. Keep the previous key published while older tokens must remain usable.

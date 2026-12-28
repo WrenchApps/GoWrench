@@ -49,6 +49,12 @@ func main() {
 	}
 
 	application_settings.ApplicationSettingsStatic = applicationSetting
+	if api := applicationSetting.Api; api != nil && api.Authorization != nil && api.Authorization.JwksRefreshIntervalInSeconds != 0 {
+		if result := api.Authorization.Valid(); result.HasError() {
+			fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+			os.Exit(1)
+		}
+	}
 	if result := applicationSetting.ValidateIdempScopes(); result.HasError() {
 		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
 		os.Exit(1)

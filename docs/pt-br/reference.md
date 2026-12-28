@@ -102,3 +102,25 @@ A opção `scope` exige uma expressão de claim ou de cabeçalho. Claims exigem 
 Com `scope`, os dois valores devem ser textos não vazios. Valores ausentes, em branco ou cabeçalhos simples repetidos retornam 400 sem executar a action, inclusive com `runEvenIfFlowHasError`. Falhas de autorização anteriores mantêm 401 ou 403.
 
 Sem `scope`, o comportamento anterior permanece, inclusive o risco de compartilhar respostas com chaves iguais ou ausentes. A ativação usa novas chaves Redis. Atualize todas as réplicas antes de ativar, drene requisições e reconcilie pedidos pendentes antes da troca ou reversão. Mantenha o mesmo isolamento no destino.
+
+## Rotação de chaves JWKS
+
+Inclua a autorização no bloco `api` existente. Substitua a URL de exemplo pelo endereço do emissor.
+
+```yaml
+api:
+  authorization:
+    type: jwks
+    jwksUrl: "https://issuer.example.invalid/keys"
+    algorithm: RS256
+    jwksRefreshIntervalInSeconds: 300
+```
+
+Cada processo mantém um cache por URL. Omitir o intervalo ou usar zero seleciona 300 segundos. Valores negativos são inválidos. Um intervalo positivo exige `type: jwks`.
+
+- A primeira requisição que precisa validar uma assinatura após o prazo busca as chaves. Sem tráfego, não há consulta periódica.
+- Um `kid` desconhecido pode antecipar a consulta. Requisições simultâneas compartilham a atualização. Depois dessa consulta ou de uma falha, novas tentativas por chave desconhecida aguardam até 10 segundos, ou o intervalo configurado se for menor.
+- Uma atualização bem-sucedida substitui o conjunto inteiro. Durante a sobreposição, as duas chaves podem validar tokens. Uma chave retirada pode continuar válida até a próxima atualização. Trocar o material mantendo o mesmo `kid` não antecipa a consulta.
+- Cada consulta tem prazo de 5 segundos. Se o emissor estiver indisponível, chaves conhecidas continuam utilizáveis somente até o vencimento do cache. Sem chave válida, a rota protegida responde 401. Uma nova requisição após o intervalo de tentativa pode recuperar o serviço sem reiniciar.
+
+Para uma troca planejada, publique a nova chave com outro `kid` antes de começar a emitir tokens com ela. Mantenha a anterior publicada enquanto os tokens antigos precisarem ser aceitos.

@@ -1,0 +1,4 @@
+# GW-06 · Rotação de JWKS
+- [x] T001 [US1] Implementar em app/auth, app/manifest/api_settings, tests/integration/rotation_test.go. Reutilizar keyfunc e jwt.Parse. Isolar o cache por URL, coordenar atualizações sob demanda sem goroutines permanentes, impor tempo máximo e limitar consultas por kid desconhecido. Testar leituras concorrentes, falhas, retirada e migração.
+- [x] T002 [US1] Verificar em app/auth, app/manifest/api_settings, tests/integration/rotation_test.go. Com api.authorization.type jwks, após troca de kid a nova chave deve retornar 200 e a antiga 401 sem reiniciar. Aceitar sobreposição apenas enquanto a chave consta no conjunto. Com jwksRefreshIntervalInSeconds: 1, reconsultar o emissor na primeira solicitação após um segundo. Falhas sem chaves válidas retornam 401. Preservar HMAC, rotas públicas e 403.
+- [x] T003 [US1] Executar regressão e registrar evidências em exec.md

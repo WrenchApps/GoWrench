@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+GW-06 — [Rotação de JWKS](067-jwks-rotation/spec.md) · [Plano](067-jwks-rotation/plan.md) · [Tarefas](067-jwks-rotation/tasks.md) · [Evidências](067-jwks-rotation/exec.md).
+
 GW-05 — [Limite de requisições](066-terminal-rate-limit/spec.md) · [Plano](066-terminal-rate-limit/plan.md) · [Tarefas](066-terminal-rate-limit/tasks.md) · [Evidências](066-terminal-rate-limit/exec.md).
 
 GW-04 — [Idempotência por empresa](065-scoped-idempotency/spec.md) · [Plano](065-scoped-idempotency/plan.md) · [Tarefas](065-scoped-idempotency/tasks.md) · [Evidências](065-scoped-idempotency/exec.md).

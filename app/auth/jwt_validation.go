@@ -9,11 +9,8 @@ import (
 	"wrench/app/cross_funcs"
 	"wrench/app/manifest/api_settings"
 
-	"github.com/MicahParks/keyfunc"
 	"github.com/golang-jwt/jwt/v4"
 )
-
-var jwksData *keyfunc.JWKS
 
 func JwksValidationAuthorization(tokenString string, roles []string, scopes []string, claims []string) bool {
 	var rolesValid, scopesValid, claimsValid bool = true, true, true
@@ -108,36 +105,17 @@ func claimsValidation(tokenPayloadMap map[string]interface{}, claims []string) b
 }
 
 func JwksValidationAuthentication(ctx context.Context, tokenString string, authorizationSettings *api_settings.AuthorizationSettings) bool {
-	LoadCertificates(ctx, authorizationSettings.JwksUrl)
-
-	token, err := jwt.Parse(tokenString, jwksData.Keyfunc)
-	if err != nil {
-		app.LogError2(fmt.Sprintf("Failed to parse the JWT.\nError: %s", err.Error()), err)
+	interval := authorizationSettings.JwksRefreshIntervalInSeconds
+	if interval < 0 {
 		return false
 	}
-
-	// Check if the token is valid.
-	if !token.Valid {
-		app.LogWarning("The token is not valid.")
+	verifier := issuerCache(authorizationSettings.JwksUrl)
+	token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
+		return verifier.lookup(ctx, t, refreshInterval(interval))
+	})
+	if err != nil {
+		app.LogWarning("JWT validation failed")
+		return false
 	}
-
 	return token.Valid
-}
-
-func LoadCertificates(ctx context.Context, jwksUrl string) {
-
-	if jwksData == nil {
-		options := keyfunc.Options{
-			Ctx: ctx,
-			RefreshErrorHandler: func(err error) {
-				app.LogError2(fmt.Sprintf("There was an error with the jwt.Keyfunc\nError: %s", err.Error()), err)
-			},
-		}
-		jwks, err := keyfunc.Get(jwksUrl, options)
-		if err != nil {
-			app.LogError2(fmt.Sprintf("Failed to create JWKS from resource at the given URL.\nError: %s", err.Error()), err)
-		}
-
-		jwksData = jwks
-	}
 }
