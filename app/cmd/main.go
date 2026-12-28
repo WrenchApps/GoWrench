@@ -45,8 +45,13 @@ func main() {
 
 	if err != nil {
 		app.LogError2(fmt.Sprintf("Error parse yaml: %v", err), err)
+		os.Exit(1)
 	}
 
+	if err := connections.LoadStorage(ctx, applicationSetting); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	application_settings.ApplicationSettingsStatic = applicationSetting
 
 	lp := startup.InitLogProvider()
