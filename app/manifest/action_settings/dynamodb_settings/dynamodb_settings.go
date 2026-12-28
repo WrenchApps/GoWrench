@@ -38,6 +38,13 @@ func (settings *DynamoDbSettings) Valid() validation.ValidateResult {
 			result.AddError("ctions.dynamodb.command should contain valid value (create, update, createOrUpdate, delete, get or list)")
 		}
 
+		if settings.Command == DynamoDbCommandList && settings.Key != nil {
+			result.Append(settings.Key.Valid())
+			if settings.Key.SortKeyValue != "" {
+				result.AddError("actions.dynamodb.key.sortKeyValue is not supported for list")
+			}
+		}
+
 		if settings.Command == DynamoDbCommandGet ||
 			settings.Command == DynamoDbCommandDelete {
 

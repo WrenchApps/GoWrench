@@ -1,15 +1,17 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"time"
 	"wrench/app"
 	contexts "wrench/app/contexts"
 	"wrench/app/manifest/action_settings"
-	"wrench/app/manifest/action_settings/dynamodb_settings"
+	commands "wrench/app/manifest/action_settings/dynamodb_settings"
 	"wrench/app/manifest/connection_settings"
 	"wrench/app/startup/connections"
 
@@ -17,9 +19,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/aws/smithy-go"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
-	"go.opentelemetry.io/otel/trace"
 )
 
 type DynamoDbHandler struct {
@@ -29,316 +31,223 @@ type DynamoDbHandler struct {
 	ActionSettings  *action_settings.ActionSettings
 }
 
-type dynamoDbCommandResult struct {
-	HttpStatusCode int
-	Body           []byte
-	ErrorMessage   string
-	Error          error
-}
+func (h *DynamoDbHandler) SetNext(next Handler) { h.Next = next }
 
-func (result *dynamoDbCommandResult) IsSuccess() bool {
-	return result.Error == nil && len(result.ErrorMessage) == 0
-}
-
-func createDynamoDbCommandResultSuccess(httpStatusCode int, body []byte) dynamoDbCommandResult {
-	return dynamoDbCommandResult{HttpStatusCode: httpStatusCode, Body: body}
-}
-
-func createDynamoDbCommandResultError(httpStatusCode int, errorMessage string, err error) dynamoDbCommandResult {
-	return dynamoDbCommandResult{HttpStatusCode: httpStatusCode, ErrorMessage: errorMessage, Error: err}
-}
-
-func (handler *DynamoDbHandler) Do(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
-
-	if (!wrenchContext.HasError || handler.ActionSettings.RunEvenIfFlowHasError) &&
-		!wrenchContext.HasCache &&
-		!wrenchContext.Unauthorized {
-
+func (h *DynamoDbHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) {
+	if (!w.HasError || h.ActionSettings.RunEvenIfFlowHasError) && !w.HasCache && !w.Unauthorized {
 		start := time.Now()
-		ctx, span := wrenchContext.GetSpan(ctx, *handler.ActionSettings)
+		opCtx, span := w.GetSpan(ctx, *h.ActionSettings)
 		defer span.End()
-
-		body, err := bodyContext.GetBody(handler.ActionSettings)
+		data, status, err := h.execute(opCtx, w, b)
 		if err != nil {
-			handler.setError(wrenchContext, bodyContext, span, 500, "error getting body for dynamodb operation", err)
-		} else {
-
-			item, err := attributevalue.MarshalMap(body)
-
-			if err != nil {
-				handler.setError(wrenchContext, bodyContext, span, 500, err.Error(), err)
-			} else {
-				var result dynamoDbCommandResult
-				if handler.ActionSettings.DynamoDb.Command == dynamodb_settings.DynamoDbCommandCreate {
-					result = handler.createCommand(ctx, wrenchContext, bodyContext, item)
-				} else if handler.ActionSettings.DynamoDb.Command == dynamodb_settings.DynamoDbCommandUpdate {
-					result = handler.updateCommand(ctx, wrenchContext, bodyContext, item)
-				} else if handler.ActionSettings.DynamoDb.Command == dynamodb_settings.DynamoDbCommandCreateOrUpdate {
-					result = handler.createOrUpdateCommand(ctx, bodyContext, item)
-				} else if handler.ActionSettings.DynamoDb.Command == dynamodb_settings.DynamoDbCommandDelete {
-					result = handler.deleteCommand(ctx, wrenchContext, bodyContext)
-				} else if handler.ActionSettings.DynamoDb.Command == dynamodb_settings.DynamoDbCommandGet {
-					result = handler.getCommand(ctx, wrenchContext, bodyContext)
-				} else {
-					result.ErrorMessage = fmt.Sprintf("The command %v is not implemented yet", handler.ActionSettings.DynamoDb.Command)
-					result.Error = errors.New(result.ErrorMessage)
-					result.HttpStatusCode = 500
-				}
-
-				if result.IsSuccess() {
-					bodyContext.HttpStatusCode = result.HttpStatusCode
-					bodyContext.SetBodyAction(handler.ActionSettings, result.Body)
-				} else {
-					handler.setError(wrenchContext, bodyContext, span, result.HttpStatusCode, result.ErrorMessage, result.Error)
-				}
+			var apiErr smithy.APIError
+			if errors.As(err, &apiErr) && apiErr.ErrorCode() == "ValidationException" {
+				status, err = 400, errors.New("invalid DynamoDB request")
 			}
-
-			duration := time.Since(start).Seconds() * 1000
-			handler.metricRecord(ctx, duration, 200, string(handler.ActionSettings.DynamoDb.Command), handler.TableConnection.TableName)
-		}
-	}
-
-	if handler.Next != nil {
-		handler.Next.Do(ctx, wrenchContext, bodyContext)
-	}
-}
-
-func (handler *DynamoDbHandler) SetNext(next Handler) {
-	handler.Next = next
-}
-
-func (handler *DynamoDbHandler) metricRecord(ctx context.Context, duration float64, statusCode int, command string, tableName string) {
-	app.DynamoDbDuration.Record(ctx, duration,
-		metric.WithAttributes(
-			attribute.Int("dynamodb_status_code", statusCode),
-			attribute.String("dynamodb_command", command),
-			attribute.String("dynamodb_table_name", tableName),
-		),
-	)
-}
-
-func (handler *DynamoDbHandler) createCommand(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, item map[string]types.AttributeValue) dynamoDbCommandResult {
-	keys, err := handler.getKeyFromItem(item)
-
-	if err != nil {
-		return createDynamoDbCommandResultError(500, fmt.Sprintf("Error to get key. Here's why: %v\n", err), err)
-	}
-
-	itemExist, err := handler.getItem(ctx, wrenchContext, bodyContext, keys)
-
-	if (itemExist != nil && itemExist.Item != nil) || err != nil {
-		if err != nil {
-			return createDynamoDbCommandResultError(500, err.Error(), err)
-		} else {
-			return createDynamoDbCommandResultError(409, fmt.Sprintf("Conflict! The document already exist in table %v", handler.TableConnection.TableName), errors.New("item already exist"))
-		}
-	} else {
-
-		_, err := handler.TableConnection.DynamoDbClient.PutItem(ctx, &dynamodb.PutItemInput{
-			TableName: aws.String(handler.TableConnection.TableName), Item: item,
-		})
-
-		if err == nil {
-			body, err := bodyContext.GetBody(handler.ActionSettings)
-			if err != nil {
-				return createDynamoDbCommandResultError(500, "error getting body for dynamodb operation", err)
+			w.SetHasError(span, "DynamoDB operation failed", err)
+			data = []byte(err.Error())
+			if status >= 500 {
+				data = []byte("DynamoDB operation failed")
 			}
-			return createDynamoDbCommandResultSuccess(201, body)
-		} else {
-			return createDynamoDbCommandResultError(500, fmt.Sprintf("Couldn't add item in table %v. Here's why: %v\n", handler.TableConnection.TableName, err), err)
-		}
-	}
-}
-
-func (handler *DynamoDbHandler) updateCommand(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, item map[string]types.AttributeValue) dynamoDbCommandResult {
-	keys, err := handler.getKeyFromItem(item)
-
-	if err != nil {
-		return createDynamoDbCommandResultError(500, fmt.Sprintf("Error to get key. Here's why: %v\n", err), err)
-	}
-
-	itemExist, err := handler.getItem(ctx, wrenchContext, bodyContext, keys)
-
-	if (itemExist != nil && itemExist.Item == nil) || err != nil {
-		if err != nil {
-			return createDynamoDbCommandResultError(500, err.Error(), err)
-		} else {
-			return createDynamoDbCommandResultError(404, fmt.Sprintf("Not found! The document don't exist in table %v", handler.TableConnection.TableName), errors.New("item not exist"))
-		}
-	} else {
-
-		_, err := handler.TableConnection.DynamoDbClient.PutItem(ctx, &dynamodb.PutItemInput{
-			TableName: aws.String(handler.TableConnection.TableName), Item: item,
-		})
-
-		if err == nil {
-			body, err := bodyContext.GetBody(handler.ActionSettings)
-			if err != nil {
-				return createDynamoDbCommandResultError(500, "error getting body for dynamodb operation", err)
+			if !h.ActionSettings.ShouldPreserveBody() {
+				b.ContentType = "text/plain"
 			}
-			return createDynamoDbCommandResultSuccess(200, body)
-		} else {
-			return createDynamoDbCommandResultError(500, fmt.Sprintf("Couldn't update item in table %v. Here's why: %v\n", handler.TableConnection.TableName, err), err)
+		} else if !h.ActionSettings.ShouldPreserveBody() {
+			b.ContentType = "application/json"
 		}
+		b.HttpStatusCode = status
+		b.SetBodyAction(h.ActionSettings, data)
+		table := h.ActionSettings.DynamoDb.TableId
+		if h.TableConnection != nil {
+			table = h.TableConnection.TableName
+		}
+		app.DynamoDbDuration.Record(opCtx, time.Since(start).Seconds()*1000, metric.WithAttributes(
+			attribute.Int("dynamodb_status_code", status),
+			attribute.String("dynamodb_command", string(h.ActionSettings.DynamoDb.Command)),
+			attribute.String("dynamodb_table_name", table)))
+	}
+	if h.Next != nil {
+		h.Next.Do(ctx, w, b)
 	}
 }
 
-func (handler *DynamoDbHandler) createOrUpdateCommand(ctx context.Context, bodyContext *contexts.BodyContext, item map[string]types.AttributeValue) dynamoDbCommandResult {
-	_, err := handler.TableConnection.DynamoDbClient.PutItem(ctx, &dynamodb.PutItemInput{
-		TableName: aws.String(handler.TableConnection.TableName), Item: item,
-	})
-
-	if err == nil {
-		body, err := bodyContext.GetBody(handler.ActionSettings)
-		if err != nil {
-			return createDynamoDbCommandResultError(500, "error getting body for dynamodb operation", err)
-		}
-		return createDynamoDbCommandResultSuccess(200, body)
-	} else {
-		return createDynamoDbCommandResultError(500, fmt.Sprintf("Couldn't update item in table %v. Here's why: %v\n", handler.TableConnection.TableName, err), err)
+func (h *DynamoDbHandler) execute(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) ([]byte, int, error) {
+	if h.TableConnection == nil || h.TableConnection.DynamoDbClient == nil || h.TableSettings == nil {
+		return nil, 500, errors.New("DynamoDB table unavailable")
 	}
-}
-
-func (handler *DynamoDbHandler) deleteCommand(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) dynamoDbCommandResult {
-
-	keys, err := handler.getKey(wrenchContext, bodyContext)
-
+	body, err := b.GetBody(h.ActionSettings)
 	if err != nil {
-		return createDynamoDbCommandResultError(500, fmt.Sprintf("Error to get key. Here's why: %v\n", err), err)
+		return nil, 500, err
 	}
-
-	itemExist, err := handler.getItem(ctx, wrenchContext, bodyContext, keys)
-
-	if (itemExist != nil && itemExist.Item == nil) || err != nil {
-		if err != nil {
-			return createDynamoDbCommandResultError(500, err.Error(), err)
-		} else {
-			return createDynamoDbCommandResultError(404, fmt.Sprintf("Not found! The document don't exist in table %v", handler.TableConnection.TableName), errors.New("item not exist"))
-		}
-	} else {
-		key, err := handler.getKey(wrenchContext, bodyContext)
-		if err == nil {
-			_, err = handler.TableConnection.DynamoDbClient.DeleteItem(ctx, &dynamodb.DeleteItemInput{
-				TableName: aws.String(handler.TableConnection.TableName), Key: key,
-			})
-		}
-
-		if err == nil {
-			return createDynamoDbCommandResultSuccess(200, []byte("{}"))
-		} else {
-			return createDynamoDbCommandResultError(500, fmt.Sprintf("Couldn't delete item in table %v. Here's why: %v\n", handler.TableConnection.TableName, err), err)
-		}
+	switch h.ActionSettings.DynamoDb.Command {
+	case commands.DynamoDbCommandCreate, commands.DynamoDbCommandUpdate, commands.DynamoDbCommandCreateOrUpdate:
+		return h.writeItem(ctx, body)
+	case commands.DynamoDbCommandList:
+		return h.list(ctx, w, b, body)
+	case commands.DynamoDbCommandGet, commands.DynamoDbCommandDelete:
+		return h.readOrDelete(ctx, w, b)
+	default:
+		return nil, 500, errors.New("unknown DynamoDB command")
 	}
 }
 
-func (handler *DynamoDbHandler) getCommand(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) dynamoDbCommandResult {
+// UseNumber keeps integer identifiers intact when encoding a JSON object for the SDK.
+func decodeDocument(body []byte, dest any) error {
+	d := json.NewDecoder(bytes.NewReader(body))
+	d.UseNumber()
+	d.DisallowUnknownFields()
+	if err := d.Decode(dest); err != nil {
+		return errors.New("invalid DynamoDB document")
+	}
+	if d.Decode(new(any)) != io.EOF {
+		return errors.New("expected one JSON document")
+	}
+	return nil
+}
 
-	keys, err := handler.getKey(wrenchContext, bodyContext)
-
+func (h *DynamoDbHandler) writeItem(ctx context.Context, body []byte) ([]byte, int, error) {
+	var doc map[string]any
+	if err := decodeDocument(body, &doc); err != nil || doc == nil {
+		return nil, 400, errors.New("expected a JSON object")
+	}
+	item, err := attributevalue.MarshalMap(doc)
 	if err != nil {
-		return createDynamoDbCommandResultError(500, fmt.Sprintf("Error to get key. Here's why: %v\n", err), err)
+		return nil, 400, errors.New("invalid DynamoDB item")
+	}
+	if err = h.validateKeys(item); err != nil {
+		return nil, 400, err
 	}
 
-	itemExist, err := handler.getItem(ctx, wrenchContext, bodyContext, keys)
-
-	if (itemExist != nil && itemExist.Item == nil) || err != nil {
-		if err != nil {
-			return createDynamoDbCommandResultError(500, err.Error(), err)
-		} else {
-			return createDynamoDbCommandResultError(404, fmt.Sprintf("Not found! The document don't exist in table %v", handler.TableConnection.TableName), errors.New("item not exist"))
-		}
-	} else {
-		var itemResult map[string]interface{}
-		err = attributevalue.UnmarshalMap(itemExist.Item, &itemResult)
-		var jsonArray []byte
-
-		if err == nil {
-			jsonArray, err = json.Marshal(itemResult)
-		}
-
-		if err == nil {
-			return createDynamoDbCommandResultSuccess(200, jsonArray)
-		} else {
-			return createDynamoDbCommandResultError(500, fmt.Sprintf("Error convert item. Here's why: %v\n", err), err)
-		}
+	// Apply the existence test to the exact primary key in the same write.
+	input := &dynamodb.PutItemInput{TableName: aws.String(h.TableConnection.TableName), Item: item}
+	command := h.ActionSettings.DynamoDb.Command
+	status := 200
+	switch command {
+	case commands.DynamoDbCommandCreate:
+		status = 201
+		input.ConditionExpression = aws.String("attribute_not_exists(#pk)")
+	case commands.DynamoDbCommandUpdate:
+		input.ConditionExpression = aws.String("attribute_exists(#pk)")
 	}
+	if input.ConditionExpression != nil {
+		input.ExpressionAttributeNames = map[string]string{"#pk": h.TableSettings.PartitionKeyName}
+	}
+	_, err = h.TableConnection.DynamoDbClient.PutItem(ctx, input)
+	if err != nil {
+		var conflict *types.ConditionalCheckFailedException
+		if errors.As(err, &conflict) {
+			if command == commands.DynamoDbCommandCreate {
+				return nil, 409, errors.New("item already exists")
+			}
+			return nil, 404, errors.New("item not found")
+		}
+		return nil, 500, err
+	}
+	return body, status, nil
 }
 
-func (handler *DynamoDbHandler) getItem(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, keys map[string]types.AttributeValue) (*dynamodb.GetItemOutput, error) {
+func (h *DynamoDbHandler) validateKeys(item map[string]types.AttributeValue) error {
+	for _, name := range []string{h.TableSettings.PartitionKeyName, h.TableSettings.SortKeyName} {
+		if name == "" {
+			continue
+		}
+		switch v := item[name].(type) {
+		case *types.AttributeValueMemberS:
+			if v.Value != "" {
+				continue
+			}
+		case *types.AttributeValueMemberN:
+			continue
+		}
+		return fmt.Errorf("missing or invalid key %s", name)
+	}
+	return nil
+}
 
-	response, err := handler.TableConnection.DynamoDbClient.GetItem(ctx, &dynamodb.GetItemInput{
-		Key: keys, TableName: aws.String(handler.TableConnection.TableName),
-	})
+func (h *DynamoDbHandler) resolveKey(w *contexts.WrenchContext, b *contexts.BodyContext) (map[string]types.AttributeValue, error) {
+	k := h.ActionSettings.DynamoDb.Key
+	if k == nil {
+		return nil, errors.New("DynamoDB key required")
+	}
+	doc := map[string]any{h.TableSettings.PartitionKeyName: contexts.GetCalculatedValue(k.PartitionKeyValue, w, b, h.ActionSettings)}
+	if name := h.TableSettings.SortKeyName; name != "" {
+		doc[name] = contexts.GetCalculatedValue(k.SortKeyValue, w, b, h.ActionSettings)
+	}
+	item, err := attributevalue.MarshalMap(doc)
+	if err != nil {
+		return nil, errors.New("invalid DynamoDB key")
+	}
+	return item, h.validateKeys(item)
+}
 
+func (h *DynamoDbHandler) readOrDelete(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) ([]byte, int, error) {
+	key, err := h.resolveKey(w, b)
+	if err != nil {
+		return nil, 400, err
+	}
+	db := h.TableConnection.DynamoDbClient
+	table := aws.String(h.TableConnection.TableName)
+	if h.ActionSettings.DynamoDb.Command == commands.DynamoDbCommandDelete {
+		out, err := db.DeleteItem(ctx, &dynamodb.DeleteItemInput{TableName: table, Key: key, ReturnValues: types.ReturnValueAllOld})
+		if err != nil {
+			return nil, 500, err
+		}
+		if len(out.Attributes) == 0 {
+			return nil, 404, errors.New("item not exist")
+		}
+		return []byte("{}"), 200, nil
+	}
+	out, err := db.GetItem(ctx, &dynamodb.GetItemInput{TableName: table, Key: key, ConsistentRead: aws.Bool(true)})
+	if err != nil {
+		return nil, 500, err
+	}
+	if len(out.Item) == 0 {
+		return nil, 404, errors.New("item not exist")
+	}
+	doc, err := decodeItem(out.Item)
+	if err != nil {
+		return nil, 500, err
+	}
+	return dynamoJSON(doc)
+}
+
+func dynamoJSON(v any) ([]byte, int, error) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil, 500, err
+	}
+	return data, 200, nil
+}
+
+func decodeItem(item map[string]types.AttributeValue) (map[string]any, error) {
+	var doc map[string]any
+	err := attributevalue.UnmarshalMapWithOptions(item, &doc, func(o *attributevalue.DecoderOptions) { o.UseNumber = true })
 	if err != nil {
 		return nil, err
 	}
-
-	return response, nil
+	restoreNumbers(doc)
+	return doc, nil
 }
 
-func (handler *DynamoDbHandler) setError(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, span trace.Span, statusCode int, messageError string, err error) {
-	wrenchContext.SetHasError(span, messageError, err)
-	bodyContext.SetBodyAction(handler.ActionSettings, []byte(err.Error()))
-	bodyContext.HttpStatusCode = statusCode
-}
-
-func (handler *DynamoDbHandler) getKeyFromItem(item map[string]types.AttributeValue) (map[string]types.AttributeValue, error) {
-
-	partitionKeyValue, ok := item[handler.TableSettings.PartitionKeyName]
-	if !ok {
-		return nil, fmt.Errorf("the partition key %v not exist in item", handler.TableSettings.PartitionKeyName)
-	}
-
-	var sortKeyValue types.AttributeValue
-	if len(handler.TableSettings.SortKeyName) > 0 {
-		sortKeyValue, ok = item[handler.TableSettings.SortKeyName]
-		if !ok {
-			return nil, fmt.Errorf("the sort key %v not exist in item", handler.TableSettings.SortKeyName)
+// The SDK's Number is a string alias. Encode it as a JSON number, including in nested values.
+func restoreNumbers(value any) any {
+	switch v := value.(type) {
+	case attributevalue.Number:
+		return json.Number(v)
+	case map[string]any:
+		for key, x := range v {
+			v[key] = restoreNumbers(x)
 		}
-	}
-
-	if sortKeyValue != nil {
-		var keyMap = map[string]types.AttributeValue{
-			handler.TableSettings.PartitionKeyName: partitionKeyValue,
-			handler.TableSettings.SortKeyName:      sortKeyValue}
-		return keyMap, nil
-	} else {
-		var keyMap = map[string]types.AttributeValue{
-			handler.TableSettings.PartitionKeyName: partitionKeyValue}
-		return keyMap, nil
-	}
-}
-
-func (handler *DynamoDbHandler) getKey(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) (map[string]types.AttributeValue, error) {
-	partitionKeyValue := contexts.GetCalculatedValue(handler.ActionSettings.DynamoDb.Key.PartitionKeyValue, wrenchContext, bodyContext, handler.ActionSettings)
-	var sortKeyValue interface{}
-
-	if len(handler.TableSettings.SortKeyName) > 0 {
-		sortKeyValue = contexts.GetCalculatedValue(handler.ActionSettings.DynamoDb.Key.SortKeyValue, wrenchContext, bodyContext, handler.ActionSettings)
-	}
-	marshalPartitionKeyValue, err := attributevalue.Marshal(partitionKeyValue)
-
-	if err != nil {
-		return nil, err
-	}
-
-	if sortKeyValue != nil {
-		marshalSortKeyValue, err := attributevalue.Marshal(sortKeyValue)
-
-		if err != nil {
-			return nil, err
+	case []any:
+		for i, x := range v {
+			v[i] = restoreNumbers(x)
 		}
-
-		var keyMap = map[string]types.AttributeValue{
-			handler.TableSettings.PartitionKeyName: marshalPartitionKeyValue,
-			handler.TableSettings.SortKeyName:      marshalSortKeyValue}
-
-		return keyMap, nil
-	} else {
-		var keyMap = map[string]types.AttributeValue{
-			handler.TableSettings.PartitionKeyName: marshalPartitionKeyValue}
-
-		return keyMap, nil
+	case []attributevalue.Number:
+		nums := make([]json.Number, len(v))
+		for i, x := range v {
+			nums[i] = json.Number(x)
+		}
+		return nums
 	}
+	return value
 }

@@ -1,0 +1,4 @@
+# GW-09 · Operações DynamoDB
+- [x] T001 [US1] Implementar em app/handlers/dynamodb_handler.go, tests/external/dynamodb_test.go. Usar o corpo da action, decodificar JSON com números exatos e gravar com PutItem condicional. Listar uma página por chamada (1–100), com Query quando houver chave de partição e Scan caso contrário. Exercitar chaves compostas e verificar persistência no DynamoDB Local.
+- [x] T002 [US1] Verificar em app/handlers/dynamodb_handler.go, tests/external/dynamodb_test.go. Com tabela orders e partitionKeyName id, create de {"id":"A1"} retorna 201 e repetição 409. Update substitui item existente (200) ou retorna 404. createOrUpdate grava em ambos os casos com 200. List retorna 200 com items e nextKey opcional. Preservar get e delete.
+- [x] T003 [US1] Executar regressão e registrar evidências em exec.md

@@ -1,0 +1,3 @@
+# Execução 069-dynamodb-crud
+
+Docker Go 1.23. `gofmt`, `go test -v ./...` e `go test -race -shuffle=on -count=2 ./app/manifest/action_settings/dynamodb_settings ./app/handlers ./tests/integration` passaram. Base f9362bd. Antes da correção, ./tests/external/run.ps1 dynamodb confirmou os quatro erros 500 das specs 003 e 027. Depois da correção, o mesmo comando e go test -race -tags=external -count=1 -run ^TestDynamoDB$ ./tests/external em Compose passaram nos sete cenários. Escritas, leitura consistente, exclusão, paginação, chaves compostas, entrada inválida, referências de body e concorrência cobertas. TestListKey passou em quatro cenários. DynamoDB Local 2.5.4, sem AWS real. O pacote histórico app/manifest não executou testes.

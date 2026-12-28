@@ -124,3 +124,42 @@ Cada processo mantém um cache por URL. Omitir o intervalo ou usar zero selecion
 - Cada consulta tem prazo de 5 segundos. Se o emissor estiver indisponível, chaves conhecidas continuam utilizáveis somente até o vencimento do cache. Sem chave válida, a rota protegida responde 401. Uma nova requisição após o intervalo de tentativa pode recuperar o serviço sem reiniciar.
 
 Para uma troca planejada, publique a nova chave com outro `kid` antes de começar a emitir tokens com ela. Mantenha a anterior publicada enquanto os tokens antigos precisarem ser aceitos.
+
+## DynamoDB
+
+Use `type: dynamodb` e referencie pelo `tableId` uma tabela já configurada em `connections.dynamodb.tables`. Neste exemplo, `events` tem chave de partição `owner` e chave de ordenação `date`, ambas de texto. Proteja a rota de consulta com JWKS e uma claim `tenant`.
+
+```yaml
+actions:
+  - id: createEvent
+    type: dynamodb
+    dynamodb: {tableId: events, command: create}
+  - id: listEvents
+    type: dynamodb
+    dynamodb:
+      tableId: events
+      command: list
+      key:
+        partitionKeyValue: "{{wrenchContext.request.token.claims.tenant}}"
+```
+
+Para gravar, envie um objeto JSON como `{"owner":"A","date":"2026-01-02","state":"new"}`. A aplicação deve autorizar a operação e vincular o proprietário à identidade verificada antes de gravar. A chave da action de listagem não restringe a escrita.
+
+| Comando | Comportamento |
+|---|---|
+| `create` | Cria e retorna o documento com 201. Chave completa já existente retorna 409. |
+| `update` | Substitui todo o documento e retorna 200. Item ausente retorna 404. |
+| `createOrUpdate` | Cria ou substitui todo o documento e retorna 200. |
+| `get` | Leitura consistente por chave completa. Retorna o documento com 200 ou 404 se ausente. |
+| `delete` | Remove por chave completa. Retorna `{}` com 200 ou 404 se ausente. |
+| `list` | Retorna uma página com 200 e leitura eventualmente consistente. |
+
+As escritas usam o corpo selecionado por `body.use` ou o corpo atual. Inclua todas as chaves da tabela. Campos omitidos na substituição são removidos. Em `get` e `delete`, defina `key.partitionKeyValue` e, para chave composta, `key.sortKeyValue`. Entrada ou chave inválida retorna 400.
+
+### Listagem
+
+Com `key.partitionKeyValue`, a action usa Query e restringe os resultados a essa partição. Um valor ausente retorna 400. Não configure `sortKeyValue` para listar.
+
+**Sem `key`, `list` usa Scan e pode devolver dados de todas as empresas.** Revise a autorização e as permissões antes de habilitar rotas existentes que antes retornavam 500.
+
+Envie `{}` ou o corpo vazio para uma página de até 100 itens. Para limitar a página, envie `{"limit":1}`. Valores aceitos de 1 a 100. A resposta usa `{"items":[{"owner":"A","date":"01"}],"nextKey":{"owner":"A","date":"01"}}`. Copie `nextKey` inteiro para `startKey` no corpo seguinte, por exemplo `{"limit":1,"startKey":{"owner":"A","date":"01"}}`. Pare quando `nextKey` não estiver presente. A listagem sem itens retorna `{"items":[]}`. Use chaves de texto ou numéricas.
