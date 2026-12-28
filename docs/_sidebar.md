@@ -3,3 +3,4 @@
 - [Chain two actions](/flow)
 - [YAML and environment](/reference)
 - [Troubleshooting](/troubleshooting)
+- [Object storage](/storage)

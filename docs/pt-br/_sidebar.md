@@ -3,3 +3,4 @@
 - [Encadear duas actions](/pt-br/flow)
 - [YAML e ambiente](/pt-br/reference)
 - [Solução de problemas](/pt-br/troubleshooting)
+- [Armazenamento de objetos](/pt-br/storage)

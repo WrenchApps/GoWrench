@@ -239,3 +239,14 @@ A regra não exige percentual mínimo de cobertura. Licença e SonarCloud ficam 
 Ao incluir ou renomear jobs de teste, atualize também os contextos na regra do GitHub.
 O YAML sozinho não altera a proteção. Para renomear, publique primeiro o novo nome ao lado
 do antigo e só retire o antigo após atualizar a regra.
+
+## Object Storage
+
+Na raiz, com Docker Desktop e porta 9000 livre dentro do contêiner, execute em PowerShell ou Bash.
+
+```bash
+docker run --rm -v "${PWD}:/src" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.25-alpine sh tests/storage/build-minio.sh /go/pkg/mod/minio-test
+docker run --rm -v "${PWD}:/src" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 sh tests/storage/run.sh /go/pkg/mod/minio-test
+```
+
+O primeiro comando compila uma versão fixa do MinIO. O segundo cria o servidor em loopback com credenciais descartáveis, executa o contrato dos três providers e troca a conexão da mesma action HTTP. Use GW_TEST_MINIO apenas em um ambiente de teste descartável.

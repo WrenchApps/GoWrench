@@ -75,3 +75,4 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [S3 compatível](061-storage-s3/spec.md) | [Plano](061-storage-s3/plan.md) | [Tarefas](061-storage-s3/tasks.md) | [Validação](061-storage-s3/exec.md) |
 | [Conexões e validação](062-storage-settings/spec.md) | [Plano](062-storage-settings/plan.md) | [Tarefas](062-storage-settings/tasks.md) | [Validação](062-storage-settings/exec.md) |
 | [Action objectStorage](063-storage-action/spec.md) | [Plano](063-storage-action/plan.md) | [Tarefas](063-storage-action/tasks.md) | [Validação](063-storage-action/exec.md) |
+| [Integração e referência bilíngue](064-storage-docs/spec.md) | [Plano](064-storage-docs/plan.md) | [Tarefas](064-storage-docs/tasks.md) | [Validação](064-storage-docs/exec.md) |
