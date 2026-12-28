@@ -6,7 +6,11 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
+	"strconv"
 	"strings"
+	"syscall"
+	"time"
 	"wrench/app"
 	"wrench/app/handlers"
 	"wrench/app/manifest/application_settings"
@@ -24,6 +28,11 @@ func main() {
 	app.SetContext(ctx)
 
 	startup.LoadEnvsFiles()
+	timeout, err := shutdownTimeout(os.Getenv("SHUTDOWN_TIMEOUT_SECONDS"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 
 	pathFiles, err := startup.GetFileConfigPath()
 	if err != nil {
@@ -81,10 +90,44 @@ func main() {
 	tls_load.LoadTls(ctx)
 
 	go token_credentials.LoadTokenCredentialAuthentication()
-	hanlder := startup.LoadApplicationSettings(ctx, applicationSetting)
+	handler := startup.LoadApplicationSettings(ctx, applicationSetting)
 	port := getPort()
 	app.LogInfo(fmt.Sprintf("Server listen in port %s", port))
-	http.ListenAndServe(port, handlers.CaseInsensitiveMux(hanlder))
+	server := &http.Server{Addr: port, Handler: handlers.CaseInsensitiveMux(handler)}
+	signals, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done <- server.ListenAndServe() }()
+	select {
+	case err := <-done:
+		app.LogError2("HTTP server stopped", err)
+	case <-signals.Done():
+		stop()
+		if err := drainServer(server, timeout); err != nil {
+			app.LogError2("HTTP shutdown failed", err)
+		}
+	}
+}
+
+func shutdownTimeout(value string) (time.Duration, error) {
+	if value == "" {
+		return 30 * time.Second, nil
+	}
+	n, err := strconv.ParseInt(value, 10, 32)
+	if err != nil || n <= 0 {
+		return 0, fmt.Errorf("SHUTDOWN_TIMEOUT_SECONDS must be a positive integer")
+	}
+	return time.Duration(n) * time.Second, nil
+}
+
+func drainServer(server *http.Server, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		_ = server.Close()
+		return err
+	}
+	return nil
 }
 
 func loadBashFiles() {

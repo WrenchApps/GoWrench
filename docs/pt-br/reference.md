@@ -163,3 +163,7 @@ Com `key.partitionKeyValue`, a action usa Query e restringe os resultados a essa
 **Sem `key`, `list` usa Scan e pode devolver dados de todas as empresas.** Revise a autorização e as permissões antes de habilitar rotas existentes que antes retornavam 500.
 
 Envie `{}` ou o corpo vazio para uma página de até 100 itens. Para limitar a página, envie `{"limit":1}`. Valores aceitos de 1 a 100. A resposta usa `{"items":[{"owner":"A","date":"01"}],"nextKey":{"owner":"A","date":"01"}}`. Copie `nextKey` inteiro para `startKey` no corpo seguinte, por exemplo `{"limit":1,"startKey":{"owner":"A","date":"01"}}`. Pare quando `nextKey` não estiver presente. A listagem sem itens retorna `{"items":[]}`. Use chaves de texto ou numéricas.
+
+## Encerramento gracioso
+
+SIGTERM e SIGINT interrompem novas conexões e aguardam as requisições ativas. O prazo padrão é de 30 segundos. Configure `SHUTDOWN_TIMEOUT_SECONDS` com um inteiro positivo. Depois do prazo as conexões restantes são fechadas. Configure o orquestrador com prazo maior para permitir a finalização.

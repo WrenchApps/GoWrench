@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -26,7 +25,13 @@ func TestShutdownInFlight(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
 	dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { close(started); <-release; w.WriteHeader(201) }))
 	defer dest.Close()
-	defer close(release)
+	defer func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+	}()
 	dir := t.TempDir()
 	file := filepath.Join(dir, "service.yaml")
 	err := os.WriteFile(file, []byte(fmt.Sprintf(`service: {name: drain, version: "1"}
@@ -77,6 +82,9 @@ actions:
 		res, err := client.Get(base + "/work")
 		if res != nil {
 			res.Body.Close()
+			if res.StatusCode != 201 {
+				err = fmt.Errorf("unexpected status %d", res.StatusCode)
+			}
 		}
 		response <- err
 	}()
@@ -90,13 +98,65 @@ actions:
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
-	err = <-exit
-	if err == nil || cmd.ProcessState.Sys().(syscall.WaitStatus).Signal() != syscall.SIGTERM {
-		t.Fatalf("expected SIGTERM, got %v", err)
+	for {
+		conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, 100*time.Millisecond)
+		if errors.Is(err, syscall.ECONNREFUSED) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		conn.Close()
+		if ctx.Err() != nil {
+			t.Fatal(ctx.Err())
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	if err := <-response; !errors.Is(err, io.EOF) && !errors.Is(err, syscall.ECONNRESET) {
-		t.Fatalf("expected dropped connection, got %v", err)
-	} else {
-		t.Logf("in-flight request interrupted: %v", err)
+	close(release)
+	if err := <-response; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-exit; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestShutdownDeadline(t *testing.T) {
+	for _, v := range []string{"-1", "0", "bad"} {
+		if _, err := shutdownTimeout(v); err == nil {
+			t.Fatal(v)
+		}
+	}
+	for value, want := range map[string]time.Duration{"": 30 * time.Second, "2": 2 * time.Second} {
+		if d, err := shutdownTimeout(value); err != nil || d != want {
+			t.Fatal(value, d, err)
+		}
+	}
+	started := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+	client := server.Client()
+	client.Timeout = 3 * time.Second
+	result := make(chan error, 1)
+	go func() {
+		r, err := client.Get(server.URL)
+		if r != nil {
+			r.Body.Close()
+		}
+		result <- err
+	}()
+	select {
+	case <-started:
+	case err := <-result:
+		t.Fatalf("request never started: %v", err)
+	}
+	if err := drainServer(server.Config, 50*time.Millisecond); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal(err)
+	}
+	if err := <-result; err == nil || errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected forced close, got %v", err)
 	}
 }

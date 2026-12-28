@@ -162,3 +162,7 @@ With `key.partitionKeyValue`, the action uses Query to restrict results to the s
 **Without `key`, `list` uses Scan and may return data from every tenant.** Review authorization and permissions before enabling existing routes that previously returned 500.
 
 Send `{}` or an empty body for a page of up to 100 items. To set the page size send `{"limit":1}`. Accepted values range from 1 to 100. A response looks like `{"items":[{"owner":"A","date":"01"}],"nextKey":{"owner":"A","date":"01"}}`. Copy the full `nextKey` into `startKey` in the next request, for example `{"limit":1,"startKey":{"owner":"A","date":"01"}}`. Stop when `nextKey` is absent. An empty result returns `{"items":[]}`. Use string or numeric keys.
+
+## Graceful shutdown
+
+SIGTERM and SIGINT stop new connections and wait for active requests. The default deadline is 30 seconds. Set `SHUTDOWN_TIMEOUT_SECONDS` to a positive integer. Remaining connections are closed at the deadline. Allow a longer termination window in the orchestrator.
