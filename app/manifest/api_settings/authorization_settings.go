@@ -6,13 +6,14 @@ import (
 )
 
 type AuthorizationSettings struct {
-	Type              AuthorizationType `yaml:"type"`
-	JwksUrl           string            `yaml:"jwksUrl"`
-	Algorithm         types.HashAlg     `yaml:"algorithm"`
-	Kid               string            `yaml:"kid"`
-	Key               string            `yaml:"key"`
-	SignatureRef      string            `yaml:"signatureRef"`
-	ConcatenateFields []string          `yaml:"concatenateFields"`
+	Type                         AuthorizationType `yaml:"type"`
+	JwksUrl                      string            `yaml:"jwksUrl"`
+	JwksRefreshIntervalInSeconds int32             `yaml:"jwksRefreshIntervalInSeconds"`
+	Algorithm                    types.HashAlg     `yaml:"algorithm"`
+	Kid                          string            `yaml:"kid"`
+	Key                          string            `yaml:"key"`
+	SignatureRef                 string            `yaml:"signatureRef"`
+	ConcatenateFields            []string          `yaml:"concatenateFields"`
 }
 
 type AuthorizationType string
@@ -24,6 +25,9 @@ const (
 
 func (setting AuthorizationSettings) Valid() validation.ValidateResult {
 	var result validation.ValidateResult
+	if setting.JwksRefreshIntervalInSeconds < 0 || setting.JwksRefreshIntervalInSeconds != 0 && setting.Type != JWKSAuthorizationType {
+		result.AddError("api.authorization.jwksRefreshIntervalInSeconds requires jwks and a non-negative interval")
+	}
 
 	if setting.Type == JWKSAuthorizationType {
 		if setting.JwksUrl == "" {

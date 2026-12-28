@@ -30,7 +30,7 @@ func (handler *AuthValidatorHandler) Do(ctx context.Context, wrenchContext *cont
 			} else {
 				tokenString = strings.Replace(tokenString, "Bearer ", "", 1)
 
-				tokenIsValid := auth.JwksValidationAuthentication(ctx, tokenString, authorizationSettings)
+				tokenIsValid := auth.JwksValidationAuthentication(wrenchContext.Request.Context(), tokenString, authorizationSettings)
 				if tokenIsValid {
 					tokenIsAuthorized := auth.JwksValidationAuthorization(tokenString, endpointSettings.Roles, endpointSettings.Scopes, endpointSettings.Claims)
 					if !tokenIsAuthorized {

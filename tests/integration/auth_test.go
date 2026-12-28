@@ -18,7 +18,7 @@ import (
 	api "wrench/app/manifest/api_settings"
 )
 
-// GoWrench caches the first JWKS for the lifetime of the process.
+// Share one local issuer across the authorization scenarios.
 var issuer *httptest.Server
 var signingKey *rsa.PrivateKey
 
