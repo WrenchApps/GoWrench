@@ -3,11 +3,12 @@ package contexts
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
+	"math/big"
+	"regexp"
 	"strings"
 	"time"
 	auth_jwt "wrench/app/auth/jwt"
-	"wrench/app/converts"
+
 	"wrench/app/json_map"
 	settings "wrench/app/manifest/action_settings"
 	"wrench/app/manifest/action_settings/func_settings"
@@ -472,47 +473,72 @@ func ConcatenatePropertiesOrValues(jsonMap map[string]interface{}, concatenatePr
 	return jsonValueCurrent
 }
 
+var decimalPattern = regexp.MustCompile(`^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]{1,3})?$`)
+
+func decimalOperand(raw any) (*big.Rat, bool) {
+	s := strings.TrimSpace(fmt.Sprint(raw))
+	// Bound both the input and exponent before expanding scientific notation.
+	if len(s) > 4096 || !decimalPattern.MatchString(s) {
+		return nil, false
+	}
+	return new(big.Rat).SetString(s)
+}
+
 func ApplyMathOperations(jsonMap map[string]interface{}, mapSettings *maps.MathSettings) (map[string]interface{}, error) {
 	if mapSettings == nil {
 		return jsonMap, nil
 	}
-
+	// Keep intermediate fractions exact until the entire math step finishes.
+	values := make(map[string]*big.Rat)
 	for _, expr := range *mapSettings {
-
-		operatorIndex := strings.IndexAny(expr, "+-*/")
-
-		operator := expr[operatorIndex : operatorIndex+1]
-		fieldName := strings.TrimSpace(expr[:operatorIndex])
-		rawFactor := strings.TrimSpace(expr[operatorIndex+1:])
-
-		factor, _ := strconv.ParseFloat(rawFactor, 64)
-		rawValue, jsonMapResult := json_map.GetValue(jsonMap, fieldName, true)
-		if rawValue == nil {
-			return nil, fmt.Errorf("field '%s' not found", fieldName)
+		i := strings.IndexAny(expr, "+-*/")
+		if i <= 0 {
+			return nil, fmt.Errorf("invalid math expression")
 		}
-
-		numericValue, err := converts.ConvertToFloat(rawValue)
-
-		if err != nil {
-			return nil, err
+		field := strings.TrimSpace(expr[:i])
+		factor, ok := decimalOperand(expr[i+1:])
+		if !ok {
+			return nil, fmt.Errorf("invalid factor for field '%s'", field)
 		}
-
-		var result float64
-		switch operator {
-		case "*":
-			result = numericValue * factor
-		case "/":
-			result = numericValue / factor
-		case "+":
-			result = numericValue + factor
-		case "-":
-			result = numericValue - factor
-		default:
-			return nil, fmt.Errorf("invalid operation in math")
+		v := values[field]
+		if v == nil {
+			raw, _ := json_map.GetValue(jsonMap, field, false)
+			if raw == nil {
+				return nil, fmt.Errorf("field '%s' not found", field)
+			}
+			v, ok = decimalOperand(raw)
+			if !ok {
+				return nil, fmt.Errorf("invalid number for field '%s'", field)
+			}
+			values[field] = v
 		}
-
-		json_map.SetValue(jsonMapResult, fieldName, result)
+		switch expr[i] {
+		case '*':
+			v.Mul(v, factor)
+		case '/':
+			if factor.Sign() == 0 {
+				return nil, fmt.Errorf("division by zero for field '%s'", field)
+			}
+			v.Quo(v, factor)
+		case '+':
+			v.Add(v, factor)
+		case '-':
+			v.Sub(v, factor)
+		}
 	}
-
+	for field, v := range values {
+		places, finite := v.FloatPrec()
+		if !finite {
+			places = 16
+		}
+		s := v.FloatString(places)
+		if !finite {
+			s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+			if s == "-0" {
+				s = "0"
+			}
+		}
+		json_map.SetValue(jsonMap, field, json.Number(s))
+	}
 	return jsonMap, nil
 }

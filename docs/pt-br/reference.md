@@ -175,3 +175,7 @@ O cancelamento do cliente interrompe a chamada HTTP em andamento no proxy e na a
 ## Health check
 
 O `/hc` volta a responder 200 na primeira consulta após a remoção do último erro. Consulta o manifesto e os erros registrados de conexões, chaves e credenciais a cada pedido. A renovação publica os erros a cada ciclo (intervalo de dois minutos). A sonda não tenta reconectar serviços.
+
+## Precisão de math
+
+Mapas com `math` preservam inteiros grandes e calculam frações exatas até o fim da etapa. Por exemplo, `0.1 * 3` resulta em `0.3`. Só resultados periódicos são arredondados para 16 casas decimais. Cada operando aceita até 4096 caracteres e até três dígitos no expoente. Divisão por zero ou operando inválido resulta em HTTP 500.

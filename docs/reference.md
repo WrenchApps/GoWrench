@@ -174,3 +174,7 @@ Client cancellation interrupts the in-flight HTTP call in proxy routes and `http
 ## Health check
 
 `/hc` returns 200 on the first probe after the last error clears. Each request checks the manifest and recorded connection, key and credential errors. Credential refresh publishes errors after each cycle (two minutes between cycles). Probes do not reconnect services.
+
+## Math precision
+
+Maps with `math` preserve large integers and keep exact fractions until the step ends. For example, `0.1 * 3` yields `0.3`. Only repeating results are rounded to 16 decimal places. Operands accept up to 4096 characters and three exponent digits. Division by zero or an invalid operand returns HTTP 500.

@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	contexts "wrench/app/contexts"
 	"wrench/app/json_map"
@@ -34,7 +36,7 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 		isArray := bodyContext.IsArray()
 
 		if isArray {
-			currentBodyContextArray := bodyContext.ParseBodyToMapObjectArray()
+			currentBodyContextArray := decodeContract[[]map[string]any](bodyContext.CurrentBodyByteArray, handler.ContractMap.Math != nil)
 			lenArrayBody := len(currentBodyContextArray)
 			if lenArrayBody > 0 {
 				resultCurrentBodyContext := make([]map[string]interface{}, lenArrayBody)
@@ -57,7 +59,7 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 			}
 
 		} else {
-			currentBodyContext := bodyContext.ParseBodyToMapObject()
+			currentBodyContext := decodeContract[map[string]any](bodyContext.CurrentBodyByteArray, handler.ContractMap.Math != nil)
 
 			if len(handler.ContractMap.Sequence) > 0 {
 				currentBodyContext, err, errMsg = handler.doSequency(wrenchContext, bodyContext, currentBodyContext)
@@ -175,4 +177,22 @@ func (handler *HttpContractMapHandler) setHasError(span trace.Span, msg string, 
 	bodyContext.ContentType = "text/plain"
 	bodyContext.HttpStatusCode = httpStatusCode
 	bodyContext.SetBody([]byte(msg))
+}
+func decodeContract[T any](data []byte, exact bool) (out T) {
+	var zero T
+	if !exact {
+		if json.Unmarshal(data, &out) != nil {
+			return zero
+		}
+		return out
+	}
+	if !json.Valid(data) {
+		return zero
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	if d.Decode(&out) != nil {
+		return zero
+	}
+	return out
 }
