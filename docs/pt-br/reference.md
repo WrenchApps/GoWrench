@@ -179,3 +179,7 @@ O `/hc` volta a responder 200 na primeira consulta após a remoção do último 
 ## Precisão de math
 
 Mapas com `math` preservam inteiros grandes e calculam frações exatas até o fim da etapa. Por exemplo, `0.1 * 3` resulta em `0.3`. Só resultados periódicos são arredondados para 16 casas decimais. Cada operando aceita até 4096 caracteres e até três dígitos no expoente. Divisão por zero ou operando inválido resulta em HTTP 500.
+
+## Datas com fuso
+
+`format.date` e `parse.toDate` convertem datas RFC3339 com fuso para UTC. Por exemplo, `2024-03-01T00:15:00+02:00` vira `29/02/2024` com `dd/MM/yyyy`. Valores sem fuso continuam aceitando os formatos anteriores.

@@ -33,8 +33,6 @@ const prefixFunc = "func."
 
 var layoutsDates = []string{
 	// --- 1. Standard ISO / RFC / API Formats (Highly Recommended) ---
-	time.RFC3339,                 // "2006-01-02T15:04:05Z07:00"
-	time.RFC3339Nano,             // "2006-01-02T15:04:05.999999999Z07:00" (Catches almost all standard API payloads)
 	"2006-01-02 15:04:05.999999", // MySQL / PostgreSQL timestamp with microseconds
 	"2006-01-02 15:04:05",        // Standard SQL Date Time
 
@@ -387,11 +385,17 @@ func ParseValues(jsonMap map[string]interface{}, parse *maps.ParseSettings) map[
 
 func parseStringToDateUsingLayouts(dateString string) (time.Time, error) {
 
-	var sanitized = dateString
-	if !strings.Contains(dateString, "Z") {
-		sanitized = strings.Replace(fmt.Sprint(dateString), "T", " ", 1)
+	if t, err := time.Parse(time.RFC3339Nano, dateString); err == nil {
+		// time.Parse also accepts 24 hours or 60 minutes in a zone offset.
+		if !strings.HasSuffix(dateString, "Z") {
+			zone := dateString[len(dateString)-6:]
+			if zone[1:3] > "23" || zone[4:] > "59" {
+				return time.Time{}, fmt.Errorf("invalid timezone offset")
+			}
+		}
+		return t.UTC(), nil
 	}
-
+	sanitized := strings.Replace(dateString, "T", " ", 1)
 	for _, layout := range layoutsDates {
 
 		if t, err := time.Parse(layout, sanitized); err == nil {

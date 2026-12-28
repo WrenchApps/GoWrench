@@ -18,8 +18,13 @@ func TestMappedValues(t *testing.T) {
 		{"zero", "math", `["x/0"]`, `{"x":1}`, ""},
 		{"exponent bound", "math", `["x*1"]`, `{"x":"1e999999999"}`, ""},
 		{"leap", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-02-29T23:30:00Z"}`, `{"day":"29/02/2024"}`},
-		{"east", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-03-01T00:15:00+02:00"}`, ""},
-		{"west", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-02-29T23:30:00-03:00"}`, ""},
+		{"east", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-03-01T00:15:00+02:00"}`, `{"day":"29/02/2024"}`},
+		{"west", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-02-29T23:30:00-03:00"}`, `{"day":"01/03/2024"}`},
+		{"year", "parse", `{toDate: ["day"]}`, `{"day":"2025-01-01T01:15:00.123+05:30"}`, `{"day":"2024-12-31T19:45:00.123Z"}`},
+		{"legacy", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"31-12-2024"}`, `{"day":"31/12/2024"}`},
+		{"local", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-12-31T23:30:00"}`, `{"day":"31/12/2024"}`},
+		{"invalid offset", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2024-03-01T00:15:00+01:60"}`, ""},
+		{"invalid date", "format", `{date: ["day:dd/MM/yyyy"]}`, `{"day":"2023-02-29T00:15:00+02:00"}`, ""},
 		{"unicode", "concatenate", `["label:-ok"]`, `{"label":"ação é 東京 🚀"}`, `{"label":"ação é 東京 🚀-ok"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

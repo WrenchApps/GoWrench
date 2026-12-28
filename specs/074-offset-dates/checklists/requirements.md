@@ -1,0 +1,1 @@
+- [x] Escopo, cenário e critério verificável definidos.
