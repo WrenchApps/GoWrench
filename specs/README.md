@@ -71,3 +71,4 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Falhas HTTP](057-http-transport-errors/spec.md) | [Plano](057-http-transport-errors/plan.md) | [Tarefas](057-http-transport-errors/tasks.md) | [Validação](057-http-transport-errors/exec.md) |
 | [Resultado desconhecido](058-unknown-result/spec.md) | [Plano](058-unknown-result/plan.md) | [Tarefas](058-unknown-result/tasks.md) | [Validação](058-unknown-result/exec.md) |
 | [Contrato e Memory](059-storage-contract/spec.md) | [Plano](059-storage-contract/plan.md) | [Tarefas](059-storage-contract/tasks.md) | [Validação](059-storage-contract/exec.md) |
+| [Disco local](060-storage-local/spec.md) | [Plano](060-storage-local/plan.md) | [Tarefas](060-storage-local/tasks.md) | [Validação](060-storage-local/exec.md) |
