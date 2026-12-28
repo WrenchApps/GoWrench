@@ -79,3 +79,24 @@ headers:
 ```
 
 Consulte o pedido no destino antes de repetir. A expiração, a perda de posse do lock ou uma falha no Redis podem permitir efeitos duplicados.
+
+### Idempotência por empresa
+
+Em uma rota autenticada por JWKS com `idempId: orders` e conexão Redis `cache`, use uma claim textual que identifique a empresa.
+
+```yaml
+idemps:
+  - id: orders
+    redisConnectionId: cache
+    scope: "{{wrenchContext.request.token.claims.tenant}}"
+    key: "{{wrenchContext.request.headers.X-Order}}"
+    ttlInSeconds: 300
+```
+
+O GoWrench separa locks, respostas e conflitos temporários por serviço, rota, método, empresa e chave. Duas empresas podem enviar o mesmo número de pedido. Só a repetição na mesma empresa reutiliza a resposta. Use um escopo mais específico se a resposta for privada de um usuário.
+
+A opção `scope` exige uma expressão de claim ou de cabeçalho. Claims exigem JWKS e rotas sem acesso anônimo. Como alternativa, `scope: "{{wrenchContext.request.headers.X-Tenant}}"` só é seguro se um gateway confiável autenticar a empresa, sobrescrever o cabeçalho e impedir acesso direto. A opção não autentica o cliente.
+
+Com `scope`, os dois valores devem ser textos não vazios. Valores ausentes, em branco ou cabeçalhos simples repetidos retornam 400 sem executar a action, inclusive com `runEvenIfFlowHasError`. Falhas de autorização anteriores mantêm 401 ou 403.
+
+Sem `scope`, o comportamento anterior permanece, inclusive o risco de compartilhar respostas com chaves iguais ou ausentes. A ativação usa novas chaves Redis. Atualize todas as réplicas antes de ativar, drene requisições e reconcilie pedidos pendentes antes da troca ou reversão. Mantenha o mesmo isolamento no destino.

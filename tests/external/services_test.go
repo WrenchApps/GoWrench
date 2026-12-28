@@ -59,6 +59,11 @@ connections:
   nats:
     - {id: events, serverAddress: "nats://nats:4222"}
 idemps:
+  - id: scoped
+    redisConnectionId: cache
+    scope: "{{wrenchContext.request.headers.X-Tenant}}"
+    key: "{{wrenchContext.request.headers.X-Order}}"
+    ttlInSeconds: 60
   - id: orders
     redisConnectionId: cache
     key: "{{wrenchContext.request.headers.X-Order}}"
@@ -73,6 +78,7 @@ rateLimits:
     burstLimit: 1
 api:
   endpoints:
+    - {route: /scoped, method: post, idempId: scoped, actionId: recover}
     - {route: /retry, method: post, idempId: orders, actionId: retry}
     - {route: /short, method: post, idempId: short, actionId: create}
     - {route: /orders, method: post, idempId: orders, actionId: create}
@@ -287,6 +293,36 @@ actions:
 		b := order(t, "/orders", "b", "b:42", 201)
 		if a == b || order(t, "/orders", "a", "a:42", 201) != a {
 			t.Fatal("tenant-prefixed keys must isolate results")
+		}
+	})
+	t.Run("ScopedConsumerKeys", func(t *testing.T) {
+		before := calls.Load()
+		for _, pair := range [][2]string{{"a", "shared"}, {"b", "shared"}, {"a:b", "c"}, {"a", "b:c"}} {
+			got := order(t, "/scoped", pair[0], pair[1], 201)
+			before++
+			if got != fmt.Sprintf("order-%d", before) || order(t, "/scoped", pair[0], pair[1], 201) != got || calls.Load() != before {
+				t.Fatalf("unexpected receipt %q for %v", got, pair)
+			}
+		}
+	})
+	t.Run("MissingScopeOrKey", func(t *testing.T) {
+		before := calls.Load()
+		req := httptest.NewRequest("POST", "/scoped", nil)
+		req.Header.Add("X-Tenant", "a")
+		req.Header.Add("X-Tenant", "b")
+		req.Header.Set("X-Order", "shared")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != 400 || w.Header().Get("Content-Type") != "text/plain" {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		for _, pair := range [][2]string{{"", "shared"}, {"a", ""}, {" ", "shared"}, {"a", " "}} {
+			if got := order(t, "/scoped", pair[0], pair[1], 400); got != "Missing idempotency scope or key" {
+				t.Error(got)
+			}
+		}
+		if calls.Load() != before {
+			t.Fatal("recovery action ran on an invalid request")
 		}
 	})
 	// Close the application's client only after the scenarios that require it.

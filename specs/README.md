@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+GW-04 — [Idempotência por empresa](065-scoped-idempotency/spec.md) · [Plano](065-scoped-idempotency/plan.md) · [Tarefas](065-scoped-idempotency/tasks.md) · [Evidências](065-scoped-idempotency/exec.md).
+
 Correção de concorrência — [Inicialização do RedSync e dos clientes HTTP](054-redis-initialization/spec.md) · [Evidências](054-redis-initialization/exec.md).
 
 A referência de produção analisada é o código de 7972005. Os testes usam dados fictícios.

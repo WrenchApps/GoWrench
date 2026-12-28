@@ -45,9 +45,14 @@ func main() {
 
 	if err != nil {
 		app.LogError2(fmt.Sprintf("Error parse yaml: %v", err), err)
+		os.Exit(1)
 	}
 
 	application_settings.ApplicationSettingsStatic = applicationSetting
+	if result := applicationSetting.ValidateIdempScopes(); result.HasError() {
+		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+		os.Exit(1)
+	}
 
 	lp := startup.InitLogProvider()
 	app.InitLogger(lp)
