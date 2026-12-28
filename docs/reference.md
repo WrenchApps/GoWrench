@@ -166,3 +166,7 @@ Send `{}` or an empty body for a page of up to 100 items. To set the page size s
 ## Graceful shutdown
 
 SIGTERM and SIGINT stop new connections and wait for active requests. The default deadline is 30 seconds. Set `SHUTDOWN_TIMEOUT_SECONDS` to a positive integer. Remaining connections are closed at the deadline. Allow a longer termination window in the orchestrator.
+
+## HTTP cancellation
+
+Client cancellation interrupts the in-flight HTTP call in proxy routes and `httpRequest` actions. The chain retains its context to finalize idempotency. Cancellation cannot undo an operation already committed upstream.

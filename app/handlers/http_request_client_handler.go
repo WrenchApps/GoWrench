@@ -66,10 +66,15 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 
 			// A write does not prove that the destination committed the operation.
 			// Keep this signal local to the individual HTTP action.
+			// Cancel the outbound call with its caller. Receipt storage still uses
+			// the chain context if the destination may have committed a write.
 			requestCtx := ctx
+			if wrenchContext.Request != nil {
+				requestCtx = trace.ContextWithSpan(wrenchContext.Request.Context(), span)
+			}
 			var sent atomic.Bool
 			if wrenchContext.Endpoint != nil && wrenchContext.Endpoint.IdempId != "" {
-				requestCtx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+				requestCtx = httptrace.WithClientTrace(requestCtx, &httptrace.ClientTrace{
 					WroteHeaders: func() { sent.Store(true) },
 				})
 			}

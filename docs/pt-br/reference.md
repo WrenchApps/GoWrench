@@ -167,3 +167,7 @@ Envie `{}` ou o corpo vazio para uma página de até 100 itens. Para limitar a p
 ## Encerramento gracioso
 
 SIGTERM e SIGINT interrompem novas conexões e aguardam as requisições ativas. O prazo padrão é de 30 segundos. Configure `SHUTDOWN_TIMEOUT_SECONDS` com um inteiro positivo. Depois do prazo as conexões restantes são fechadas. Configure o orquestrador com prazo maior para permitir a finalização.
+
+## Cancelamento HTTP
+
+O cancelamento do cliente interrompe a chamada HTTP em andamento no proxy e na action `httpRequest`. O contexto da cadeia continua disponível para finalizar a idempotência. Cancelar a conexão não desfaz operações já executadas no destino.
