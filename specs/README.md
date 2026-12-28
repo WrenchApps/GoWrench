@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+GW-08 — [Erros de cálculo em mapas](068-contract-math-errors/spec.md) · [Plano](068-contract-math-errors/plan.md) · [Tarefas](068-contract-math-errors/tasks.md) · [Evidências](068-contract-math-errors/exec.md).
+
 GW-06 — [Rotação de JWKS](067-jwks-rotation/spec.md) · [Plano](067-jwks-rotation/plan.md) · [Tarefas](067-jwks-rotation/tasks.md) · [Evidências](067-jwks-rotation/exec.md).
 
 GW-05 — [Limite de requisições](066-terminal-rate-limit/spec.md) · [Plano](066-terminal-rate-limit/plan.md) · [Tarefas](066-terminal-rate-limit/tasks.md) · [Evidências](066-terminal-rate-limit/exec.md).
