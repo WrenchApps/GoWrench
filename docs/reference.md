@@ -54,3 +54,27 @@ If renewal fails, the action can finish and its response is not cached. A stale 
 overwrite an existing receipt. On Redis Cluster, ownership verification and conditional storage
 use separate commands to preserve keys in different slots. For irreversible operations, check
 the order identity at the destination too. A Redis outage or lost response can allow another execution.
+
+### Lost upstream response
+
+For an endpoint with `idempId: orders` and an existing Redis connection named `cache`, use a stable, unique order ID.
+
+```yaml
+idemps:
+  - id: orders
+    redisConnectionId: cache
+    key: "{{wrenchContext.request.headers.X-Order}}"
+    ttlInSeconds: 300
+    unknownResultTtlInSeconds: 60
+```
+
+If transmission has started and the response is lost, the first request receives 502. Once Redis stores the conflict, retries on the same route and key receive 409 (`Upstream result unknown`) for 60 seconds without calling the destination. A complete 503 allows an immediate retry. Omit the option or set it to zero to keep only the remaining processing lock. Negative values are invalid. A short window can expire sooner than the original lock.
+
+If the destination supports deduplication, add this mapping under `http.request` in the action.
+
+```yaml
+headers:
+  Idempotency-Key: "{{wrenchContext.request.headers.X-Order}}"
+```
+
+Check the order at the destination before retrying. Expiration, lost lock ownership or a Redis outage can allow duplicate effects.

@@ -29,13 +29,21 @@ connections:
   redis: [{id: cache, addresses: ["redis:6379"], tls: false}]
 idemps:
   - {id: orders, redisConnectionId: cache, key: "{{wrenchContext.request.headers.X-Order}}", ttlInSeconds: 60}
+  - {id: protected, redisConnectionId: cache, key: "{{wrenchContext.request.headers.X-Order}}", ttlInSeconds: 60, unknownResultTtlInSeconds: 3}
 api:
-  endpoints: [{route: /orders, method: post, idempId: orders, actionId: create}]
+  endpoints:
+    - {route: /orders, method: post, idempId: orders, actionId: create}
+    - {route: /protected, method: post, idempId: protected, actionId: protected-create}
 actions:
+  - id: protected-create
+    type: httpRequest
+    http:
+      request: {method: post, url: "%[1]s", headers: {Idempotency-Key: "{{wrenchContext.request.headers.X-Order}}"}}
+      response: {mapResponseHeaders: ["X-Receipt:X-Result"]}
   - id: create
     type: httpRequest
     http:
-      request: {method: post, url: "%s"}
+      request: {method: post, url: "%[1]s"}
       response: {mapResponseHeaders: ["X-Receipt:X-Result"]}`, backend)
 	if binary == "cold" {
 		manifest = strings.Replace(manifest, "name: cluster", "name: cold", 1)
@@ -121,7 +129,13 @@ func TestCluster(t *testing.T) {
 		n := calls[id]
 		mu.Unlock()
 		switch {
-		case id == "lost" && n == 1:
+		case id == "complete" && n == 1:
+			w.WriteHeader(503)
+			return
+		case (id == "lost" || id == "uncertain") && n == 1:
+			if id == "uncertain" && r.Header.Get("Idempotency-Key") != id {
+				t.Error("missing upstream idempotency key")
+			}
 			// Record the effect, then drop the connection without sending a response.
 			panic(http.ErrAbortHandler)
 		case blocked[id].entered != nil && n == 1:
@@ -175,6 +189,26 @@ func TestCluster(t *testing.T) {
 			if count(id) != 1 {
 				t.Errorf("%s calls %d", id, count(id))
 			}
+		}
+	})
+	t.Run("UnknownResult", func(t *testing.T) {
+		first := strings.TrimSuffix(a, "/orders") + "/protected"
+		second := strings.TrimSuffix(b, "/orders") + "/protected"
+		if got := placeOrder(first, "uncertain"); got.status != 502 {
+			t.Fatalf("first %+v", got)
+		}
+		if got := placeOrder(second, "uncertain"); got.status != 409 || got.body != "Upstream result unknown" || got.header != "" || count("uncertain") != 1 {
+			t.Fatalf("retry %+v calls %d", got, count("uncertain"))
+		}
+		if got := placeOrder(second, "complete"); got.status != 503 {
+			t.Fatalf("complete %+v", got)
+		}
+		check(t, placeOrder(first, "complete"), "complete", 2)
+		time.Sleep(3200 * time.Millisecond)
+		check(t, placeOrder(second, "uncertain"), "uncertain", 2)
+		check(t, placeOrder(first, "uncertain"), "uncertain", 2)
+		if count("uncertain") != 2 {
+			t.Errorf("unexpected effects %d", count("uncertain"))
 		}
 	})
 	t.Run("Replicas", func(t *testing.T) {
