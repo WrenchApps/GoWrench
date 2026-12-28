@@ -1,0 +1,3 @@
+# Execução 066-terminal-rate-limit
+
+Docker Go 1.23. `gofmt`, `go test -v ./...` e `go test -race -count=2 -shuffle=on ./app/handlers ./tests/integration` passaram. Base 7408386. Antes da correção, GOWRENCH_STRICT_REGRESSION=1 com ./tests/external/run.ps1 core reproduziu 201 e duas chamadas. Após a correção, core passou sem opção especial. TestServices/RateLimitWithRecovery cobre actionId e flowActionId com idempotência, repetindo a chave e depois usando outra. Cada rota teve apenas uma chamada ao destino. TestCombinedPolicies e TestPropagation passaram, incluindo recuperação após 503. O pacote histórico app/manifest não executou testes.

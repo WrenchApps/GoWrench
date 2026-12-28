@@ -157,15 +157,17 @@ serviços externos e os perfis do k6. Não há percentual mínimo para aprovaç�
 
 ## Diagnóstico das regressões 020, 025 e 031
 
-A suíte padrão registra o comportamento atual. Para exigir erro 500 sem panic,
-bloqueio da segunda chamada após atingir o limite e recuperação automática de /hc,
-execute em PowerShell com Go e Docker disponíveis. Esses casos falham na versão atual.
+Para a regressão 025, execute `./tests/external/run.ps1 core`. A suíte padrão exige
+429 com `Retry-After` e uma única chamada ao destino, inclusive em fluxos com
+recuperação e idempotência. Veja a [correção 066](../specs/066-terminal-rate-limit/exec.md).
+
+Para exigir erro 500 sem panic e recuperação automática de /hc nos cenários 020
+e 031, execute em PowerShell com Go disponível.
 
 ```powershell
 $env:GOWRENCH_STRICT_REGRESSION = '1'
 try {
     go test -count=1 ./tests/integration ./app/startup -run 'TestContractSequence|TestHealthStartup'
-    ./tests/external/run.ps1 core
 } finally {
     Remove-Item Env:GOWRENCH_STRICT_REGRESSION -ErrorAction SilentlyContinue
 }

@@ -29,6 +29,7 @@ type RateLimitHandler struct {
 }
 
 func (handler *RateLimitHandler) Do(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
+	next := handler.Next
 
 	if !wrenchContext.HasError &&
 		!wrenchContext.HasCache &&
@@ -47,11 +48,11 @@ func (handler *RateLimitHandler) Do(ctx context.Context, wrenchContext *contexts
 
 		if err != nil {
 			handler.setError(err, http.StatusInternalServerError, span, wrenchContext, bodyContext)
-		} else {
-			if res.Allowed == 0 {
-				bodyContext.SetHeader("Retry-After", fmt.Sprintf("%d", res.RetryAfter/time.Second))
-				handler.setError(errors.New("rate limit exceeded"), http.StatusTooManyRequests, span, wrenchContext, bodyContext)
-			}
+		} else if res.Allowed == 0 {
+			bodyContext.SetHeader("Retry-After", fmt.Sprintf("%d", res.RetryAfter/time.Second))
+			handler.setError(errors.New("rate limit exceeded"), http.StatusTooManyRequests, span, wrenchContext, bodyContext)
+			// A denied request must skip idempotency, triggers and recovery actions.
+			next = &HttpLastHandler{}
 		}
 
 		handler.setSpanAttributes(span, rtSettings.RedisConnectionId, key)
@@ -59,8 +60,8 @@ func (handler *RateLimitHandler) Do(ctx context.Context, wrenchContext *contexts
 		handler.metricRecord(ctx, duration)
 	}
 
-	if handler.Next != nil {
-		handler.Next.Do(ctx, wrenchContext, bodyContext)
+	if next != nil {
+		next.Do(ctx, wrenchContext, bodyContext)
 	}
 }
 
