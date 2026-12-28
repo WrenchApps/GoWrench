@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 	"wrench/app"
 	contexts "wrench/app/contexts"
@@ -53,12 +54,18 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	defer span.End()
 	start := time.Now()
 
+	var hashValue string
+	scoped := handler.IdempSettings.Scope != nil
 	if !wrenchContext.HasError && !wrenchContext.Unauthorized {
-
-		keyValue := contexts.GetCalculatedValue(handler.IdempSettings.Key, wrenchContext, bodyContext, nil)
-		valueArray := []byte(fmt.Sprint(keyValue))
-		hashValue := cross_funcs.GetHash(handler.EndpointSettings.Route, sha256.New, valueArray)
-
+		var err error
+		hashValue, err = handler.requestHash(wrenchContext, bodyContext)
+		if err != nil {
+			bodyContext.ContentType = "text/plain"
+			handler.setHasError(span, err.Error(), err, http.StatusBadRequest, wrenchContext, bodyContext)
+			failed = true
+		}
+	}
+	if hashValue != "" {
 		redisKeyLock := handler.getRedisKeyLock(handler.EndpointSettings.Route, hashValue)
 		redisKeyData = handler.getRedisKeyData(handler.EndpointSettings.Route, hashValue)
 
@@ -105,7 +112,10 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 		}
 	}
 
-	if handler.Next != nil {
+	if scoped && (failed || wrenchContext.HasError || wrenchContext.Unauthorized) {
+		// Recovery actions must never bypass a rejected scoped request.
+		new(HttpLastHandler).Do(ctx, wrenchContext, bodyContext)
+	} else if handler.Next != nil {
 		if mutex != nil && !failed && !wrenchContext.HasCache {
 			err := runWithRenewal(ctx, idempLockTTL/3, mutex.ExtendContext, func() {
 				handler.Next.Do(ctx, wrenchContext, bodyContext)
@@ -163,6 +173,30 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	handler.setTraceSpanAttributes(span, redisKeyData, handler.IdempSettings.Id, handler.IdempSettings.RedisConnectionId)
 	duration := time.Since(start).Seconds() * 1000
 	handler.metricRecord(ctx, duration, failed)
+}
+
+func (h *IdempHandler) requestHash(w *contexts.WrenchContext, b *contexts.BodyContext) (string, error) {
+	s := h.IdempSettings
+	key := contexts.GetCalculatedValue(s.Key, w, b, nil)
+	route := h.EndpointSettings.Route
+	if s.Scope == nil {
+		return cross_funcs.GetHash(route, sha256.New, []byte(fmt.Sprint(key))), nil
+	}
+	for _, expr := range []string{*s.Scope, s.Key} {
+		if name, ok := strings.CutPrefix(expr, "{{wrenchContext.request.headers."); ok && !strings.Contains(expr, "??") {
+			if len(w.Request.Header.Values(strings.TrimSuffix(name, "}}"))) > 1 {
+				return "", errors.New("Ambiguous idempotency scope or key")
+			}
+		}
+	}
+	scope, _ := contexts.GetCalculatedValue(*s.Scope, w, b, nil).(string)
+	order, ok := key.(string)
+	if !ok || strings.TrimSpace(order) == "" || strings.TrimSpace(scope) == "" {
+		return "", errors.New("Missing idempotency scope or key")
+	}
+	// Frame the scope by byte length. Keep scoped locks and receipts out of the legacy namespace.
+	value := fmt.Sprintf("%s:%d:%s%s", h.EndpointSettings.Method, len(scope), scope, order)
+	return "scoped:" + cross_funcs.GetHash(route, sha256.New, []byte(value)), nil
 }
 
 func runWithRenewal(ctx context.Context, interval time.Duration, extend func(context.Context) (bool, error), run func()) (err error) {

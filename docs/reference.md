@@ -78,3 +78,24 @@ headers:
 ```
 
 Check the order at the destination before retrying. Expiration, lost lock ownership or a Redis outage can allow duplicate effects.
+
+### Tenant-scoped idempotency
+
+For a JWKS-protected route with `idempId: orders` and Redis connection `cache`, select a string claim identifying the tenant.
+
+```yaml
+idemps:
+  - id: orders
+    redisConnectionId: cache
+    scope: "{{wrenchContext.request.token.claims.tenant}}"
+    key: "{{wrenchContext.request.headers.X-Order}}"
+    ttlInSeconds: 300
+```
+
+Locks, responses and temporary conflicts are separated by service, route, method, tenant and key. Two tenants can submit the same order number. Only retries within the same tenant replay a response. Use a narrower scope for user-private responses.
+
+`scope` requires one claim or header expression. Claims require JWKS and disallow anonymous endpoints. Alternatively, `scope: "{{wrenchContext.request.headers.X-Tenant}}"` is safe only if a trusted gateway authenticates the tenant, overwrites the header and prevents direct access. The option does not authenticate clients.
+
+With `scope`, both values must be nonblank strings. Missing or blank values and repeated direct headers return 400 without running the action, even with `runEvenIfFlowHasError`. Prior authorization failures retain 401 or 403.
+
+Omitting `scope` preserves legacy behavior, including possible cross-tenant replay with missing or identical keys. Enabling it uses a separate Redis namespace. Upgrade all replicas first, drain requests and reconcile outstanding orders before switching or rolling back. Apply the same isolation upstream.

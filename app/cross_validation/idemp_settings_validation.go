@@ -15,6 +15,7 @@ func idempCrossValidation(appSetting *application_settings.ApplicationSettings) 
 
 	result.Append(idempDuplicatedId(idemps))
 	result.Append(idempRedisConnectionId(idemps))
+	result.Append(appSetting.ValidateIdempScopes())
 
 	return result
 }
