@@ -7,11 +7,21 @@ import (
 )
 
 type HttpFirstHandler struct {
-	Next Handler
+	StreamUpload bool
+	Next         Handler
 }
 
 func (httpFirst *HttpFirstHandler) Do(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
 
+	if httpFirst.StreamUpload {
+		bodyContext.StorageInput = wrenchContext.Request.Body
+		bodyContext.ContentType = "application/json"
+		bodyContext.HttpStatusCode = 200
+		if httpFirst.Next != nil {
+			httpFirst.Next.Do(ctx, wrenchContext, bodyContext)
+		}
+		return
+	}
 	body, err := io.ReadAll(wrenchContext.Request.Body)
 	if err != nil {
 		bodyContext.ContentType = "text/plain"

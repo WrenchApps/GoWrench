@@ -66,7 +66,13 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			if action == nil {
 				continue
 			}
+			if action.ObjectStorage != nil && action.Trigger == nil && action.Body == nil && endpoint.IdempId == "" {
+				firstHandler.StreamUpload = action.ObjectStorage.DirectUpload()
+			}
 			currentHandler = buildChainToAction(currentHandler, settings, action)
+			if h, ok := currentHandler.(*ObjectStorageHandler); ok && endpoint.IdempId == "" {
+				h.directDownload = true
+			}
 		} else {
 			for _, actionId := range endpoint.FlowActionID {
 				action, _ := settings.GetActionById(actionId)
@@ -165,6 +171,15 @@ func buildChainToAction(currentHandler Handler, settings *settings.ApplicationSe
 		funcGeneralHandler.ActionSettings = action
 		currentHandler.SetNext(funcGeneralHandler)
 		currentHandler = funcGeneralHandler
+	}
+
+	if action.Type == action_settings.ActionTypeObjectStorage && action.ObjectStorage != nil {
+		h := &ObjectStorageHandler{Action: action}
+		if conn := settings.Connections.StorageByID(action.ObjectStorage.ConnectionID); conn != nil {
+			h.Store = conn.Client
+		}
+		currentHandler.SetNext(h)
+		currentHandler = h
 	}
 
 	if action.Type == action_settings.ActionTypeKafkaProducer {

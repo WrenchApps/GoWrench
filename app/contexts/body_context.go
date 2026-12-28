@@ -3,11 +3,14 @@ package contexts
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"wrench/app/manifest/action_settings"
 )
 
 type BodyContext struct {
+	StorageInput         io.Reader
+	StorageOutput        io.ReadCloser
 	CurrentBodyByteArray []byte
 	BodyPreserved        map[string][]byte
 	HttpStatusCode       int
