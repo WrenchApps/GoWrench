@@ -1,0 +1,1 @@
+- [x] Regra aplicável a funcionalidades e ajustes, com critério explícito de impacto.

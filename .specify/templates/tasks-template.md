@@ -151,7 +151,7 @@ Examples of foundational tasks (adjust based on your project):
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] TXXX [P] Documentation updates in docs/
+- [ ] TXXX For user-facing changes, update affected pages in docs/ and docs/pt-br/ and examples in docs/examples/ in this same PR. Run `go test -count=1 -v ./tests/integration -run '^TestDocs'`. For internal changes, note the absence of documentation impact in the PR.
 - [ ] TXXX Code cleanup and refactoring
 - [ ] TXXX Performance optimization across all stories
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/

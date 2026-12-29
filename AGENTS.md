@@ -24,6 +24,21 @@ Registre o plano com `$speckit-plan`, gere as tarefas com `$speckit-tasks` e exe
 `exec.md` os comandos, resultados, limitações e pendências. Em caracterização, registre
 as falhas encontradas e reserve correções de comportamento para uma mudança própria.
 
+## Documentação no mesmo PR
+
+Toda funcionalidade, correção ou ajuste que mude como alguém configura, usa ou opera
+o GoWrench deve incluir a documentação correspondente **no mesmo PR da mudança**.
+Isso inclui alterações de comportamento, valores padrão, validações, erros e migrações.
+
+- No plano, identifique as páginas e os exemplos afetados. Inclua a atualização nas tarefas.
+- Atualize o portal em inglês (`docs/`) e português (`docs/pt-br/`). Revise os exemplos
+  em `docs/examples/`, o catálogo de actions, o índice de campos e os menus quando afetados.
+- Antes de concluir, execute `go test -count=1 -v ./tests/integration -run '^TestDocs'`
+  e confira se o PR inclui as páginas e os exemplos atualizados. O Spec Kit e a descrição
+  do PR não substituem a documentação publicada.
+- Se a mudança for interna e não afetar o uso do produto, registre isso no PR.
+  Nesse caso, não é necessário editar o portal.
+
 ## Pull requests
 
 Abra os PRs do GoWrench prontos para revisão por padrão. Use rascunho (draft) somente quando o usuário pedir explicitamente.
