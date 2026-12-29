@@ -244,3 +244,13 @@ DynamoDB e NATS verificam o cancelamento antes de iniciar a operação. O prazo 
 O resumo de `benchmarks` compara cinco amostras por revisão no mesmo runner. A base é o alvo do PR, o SHA anterior do push ou o primeiro pai em execuções agendadas e manuais. Um aumento superior a 10% na mediana de ns/op, B/op ou allocs/op gera aviso. Confira os dados brutos no artefato (até 90 dias) e repita a medição antes de concluir que houve regressão.
 
 O soak semanal usa cinco usuários por 30 minutos. Para repetir, marque `soak` em Run workflow de Regression ou rode `./tests/load/run.ps1 soak -SoakDuration 30m`. Sem o parâmetro, o teste local dura cinco minutos.
+
+## Portal de configuração · GW-51 a GW-60
+
+Execute `go test -count=1 -v ./tests/integration -run '^TestDocs'` na raiz. Ao incluir
+uma receita, salve o YAML em `docs/examples`, publique o mesmo bloco nos dois idiomas e
+adicione uma verificação HTTP em `TestDocsRecipes` para cenários locais. Para DynamoDB,
+execute também `./tests/external/run.ps1 dynamodb`. O teste DocumentedCreate usa a tabela
+descartável do serviço. Os demais modelos externos passam por validação de configuração.
+
+Quando mudar tags YAML, regenere o índice com `GW_UPDATE_FIELDS=1 go test -count=1 ./tests/integration -run '^TestDocsFields$'` em Bash e revise os dois arquivos fields.md. No PowerShell, defina `$env:GW_UPDATE_FIELDS='1'` antes do comando Go e remova a variável após a geração. Para visualizar o portal, execute `python -m http.server 3000 --bind 127.0.0.1 --directory docs` e abra `http://127.0.0.1:3000/#/pt-br/`.

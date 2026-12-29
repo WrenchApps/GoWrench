@@ -1,0 +1,21 @@
+service: {name: events, version: "1"}
+connections:
+  kafka:
+    - {id: bus, connectionType: plaintext, bootstrapServers: "kafka:9092"}
+  nats:
+    - {id: events, serverAddress: "nats://nats:4222"}
+api:
+  endpoints:
+    - {route: /kafka, method: post, actionId: publish}
+    - {route: /nats, method: post, actionId: notify}
+    - {route: /sns, method: post, actionId: alert}
+actions:
+  - id: publish
+    type: kafkaProducer
+    kafka: {connectionId: bus, topicName: orders, messageKey: "{{bodyContext.id}}"}
+  - id: notify
+    type: natsPublish
+    nats: {connectionId: events, subjectName: orders.created}
+  - id: alert
+    type: snsPublish
+    sns: {topicArn: "arn:aws:sns:us-east-1:000000000000:orders"}

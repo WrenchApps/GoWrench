@@ -18,7 +18,12 @@ import (
 
 func serviceRouter(t *testing.T, manifest string) http.Handler {
 	t.Helper()
-	cfg, err := settings.ParseToApplicationSetting([]byte("service: {name: fixture, version: '1'}\n" + manifest))
+	return completeRouter(t, []byte("service: {name: fixture, version: '1'}\n"+manifest))
+}
+
+func completeRouter(t *testing.T, data []byte) http.Handler {
+	t.Helper()
+	cfg, err := settings.ParseToApplicationSetting(data)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,11 @@
+# Tarefas
+- [x] T001 [US1] GW-51 tema e navegação docs.
+- [x] T002 [US1] GW-52 arquitetura e primeiros passos.
+- [x] T003 [US2] GW-53 índice YAML bilíngue.
+- [x] T004 [US2] GW-54 catálogo de actions.
+- [x] T005 [US2] GW-55 expressões e mapas.
+- [x] T006 [US2] GW-56 conexões e integrações.
+- [x] T007 [US2] GW-57 autenticação e credenciais.
+- [x] T008 [US1] GW-58 receitas em docs/examples.
+- [x] T009 [US2] GW-59 guia de produção.
+- [x] T010 [US3] GW-60 testes de documentação e CI.

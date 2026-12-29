@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[GW-51 a GW-60 · Portal de configuração](083-docs-portal/spec.md) · [Plano](083-docs-portal/plan.md) · [Tarefas](083-docs-portal/tasks.md) · [Evidências](083-docs-portal/exec.md).
+
 [GW-46 a GW-50 · Recursos e desempenho](082-stability/spec.md) · [Plano](082-stability/plan.md) · [Tarefas](082-stability/tasks.md) · [Evidências](082-stability/exec.md).
 
 [GW-45 · Ciclo de vida de goroutines](081-goroutine-lifecycle/spec.md) · [Plano](081-goroutine-lifecycle/plan.md) · [Tarefas](081-goroutine-lifecycle/tasks.md) · [Evidências](081-goroutine-lifecycle/exec.md).

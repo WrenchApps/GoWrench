@@ -1,0 +1,30 @@
+service: {name: artifacts, version: "1"}
+keys:
+  - {id: signer, privateRsaKeyDERBase64: "{{SIGNING_KEY_DER}}"}
+api:
+  endpoints:
+    - {route: /info, method: get, actionId: info}
+    - {route: /sign, method: post, flowActionId: [sign, printable]}
+    - {route: /digest, method: post, flowActionId: [metadata, digest, printable]}
+actions:
+  - id: info
+    type: fileReader
+    file:
+      path: /data/info.json
+      response: {statusCode: 200, contentType: application/json}
+  - id: metadata
+    type: funcVarContext
+    body: {preserveCurrentBody: true}
+    func:
+      vars: {received: "{{func.timestamp(milli)}}"}
+  - id: digest
+    type: funcHash
+    func:
+      hash: {alg: SHA-256, key: "{{DIGEST_KEY}}"}
+  - id: sign
+    type: funcSignature
+    func:
+      sign: {keyId: signer, algorithm: SHA-256}
+  - id: printable
+    type: funcGeneral
+    func: {command: "{{func.base64(encode)}}"}

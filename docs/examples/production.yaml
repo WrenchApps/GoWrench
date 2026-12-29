@@ -1,0 +1,33 @@
+service:
+  name: gateway
+  version: "1"
+  requireTLSVerification: true
+  hideBodyLogs: true
+  http:
+    readHeaderTimeout: 5s
+    readTimeout: 20s
+    requestTimeout: 10s
+    writeTimeout: 25s
+    idleTimeout: 60s
+    maxRequestBodySize: 1MiB
+    maxResponseBodySize: 4MiB
+  otel:
+    enable: true
+    collectorUrl: https://collector.example.invalid:4318
+api:
+  endpoints:
+    - {route: /catalog, method: get, actionId: fetch}
+actions:
+  - id: fetch
+    type: httpRequest
+    http:
+      request:
+        method: get
+        url: https://catalog.example.invalid/items
+        circuitBreaker:
+          enabled: true
+          failureThreshold: 5
+          openTimeout: 30s
+          halfOpenRequests: 2
+        headers:
+          X-Request-ID: "{{wrenchContext.request.headers.X-Request-ID}}"

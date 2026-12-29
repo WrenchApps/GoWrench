@@ -1,0 +1,29 @@
+service: {name: checkout, version: "1"}
+connections:
+  redis:
+    - {id: cache, addresses: ["redis:6379"], tls: false}
+rateLimits:
+  - id: quota
+    redisConnectionId: cache
+    keys: ["{{wrenchContext.request.headers.X-Client}}"]
+    requestsPerSecond: -1
+    requestsPerMinute: 30
+    burstLimit: 5
+idemps:
+  - id: receipt
+    redisConnectionId: cache
+    scope: "{{wrenchContext.request.headers.X-Client}}"
+    key: "{{wrenchContext.request.headers.X-Order}}"
+    ttlInSeconds: 60
+api:
+  endpoints:
+    - route: /checkout
+      method: post
+      rateLimitId: quota
+      idempId: receipt
+      actionId: accepted
+actions:
+  - id: accepted
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 202, contentType: text/plain, body: accepted}

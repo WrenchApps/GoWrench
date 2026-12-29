@@ -1,0 +1,21 @@
+service: {name: gateway, version: "1"}
+tokenCredentials:
+  - id: catalog
+    type: client_credentials
+    authEndpoint: https://issuer.example.invalid/token
+    clientCredential:
+      clientId: "{{CATALOG_ID}}"
+      clientSecret: "{{CATALOG_SECRET}}"
+api:
+  endpoints:
+    - {route: /catalog, method: get, actionId: fetch}
+actions:
+  - id: fetch
+    type: httpRequest
+    http:
+      request:
+        method: get
+        tokenCredentialId: catalog
+        url: https://catalog.example.invalid/items
+        headers:
+          X-Request-ID: "{{wrenchContext.request.headers.X-Request-ID}}"

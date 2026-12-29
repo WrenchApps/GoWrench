@@ -1,0 +1,18 @@
+service: {name: orders, version: "1"}
+api:
+  endpoints:
+    - {route: /orders, method: post, actionId: normalize}
+actions:
+  - id: normalize
+    type: httpRequestMock
+    trigger:
+      before: {contractMapId: public}
+    http:
+      mock: {mirrorBody: true, contentType: application/json}
+contract:
+  maps:
+    - id: public
+      sequence: [rename, duplicate, remove]
+      rename: ["code:id"]
+      duplicate: ["id:reference"]
+      remove: [internal]
