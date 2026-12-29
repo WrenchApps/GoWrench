@@ -6,7 +6,15 @@
 body { color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
 .sidebar { background: #f6faf9; border-right: 1px solid var(--line); padding-top: 25px; }
 .sidebar .app-name { font-weight: 800; text-align: left; padding-left: 24px; letter-spacing: -.05em; }
-.sidebar .app-name-link::before { content: "GW"; font: bold 14px monospace; background: var(--theme-color); color: white; padding: 8px; border-radius: 9px; margin-right: 10px; vertical-align: middle; }
+.sidebar .app-name-link { display: inline-flex; align-items: center; gap: 10px; }
+.sidebar .app-name-link::before, .gw-hero::before {
+  content: "";
+  display: block;
+  background: white url("assets/gowrench.png") center / contain no-repeat;
+  aspect-ratio: 1;
+  border-radius: 22%;
+}
+.sidebar .app-name-link::before { width: 48px; }
 .sidebar-nav > ul { padding-left: 10px; }
 .sidebar-nav strong { color: #416366; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
 .sidebar ul li.active > a { background: #dff3ed; padding-left: 8px; }
@@ -22,6 +30,10 @@ body { color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
 .gw-hero {
   background: radial-gradient(circle at 95% 5%, #146965, transparent 60%), #102f41;
   color: white; border-radius: 18px; padding: clamp(24px, 5vw, 52px);
+}
+.gw-hero::before { float: right; width: 22%; max-width: 148px; margin: 0 0 16px 24px; }
+@media (max-width: 900px) {
+  .gw-hero::before { float: none; width: 84px; margin: 0 0 18px; }
 }
 .gw-hero span, .gw-cards small { font: bold 12px monospace; text-transform: uppercase; letter-spacing: .09em; color: #95f1d2; }
 .markdown-section .gw-hero h1 { color:white; font-size:clamp(2rem, 4vw, 3.5rem); margin: .35em 0; }
