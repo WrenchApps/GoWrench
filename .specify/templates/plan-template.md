@@ -4,6 +4,8 @@
 
 **Note**: This template is filled in by the `$speckit-plan` command; its definition describes the execution workflow.
 
+**Target version and PR base** — [x.y.z and rc/x.y.z for features and fixes, main for promotion, or explain the applicable exception]
+
 ## Summary
 
 [Extract from feature spec: primary requirement + technical approach from research]

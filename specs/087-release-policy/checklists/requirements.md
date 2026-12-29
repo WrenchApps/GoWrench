@@ -1,0 +1,1 @@
+- [x] Destinos, promoção, hotfix e limites da automação definidos.
