@@ -1,5 +1,15 @@
 # Regressão do GoWrench
 
+[GW-14 · Datas com fuso horário](074-offset-dates/spec.md) · [Plano](074-offset-dates/plan.md) · [Tarefas](074-offset-dates/tasks.md) · [Evidências](074-offset-dates/exec.md).
+
+[GW-13 · Precisão de números nos mapas](073-decimal-math/spec.md) · [Plano](073-decimal-math/plan.md) · [Tarefas](073-decimal-math/tasks.md) · [Evidências](073-decimal-math/exec.md).
+
+[GW-12 · Recuperação do health check](072-health-recovery/spec.md) · [Plano](072-health-recovery/plan.md) · [Tarefas](072-health-recovery/tasks.md) · [Evidências](072-health-recovery/exec.md).
+
+[GW-11 · Cancelamento HTTP](071-client-cancellation/spec.md) · [Plano](071-client-cancellation/plan.md) · [Tarefas](071-client-cancellation/tasks.md) · [Evidências](071-client-cancellation/exec.md).
+
+[GW-10 · Encerramento gracioso](070-graceful-shutdown/spec.md) · [Plano](070-graceful-shutdown/plan.md) · [Tarefas](070-graceful-shutdown/tasks.md) · [Evidências](070-graceful-shutdown/exec.md).
+
 GW-09 — [Operações DynamoDB](069-dynamodb-crud/spec.md) · [Plano](069-dynamodb-crud/plan.md) · [Tarefas](069-dynamodb-crud/tasks.md) · [Evidências](069-dynamodb-crud/exec.md).
 
 GW-08 — [Erros de cálculo em mapas](068-contract-math-errors/spec.md) · [Plano](068-contract-math-errors/plan.md) · [Tarefas](068-contract-math-errors/tasks.md) · [Evidências](068-contract-math-errors/exec.md).

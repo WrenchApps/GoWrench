@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 	"wrench/app"
 	"wrench/app/auth"
@@ -16,66 +17,78 @@ import (
 	credential "wrench/app/manifest/token_credential_settings"
 )
 
+var credentialMu sync.RWMutex
 var tokenCredentials map[string]*auth.TokenData
 var CredentialErrors []error
 
-func GetTokenCredentialById(tokenCredentialId string) *auth.TokenData {
-	if tokenCredentials == nil {
-		return nil
-	}
+func CurrentErrors() []error {
+	credentialMu.RLock()
+	defer credentialMu.RUnlock()
+	return append([]error(nil), CredentialErrors...)
+}
 
+func GetTokenCredentialById(tokenCredentialId string) *auth.TokenData {
+	credentialMu.RLock()
+	defer credentialMu.RUnlock()
 	return tokenCredentials[tokenCredentialId]
 }
 
 func LoadTokenCredentialAuthentication() {
-	app_settings := application_settings.ApplicationSettingsStatic
+	settings := application_settings.ApplicationSettingsStatic.TokenCredentials
+	if len(settings) == 0 {
+		return
+	}
+	for {
+		refreshCredentials(settings)
+		time.Sleep(2 * time.Minute)
+	}
+}
 
-	if len(app_settings.TokenCredentials) > 0 {
+func refreshCredentials(settings []*credential.TokenCredentialSetting) {
+	var failures []error
+	for _, setting := range settings {
+
+		if setting.Disabled {
+			app.LogWarning(fmt.Sprintf("Token credential '%s' is disabled", setting.Id))
+			continue
+		}
+
+		tokenData := GetTokenCredentialById(setting.Id)
+		if tokenData != nil {
+			if !tokenData.IsExpired(5, setting.IsOpaque) {
+				continue
+			}
+		}
+
+		var err error
+		if setting.Type == credential.TokenCredentialClientCredential {
+			tokenData, err = authenticateClientCredentials(setting)
+		} else if setting.Type == credential.TokenCredentialBasicCredential {
+			tokenData, err = basicCredentials(setting)
+		} else if setting.Type == credential.TokenCredentialCustomAuthentication {
+			tokenData, err = customAuthentication(setting)
+		}
+
+		if err != nil {
+			failures = append(failures, err)
+			continue
+		}
+
+		if !setting.IsOpaque {
+			tokenData.LoadJwtPayload()
+		}
+
+		credentialMu.Lock()
 		if tokenCredentials == nil {
 			tokenCredentials = make(map[string]*auth.TokenData)
 		}
-
-		for {
-			for _, setting := range app_settings.TokenCredentials {
-
-				clear(CredentialErrors)
-
-				if setting.Disabled {
-					app.LogWarning(fmt.Sprintf("Token credential '%s' is disabled", setting.Id))
-					continue
-				}
-
-				tokenData := GetTokenCredentialById(setting.Id)
-				if tokenData != nil {
-					if !tokenData.IsExpired(5, setting.IsOpaque) {
-						continue
-					}
-				}
-
-				var err error
-				if setting.Type == credential.TokenCredentialClientCredential {
-					tokenData, err = authenticateClientCredentials(setting)
-				} else if setting.Type == credential.TokenCredentialBasicCredential {
-					tokenData, err = basicCredentials(setting)
-				} else if setting.Type == credential.TokenCredentialCustomAuthentication {
-					tokenData, err = customAuthentication(setting)
-				}
-
-				if err != nil {
-					CredentialErrors = append(CredentialErrors, err)
-					continue
-				}
-
-				if !setting.IsOpaque {
-					tokenData.LoadJwtPayload()
-				}
-
-				tokenCredentials[setting.Id] = tokenData
-			}
-
-			time.Sleep(2 * time.Minute)
-		}
+		tokenCredentials[setting.Id] = tokenData
+		credentialMu.Unlock()
 	}
+
+	credentialMu.Lock()
+	CredentialErrors = failures
+	credentialMu.Unlock()
 }
 
 func authenticateClientCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {

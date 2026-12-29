@@ -39,9 +39,15 @@ actions:
 }
 
 func TestClientCancellation(t *testing.T) {
+	for _, mode := range []string{"proxy", "direct"} {
+		t.Run(mode, func(t *testing.T) { testClientCancellation(t, mode) })
+	}
+}
+
+func testClientCancellation(t *testing.T, mode string) {
 	started := make(chan struct{})
 	observed := make(chan bool, 1)
-	h := productionProxy(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	dest := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		close(started)
 		select {
 		case <-r.Context().Done():
@@ -49,7 +55,22 @@ func TestClientCancellation(t *testing.T) {
 		case <-time.After(time.Second):
 			observed <- false
 		}
-	}))
+	})
+	var h http.Handler
+	if mode == "proxy" {
+		h = productionProxy(t, dest)
+	} else {
+		srv := httptest.NewServer(dest)
+		defer srv.Close()
+		cfg := parse(t, fmt.Sprintf(`service: {name: direct, version: "1"}
+api:
+  endpoints: [{route: /proxy/work, method: get, actionId: send}]
+actions:
+  - id: send
+    type: httpRequest
+    http: {request: {method: get, url: "%s"}}`, srv.URL))
+		h = router(t, install(t, cfg))
+	}
 	front := httptest.NewServer(h)
 	defer front.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -75,9 +96,8 @@ func TestClientCancellation(t *testing.T) {
 	if err := <-done; !errors.Is(err, context.Canceled) {
 		t.Fatalf("expected client cancellation, got %v", err)
 	}
-	// The current proxy keeps the upstream request alive for the full observation window.
-	if <-observed {
-		t.Error("destination now observes cancellation")
+	if !<-observed {
+		t.Error("upstream was still active one second after cancellation")
 	}
 }
 

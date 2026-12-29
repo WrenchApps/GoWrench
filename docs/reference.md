@@ -162,3 +162,23 @@ With `key.partitionKeyValue`, the action uses Query to restrict results to the s
 **Without `key`, `list` uses Scan and may return data from every tenant.** Review authorization and permissions before enabling existing routes that previously returned 500.
 
 Send `{}` or an empty body for a page of up to 100 items. To set the page size send `{"limit":1}`. Accepted values range from 1 to 100. A response looks like `{"items":[{"owner":"A","date":"01"}],"nextKey":{"owner":"A","date":"01"}}`. Copy the full `nextKey` into `startKey` in the next request, for example `{"limit":1,"startKey":{"owner":"A","date":"01"}}`. Stop when `nextKey` is absent. An empty result returns `{"items":[]}`. Use string or numeric keys.
+
+## Graceful shutdown
+
+SIGTERM and SIGINT stop new connections and wait for active requests. The default deadline is 30 seconds. Set `SHUTDOWN_TIMEOUT_SECONDS` to a positive integer. Remaining connections are closed at the deadline. Allow a longer termination window in the orchestrator.
+
+## HTTP cancellation
+
+Client cancellation interrupts the in-flight HTTP call in proxy routes and `httpRequest` actions. The chain retains its context to finalize idempotency. Cancellation cannot undo an operation already committed upstream.
+
+## Health check
+
+`/hc` returns 200 on the first probe after the last error clears. Each request checks the manifest and recorded connection, key and credential errors. Credential refresh publishes errors after each cycle (two minutes between cycles). Probes do not reconnect services.
+
+## Math precision
+
+Maps with `math` preserve large integers and keep exact fractions until the step ends. For example, `0.1 * 3` yields `0.3`. Only repeating results are rounded to 16 decimal places. Operands accept up to 4096 characters and three exponent digits. Division by zero or an invalid operand returns HTTP 500.
+
+## Time zones
+
+`format.date` and `parse.toDate` convert RFC3339 timestamps with offsets to UTC. For example, `2024-03-01T00:15:00+02:00` becomes `29/02/2024` with `dd/MM/yyyy`. Dates without a zone still accept the previous formats.
