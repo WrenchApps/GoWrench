@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"wrench/app/handlers"
 	settings "wrench/app/manifest/application_settings"
 	"wrench/app/startup/connections"
+	"wrench/app/startup/tls_load"
 )
 
 func TestHealthStartup(t *testing.T) {
@@ -43,6 +45,12 @@ func TestHealthStartup(t *testing.T) {
 		if w.Header().Get("Content-Type") != "application/json" || w.Code != want || got.Status != state || (len(got.Errors) > 0) != (want == 500) {
 			t.Errorf("got %d %v want %d %s", w.Code, got, want, state)
 		}
+		if w.Header().Get("Cache-Control") != "no-store" || strings.Contains(w.Body.String(), "fixture") {
+			t.Error("unsafe health response")
+		}
+		if len(connections.ErrorLoadConnections) > 0 && strings.Join(got.Errors, ",") != "connections" {
+			t.Errorf("wrong category %v", got.Errors)
+		}
 	}
 	t.Run("concurrent probes", func(t *testing.T) {
 		var wg sync.WaitGroup
@@ -64,6 +72,14 @@ func TestHealthStartup(t *testing.T) {
 		connections.ErrorLoadConnections = []error{errors.New("fixture offline")}
 		check(t, 500, "unhealthy")
 		connections.ErrorLoadConnections = nil
+		check(t, 200, "healthy")
+	})
+	t.Run("TLS recovery", func(t *testing.T) {
+		old := tls_load.ErrorLoadTls
+		defer func() { tls_load.ErrorLoadTls = old }()
+		tls_load.ErrorLoadTls = []error{errors.New("fixture certificate")}
+		check(t, 500, "unhealthy")
+		tls_load.ErrorLoadTls = nil
 		check(t, 200, "healthy")
 	})
 }

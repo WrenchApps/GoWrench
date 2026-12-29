@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptrace"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -98,14 +99,11 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 				if request.Timeout > 0 && errors.Is(err, context.DeadlineExceeded) {
 					status = http.StatusGatewayTimeout
 				}
-				wrenchContext.SetHasError3(span, http.StatusText(status), err, status, bodyContext)
+				// Transport errors may contain the complete URL, including credentials.
+				wrenchContext.SetHasError3(span, http.StatusText(status), errors.New(http.StatusText(status)), status, bodyContext)
 			} else {
 				if response.StatusCode > 399 {
-					if handler.Service.HideBodyLogs {
-						err = fmt.Errorf("response_status_code: %d", response.StatusCode)
-					} else {
-						err = fmt.Errorf("response_status_code: %d, response_body: %s", response.StatusCode, string(response.Body))
-					}
+					err = fmt.Errorf("response_status_code: %d", response.StatusCode)
 
 					wrenchContext.SetHasError(span, "request client return one error", err)
 				}
@@ -119,10 +117,11 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 				}
 			}
 
-			handler.setTraceSpanAttributes(span, bodyContext.HttpStatusCode, request.Url, request.Method, request.Insecure)
+			origin, authority := telemetryDestination(request.Url)
+			handler.setTraceSpanAttributes(span, bodyContext.HttpStatusCode, origin, request.Method, request.Insecure)
 
 			duration := time.Since(start).Seconds() * 1000
-			handler.metricRecord(ctx, duration, bodyContext.HttpStatusCode, request.Url, request.Method)
+			handler.metricRecord(ctx, duration, bodyContext.HttpStatusCode, authority, request.Method)
 		}
 	}
 
@@ -131,22 +130,23 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 	}
 }
 
-func (handler *HttpRequestClientHandler) metricRecord(ctx context.Context, duration float64, statusCode int, url string, method string) {
+func (handler *HttpRequestClientHandler) metricRecord(ctx context.Context, duration float64, statusCode int, authority, method string) {
 	app.HttpClientDurantion.Record(ctx, duration,
 		metric.WithAttributes(
 			attribute.Int("http_client_status_code", statusCode),
 			attribute.String("http_client_method", method),
-			attribute.String("http_client_authority", handler.getAuhorityFromUrl(url)),
+			attribute.String("http_client_authority", authority),
 			attribute.String("instance", app.GetInstanceID()),
 		),
 	)
 }
 
-func (handler *HttpRequestClientHandler) getAuhorityFromUrl(url string) string {
-	url = strings.ReplaceAll(url, "http://", "")
-	url = strings.ReplaceAll(url, "https://", "")
-	urlSplitted := strings.Split(url, "/")
-	return urlSplitted[0]
+func telemetryDestination(raw string) (string, string) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return "", ""
+	}
+	return u.Scheme + "://" + u.Host, u.Host
 }
 
 func (handler *HttpRequestClientHandler) setTraceSpanAttributes(span trace.Span, statusCode int, url string, method string, insecure bool) {

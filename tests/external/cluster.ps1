@@ -23,7 +23,7 @@ go build -race -mod=readonly -o /out/cold ./app/cmd
 go test -tags=external -run "^$" ./tests/external
 '@
     # The container cannot rely on Git ownership of the mounted checkout.
-    docker run --rm -e GOFLAGS=-buildvcs=false -v "${tmp}:/input:ro" -v "${volume}:/out" -v "${root}:/src:ro" -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 sh -ec ($build.Replace("`r", ""))
+    docker run --rm -e GOFLAGS=-buildvcs=false -v "${tmp}:/input:ro" -v "${volume}:/out" -v "${root}:/src:ro" -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 sh -ec ($build.Replace("`r", ""))
     if ($LASTEXITCODE) { throw 'Cluster build failed' }
     docker @compose run --rm -v "${volume}:/fixtures:ro" -e GOFLAGS=-buildvcs=false -e GW_CLUSTER=1 suite go test -v -tags=external -count=1 -timeout=150s -run '^TestCluster$' ./tests/external
     if ($LASTEXITCODE) { throw 'Cluster assertions failed' }

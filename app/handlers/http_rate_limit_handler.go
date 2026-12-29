@@ -55,7 +55,7 @@ func (handler *RateLimitHandler) Do(ctx context.Context, wrenchContext *contexts
 			next = &HttpLastHandler{}
 		}
 
-		handler.setSpanAttributes(span, rtSettings.RedisConnectionId, key)
+		handler.setSpanAttributes(span, rtSettings.RedisConnectionId)
 		duration := time.Since(start).Seconds() * 1000
 		handler.metricRecord(ctx, duration)
 	}
@@ -118,10 +118,9 @@ func (handler *RateLimitHandler) metricRecord(ctx context.Context, duration floa
 	))
 }
 
-func (handler *RateLimitHandler) setSpanAttributes(span trace.Span, redisConnectionId string, key string) {
+func (handler *RateLimitHandler) setSpanAttributes(span trace.Span, redisConnectionId string) {
 	span.SetAttributes(
 		attribute.String("gowrench.connections.redis.id", redisConnectionId),
-		attribute.String("rate.limit.key", key),
 	)
 }
 

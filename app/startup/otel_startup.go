@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"wrench/app/manifest/application_settings"
+	"wrench/app/manifest/otel_settings"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
@@ -18,6 +19,14 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.17.0"
 )
+
+func collectorEndpoint(setting *otel_settings.OtelSettings, signal string) string {
+	origin, err := setting.CollectorOrigin()
+	if err != nil {
+		log.Fatal(err)
+	}
+	return origin + "/v1/" + signal
+}
 
 func InitTracer() func(context.Context) error {
 	ctx := context.Background()
@@ -33,8 +42,7 @@ func InitTracer() func(context.Context) error {
 		)
 
 		exporter, err := otlptracehttp.New(ctx,
-			otlptracehttp.WithEndpoint(otelSetting.CollectorUrl),
-			otlptracehttp.WithInsecure(),
+			otlptracehttp.WithEndpointURL(collectorEndpoint(otelSetting, "traces")),
 		)
 
 		var stdoutExporter *stdouttrace.Exporter
@@ -81,8 +89,7 @@ func InitMeter() func(context.Context) error {
 
 	if otelSetting != nil && otelSetting.Enable {
 		exporter, err := otlpmetrichttp.New(ctx,
-			otlpmetrichttp.WithEndpoint(otelSetting.CollectorUrl),
-			otlpmetrichttp.WithInsecure(),
+			otlpmetrichttp.WithEndpointURL(collectorEndpoint(otelSetting, "metrics")),
 		)
 
 		var stdoutExporter metric.Exporter
@@ -138,8 +145,7 @@ func InitLogProvider() *sdklog.LoggerProvider {
 		)
 
 		exp, err := otlploghttp.New(ctx,
-			otlploghttp.WithEndpoint(otelSetting.CollectorUrl),
-			otlploghttp.WithInsecure(),
+			otlploghttp.WithEndpointURL(collectorEndpoint(otelSetting, "logs")),
 		)
 
 		if err != nil {

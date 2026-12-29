@@ -199,3 +199,25 @@ Mapas com `math` preservam inteiros grandes e calculam frações exatas até o f
 | `maxResponseBodySize` | Resposta HTTP externa maior resulta em 502. O conteúdo parcial é descartado. |
 
 Cada rota pode substituir um ou ambos os tamanhos em `api.endpoints[].http`. Os demais campos são herdados do serviço. O tamanho exato é aceito. Os limites globais de saída também valem para chamadas de credenciais de token. O teto de resposta incide na leitura externa e não restringe corpos gerados ou transformados. Prazos do servidor podem fechar a conexão sem resposta HTTP de erro.
+
+## Segurança HTTP e migração
+
+A partir da revisão GW-21, a compilação requer Go 1.26 ou superior. Imagens de build e scripts Docker já incluem a mudança. Quem usa o binário pronto não precisa instalar Go.
+
+```yaml
+service:
+  name: example
+  version: "1"
+  requireTLSVerification: true
+  otel:
+    enable: true
+    collectorUrl: https://otel.example.org:4318
+    traceTags:
+      environment: staging
+```
+
+- `service.requireTLSVerification: true` rejeita `insecure: true` em `http.request` e `tokenCredentials` antes de iniciar o servidor. Essa política também exige uma origem HTTPS explícita quando o coletor OTLP está ativo. Sem essa política, a exceção explícita continua disponível com aviso. A verificação de certificados continua ligada por padrão. Essa opção não transforma HTTP em HTTPS. Use URLs HTTPS e configure `caBase64` para autoridades privadas. Um perfil TLS inválido não fica disponível.
+- `collectorUrl` aceita uma origem HTTP ou HTTPS sem credenciais, caminho ou query. O formato antigo `host:porta` continua usando HTTP com aviso. O exportador acrescenta `/v1/traces`, `/v1/metrics` ou `/v1/logs`.
+- `http.url` passa a conter só a origem. O cliente omite corpos de erro nos logs e traces mesmo com `hideBodyLogs: false`. A resposta da aplicação continua intacta. Chaves de Kafka, idempotência e rate limit deixam de ser atributos dos spans. Revise dashboards que usavam esses campos.
+- `traceTags` omite objetos, listas, referências diretas a headers e URI e padrões sensíveis como token, senha em campos `password` e cookies. O filtro não reconhece todos os dados pessoais ou segredos em campos arbitrários. Configure apenas valores públicos.
+- `GET /hc` usa `Cache-Control: no-store`. Em falhas, retorna HTTP 500 e categorias em vez de mensagens internas, por exemplo `{"status":"unhealthy","errors":["connections","tls"]}`. Outras categorias são `configuration`, `credentials` e `keys`. Monitore o status HTTP e evite depender do texto anterior. Erros de carga TLS agora também afetam a saúde.

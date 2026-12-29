@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $project = 'gwload' + [guid]::NewGuid().ToString('N').Substring(0,12)
 $compose = @('compose','-p',$project,'-f',(Join-Path $PSScriptRoot 'compose.yaml'))
-docker run --rm -v "${root}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go build -o /tmp/gateway ./app/cmd
+docker run --rm -v "${root}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go build -o /tmp/gateway ./app/cmd
 if ($LASTEXITCODE) { throw 'Build failed' }
 try {
     docker @compose up -d --wait --wait-timeout 150 gateway

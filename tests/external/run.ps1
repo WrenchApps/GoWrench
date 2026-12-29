@@ -5,7 +5,7 @@ $project = 'gwtests' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $compose = @('compose', '-p', $project, '-f', (Join-Path $PSScriptRoot 'compose.yaml'))
 
 # Compile only, so the disposable network needs no internet access.
-docker run --rm -v "${root}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -tags=external -run '^$' ./tests/external
+docker run --rm -v "${root}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test -tags=external -run '^$' ./tests/external
 if ($LASTEXITCODE -ne 0) { throw 'External test build failed' }
 
 if ($Service -ne 'core') {

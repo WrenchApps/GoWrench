@@ -88,7 +88,7 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 			if err == redis.Nil {
 				// do nothing yet
 			} else if err != nil {
-				msg := fmt.Sprintf("redis client generic error to get key %v", redisKeyData)
+				msg := "could not read idempotency key"
 				handler.setHasError(span, msg, err, 500, wrenchContext, bodyContext)
 				failed = true
 			} else {
@@ -166,11 +166,11 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	// Keep the remaining lock window if no conflict receipt was saved.
 	if mutex != nil && release {
 		if ok, err := mutex.Unlock(); !ok || err != nil {
-			app.LogError2(fmt.Sprintf("could not release lock, redis key %v", redisKeyData), err)
+			app.LogError2("could not release idempotency lock", err)
 		}
 	}
 
-	handler.setTraceSpanAttributes(span, redisKeyData, handler.IdempSettings.Id, handler.IdempSettings.RedisConnectionId)
+	handler.setTraceSpanAttributes(span, handler.IdempSettings.Id, handler.IdempSettings.RedisConnectionId)
 	duration := time.Since(start).Seconds() * 1000
 	handler.metricRecord(ctx, duration, failed)
 }
@@ -270,9 +270,8 @@ func (handler *IdempHandler) SetNext(next Handler) {
 	handler.Next = next
 }
 
-func (handler *IdempHandler) setTraceSpanAttributes(span trace.Span, key string, idempId string, redisConnectionId string) {
+func (handler *IdempHandler) setTraceSpanAttributes(span trace.Span, idempId string, redisConnectionId string) {
 	span.SetAttributes(
-		attribute.String("idemp_key", key),
 		attribute.String("idemp_id", idempId),
 		attribute.String("idemp_redis_connection_id", redisConnectionId),
 	)
