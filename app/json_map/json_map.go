@@ -6,66 +6,41 @@ import (
 	"strings"
 )
 
+var indexedProperty = regexp.MustCompile(`^([\w-]+)\[(\d+)\]$`)
+
 func GetValue(jsonMap map[string]interface{}, propertyName string, deleteProperty bool) (interface{}, map[string]interface{}) {
-	var value interface{}
-
-	var jsonMapCurrent map[string]interface{}
-	jsonMapCurrent = jsonMap
-	propertyNameSplitted := strings.Split(propertyName, ".")
-	totalProperty := len(propertyNameSplitted)
-
-	for index, property := range propertyNameSplitted {
-		valueTemp, ok := jsonMapCurrent[property].(map[string]interface{})
-		if ok {
-			if index == totalProperty-1 {
-				value = valueTemp
-				if deleteProperty {
-					delete(jsonMapCurrent, property)
+	current := jsonMap
+	for {
+		field, rest, more := strings.Cut(propertyName, ".")
+		value, exists := current[field]
+		if !exists && strings.Contains(field, "[") {
+			if parts := indexedProperty.FindStringSubmatch(field); parts != nil {
+				items, _ := current[parts[1]].([]any)
+				index, err := strconv.Atoi(parts[2])
+				if err != nil || index >= len(items) {
+					return nil, jsonMap
 				}
-				break
+				item, ok := items[index].(map[string]any)
+				if !ok {
+					return nil, jsonMap
+				}
+				if !more {
+					return item, jsonMap
+				}
+				// Indexed lookups historically return the selected item's map and never delete.
+				return GetValue(item, rest, false)
 			}
-			jsonMapCurrent = valueTemp
+		}
+		if child, ok := value.(map[string]any); more && ok {
+			current = child
+			propertyName = rest
 			continue
 		}
-
-		match := regexp.MustCompile(`(\w+)\[(\d+)\]`).FindStringSubmatch(property)
-		if match != nil {
-			indexValueStringArray := strings.Split(property, "[")
-			indexValueStringFirst := indexValueStringArray[0]
-			indexValueStringLast := indexValueStringArray[1]
-			indexValueStringCut := indexValueStringLast[:len(indexValueStringLast)-1]
-			indexValue, _ := strconv.ParseInt(indexValueStringCut, 10, 0)
-			valueTempString, ok := jsonMapCurrent[indexValueStringFirst].([]interface{})
-			if ok {
-				propertyNameToArray := strings.ReplaceAll(propertyName, property, "")
-				item, ok2 := valueTempString[indexValue].(map[string]interface{})
-				if ok2 {
-					if len(propertyNameToArray) == 0 {
-						value = item
-					} else {
-						if string(propertyNameToArray[0]) == "." {
-							propertyNameToArray = propertyNameToArray[1:]
-							return GetValue(item, propertyNameToArray, false)
-						} else {
-							value = jsonMapCurrent[property]
-						}
-					}
-				}
-				break
-			}
-		} else {
-
-			value = jsonMapCurrent[property]
-
-			if deleteProperty {
-				delete(jsonMapCurrent, property)
-			}
-
-			break
-
+		if deleteProperty {
+			delete(current, field)
 		}
+		return value, jsonMap
 	}
-	return value, jsonMap
 }
 
 func SetValue(jsonMap map[string]interface{}, propertyName string, newValue interface{}) map[string]interface{} {

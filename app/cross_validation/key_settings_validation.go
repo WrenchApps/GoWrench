@@ -25,8 +25,7 @@ func keyIdDuplicated(settings []*key_settings.KeySettings) validation.ValidateRe
 
 	var result validation.ValidateResult
 
-	hasIds := toHasIdSlice(settings)
-	duplicateIds := duplicateIdsValid(hasIds)
+	duplicateIds := duplicateIdsValid(settings)
 
 	for _, id := range duplicateIds {
 		result.AddError(fmt.Sprintf("keys.id %v duplicated", id))

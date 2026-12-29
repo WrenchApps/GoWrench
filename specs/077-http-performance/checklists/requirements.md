@@ -1,0 +1,2 @@
+- [x] Limites, falhas e compatibilidade definidos
+- [x] Comparação de desempenho reproduzível

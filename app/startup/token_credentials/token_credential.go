@@ -21,6 +21,12 @@ var credentialMu sync.RWMutex
 var tokenCredentials map[string]*auth.TokenData
 var CredentialErrors []error
 
+func HasErrors() bool {
+	credentialMu.RLock()
+	defer credentialMu.RUnlock()
+	return len(CredentialErrors) != 0
+}
+
 func CurrentErrors() []error {
 	credentialMu.RLock()
 	defer credentialMu.RUnlock()

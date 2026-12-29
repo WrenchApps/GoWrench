@@ -87,7 +87,24 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 					WroteHeaders: func() { sent.Store(true) },
 				})
 			}
-			response, err := client.HttpClientDo(requestCtx, request)
+			var response *client.HttpClientResponseData
+			var err error
+			if wrenchContext.Endpoint != nil && wrenchContext.Endpoint.StreamResponse {
+				if request.Timeout > 0 {
+					var cancel context.CancelFunc
+					requestCtx, cancel = context.WithTimeout(requestCtx, request.Timeout)
+					defer cancel()
+				}
+				var upstream *http.Response
+				upstream, err = client.OpenResponse(requestCtx, request)
+				if err == nil {
+					defer upstream.Body.Close()
+					response = &client.HttpClientResponseData{StatusCode: upstream.StatusCode, HttpClientResponse: upstream}
+					bodyContext.ResponseStream = upstream.Body
+				}
+			} else {
+				response, err = client.HttpClientDo(requestCtx, request)
+			}
 
 			if err != nil {
 				if sent.Load() {
@@ -120,8 +137,13 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 			origin, authority := telemetryDestination(request.Url)
 			handler.setTraceSpanAttributes(span, bodyContext.HttpStatusCode, origin, request.Method, request.Insecure)
 
-			duration := time.Since(start).Seconds() * 1000
-			handler.metricRecord(ctx, duration, bodyContext.HttpStatusCode, authority, request.Method)
+			if bodyContext.ResponseStream != nil {
+				defer func() {
+					handler.metricRecord(ctx, time.Since(start).Seconds()*1000, bodyContext.HttpStatusCode, authority, request.Method)
+				}()
+			} else {
+				handler.metricRecord(ctx, time.Since(start).Seconds()*1000, bodyContext.HttpStatusCode, authority, request.Method)
+			}
 		}
 	}
 
@@ -228,14 +250,17 @@ func (handler *HttpRequestClientHandler) getPropagationHeader(wrenchContext *con
 	header := wrenchContext.Request.Header
 	prefix := strings.ToLower(handler.Service.GetConfigHttpHeadersPrefixPropagation())
 
-	mapHeader := make(map[string]interface{})
+	var mapHeader map[string]interface{}
 
 	for key, values := range header {
 		keyLower := strings.ToLower(key)
 
 		if strings.HasPrefix(keyLower, prefix) {
 			for _, value := range values {
-				newKey := strings.Replace(keyLower, prefix, "", 1)
+				if mapHeader == nil {
+					mapHeader = make(map[string]interface{})
+				}
+				newKey := strings.TrimPrefix(keyLower, prefix)
 				mapHeader[newKey] = value
 			}
 		}

@@ -67,6 +67,13 @@ func TestHealthStartup(t *testing.T) {
 		cfg.Service.Name = name
 		check(t, 200, "healthy")
 	})
+	t.Run("duplicate action recovery", func(t *testing.T) {
+		original := cfg.Actions
+		cfg.Actions = append(cfg.Actions, cfg.Actions[0])
+		check(t, 500, "unhealthy")
+		cfg.Actions = original
+		check(t, 200, "healthy")
+	})
 	t.Run("dependency recovery", func(t *testing.T) {
 		check(t, 200, "healthy")
 		connections.ErrorLoadConnections = []error{errors.New("fixture offline")}

@@ -3,8 +3,8 @@ package handlers
 import (
 	"context"
 	"errors"
-	"io"
 	"net/http"
+	client "wrench/app/clients/http"
 	contexts "wrench/app/contexts"
 )
 
@@ -24,7 +24,11 @@ func (httpFirst *HttpFirstHandler) Do(ctx context.Context, wrenchContext *contex
 		}
 		reader = http.MaxBytesReader(*wrenchContext.ResponseWriter, reader, limit)
 	}
-	body, err := io.ReadAll(reader)
+	body := []byte{}
+	var err error
+	if reader != http.NoBody {
+		body, err = client.ReadBody(reader, req.ContentLength, httpFirst.MaxRequestBodySize)
+	}
 	if err != nil {
 		status := http.StatusInternalServerError
 		var tooLarge *http.MaxBytesError

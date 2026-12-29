@@ -26,14 +26,12 @@ func (page *InitialPage) WriteInitialPage(w http.ResponseWriter, r *http.Request
 }
 
 func (page *InitialPage) HealthCheckEndpoint(w http.ResponseWriter, r *http.Request) {
-	result := application_settings.ApplicationSettingsStatic.Valid()
-	result.Append(cross_validation.Valid())
 	// Never publish or log dependency errors from a public probe.
 	var categories []string
-	if result.HasError() {
+	if application_settings.ApplicationSettingsStatic.Valid().HasError() || cross_validation.Valid().HasError() {
 		categories = append(categories, "configuration")
 	}
-	if len(token_credentials.CurrentErrors()) > 0 {
+	if token_credentials.HasErrors() {
 		categories = append(categories, "credentials")
 	}
 	if len(connections.ErrorLoadConnections) > 0 {
@@ -49,7 +47,7 @@ func (page *InitialPage) HealthCheckEndpoint(w http.ResponseWriter, r *http.Requ
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	if len(categories) == 0 {
-		json.NewEncoder(w).Encode(map[string]string{"status": "healthy"})
+		w.Write([]byte("{\"status\":\"healthy\"}\n"))
 		return
 	}
 	w.WriteHeader(http.StatusInternalServerError)

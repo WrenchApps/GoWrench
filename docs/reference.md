@@ -220,3 +220,34 @@ service:
 - `http.url` now carries only the origin. The HTTP client omits upstream error bodies from logs and traces even with `hideBodyLogs: false`. Application responses remain intact. Kafka, idempotency and rate limit keys are no longer span attributes. Review dashboards using those fields.
 - `traceTags` skips objects, lists, direct header and URI references, and sensitive patterns such as tokens, passwords and cookies. Filters cannot identify all personal data or secrets in arbitrary fields. Configure only public values.
 - `GET /hc` uses `Cache-Control: no-store`. Failures return HTTP 500 and categories instead of raw messages, for example `{"status":"unhealthy","errors":["connections","tls"]}`. Other categories are `configuration`, `credentials` and `keys`. Monitor HTTP status and avoid relying on previous message text. TLS loading failures now also affect health.
+
+## Streaming proxy responses
+
+Set `streamResponse: true` to start delivering a response while the upstream sends data. Requests are fully read and validated before forwarding. Remove the option or set it to `false` to restore buffered responses.
+
+```yaml
+service:
+  name: download
+  version: "1"
+  http:
+    maxRequestBodySize: 1MiB
+    requestTimeout: 2m
+api:
+  endpoints:
+    - route: /files
+      isProxy: true
+      streamResponse: true
+      actionId: fetch
+actions:
+  - id: fetch
+    type: httpRequest
+    http:
+      request:
+        url: https://files.example.org
+      response:
+        mapResponseHeaders: [Content-Type]
+```
+
+- Requires `isProxy: true` and a single `httpRequest` action via `actionId`. Startup rejects `flowActionId`, `idempId`, `trigger`, `body`, `traceTags` or a global or local `maxResponseBodySize` in this combination. Keep buffering to enforce a response size limit.
+- Configure response headers as for other routes. `requestTimeout` covers stream consumption. Adjust `writeTimeout` if configured. An upstream failure after headers have been sent aborts the response. Clients must treat incomplete reads as failures even with a 200 status.
+- HTTP clients share up to 100 idle connections per TLS profile, up to 16 per host, for 90 seconds. These settings do not limit active requests.

@@ -22,8 +22,7 @@ func Valid() validation.ValidateResult {
 	result.Append(tokenCredentialsCrossValidation(appSetting))
 
 	if len(appSetting.Actions) > 0 {
-		hasIds := toHasIdSlice(appSetting.Actions)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(appSetting.Actions)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("actions.id %v duplicated", id))
@@ -31,8 +30,7 @@ func Valid() validation.ValidateResult {
 	}
 
 	if appSetting.Connections != nil && len(appSetting.Connections.Nats) > 0 {
-		hasIds := toHasIdSlice(appSetting.Connections.Nats)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(appSetting.Connections.Nats)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("connections.nats.id %v duplicated", id))
@@ -40,8 +38,7 @@ func Valid() validation.ValidateResult {
 	}
 
 	if appSetting.Connections != nil && len(appSetting.Connections.Kafka) > 0 {
-		hasIds := toHasIdSlice(appSetting.Connections.Kafka)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(appSetting.Connections.Kafka)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("connections.kafka.id %v duplicated", id))
@@ -50,8 +47,7 @@ func Valid() validation.ValidateResult {
 	}
 
 	if appSetting.Connections != nil && len(appSetting.Connections.Redis) > 0 {
-		hasIds := toHasIdSlice(appSetting.Connections.Redis)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(appSetting.Connections.Redis)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("connections.redis.id %v duplicated", id))

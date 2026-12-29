@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[GW-24 a GW-30 · Performance HTTP e mapas](077-http-performance/spec.md) · [Plano](077-http-performance/plan.md) · [Tarefas](077-http-performance/tasks.md) · [Evidências](077-http-performance/exec.md).
+
 [GW-20 a GW-23 · Segurança HTTP e dependências](076-security-hardening/spec.md) · [Plano](076-security-hardening/plan.md) · [Tarefas](076-security-hardening/tasks.md) · [Evidências](076-security-hardening/exec.md).
 
 [GW-15 a GW-19 e GW-31 · Estabilidade HTTP](075-http-stability/spec.md) · [Plano](075-http-stability/plan.md) · [Tarefas](075-http-stability/tasks.md) · [Evidências](075-http-stability/exec.md).
