@@ -104,18 +104,15 @@ O teste de isolamento dispara 64 chamadas sobre uma cadeia compartilhada. As ver
 telemetria usam coletores em memória. Para verificar os clientes Redis e Kafka fechados, rode
 os grupos externos core e kafka. A suíte usa somente os clientes das instâncias descartáveis.
 
-## Caracterização e modo estrito
+## Compatibilidade e limites HTTP
 
-TestResilience exige 502 para conexão recusada e leitura incompleta do corpo.
-O exemplo histórico de 9df8b01 sem statusCode ainda falha na validação e,
-se executado diretamente, tenta escrever status zero. Para exigir a compatibilidade
-com o manifesto antigo, execute o diagnóstico abaixo.
-
-A variável é lida somente pelos testes. As expectativas de caracterização devem ser
-revistas quando o produto mudar.
+TestLegacy exige 200 no fluxo original de 9df8b01 e preserva o status anterior
+quando mirrorBody omite statusCode. TestResilience exige 502 para conexão recusada
+e leitura incompleta da resposta externa. TestHTTPLimits cobre limites globais e
+por endpoint, prazo externo e falhas de leitura da entrada.
 
 ```powershell
-docker run --rm -e GOWRENCH_STRICT_REGRESSION=1 --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -count=1 ./tests/integration -run 'TestLegacy|TestResilience'
+docker run --rm --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -count=1 ./tests/integration -run 'TestLegacy|TestResilience|TestHTTP|TestInvalidHTTP'
 ```
 
 ## Carga com k6

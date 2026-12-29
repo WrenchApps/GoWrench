@@ -28,7 +28,7 @@ Place these fields under `actions[].http.mock`. Omit `http.request` for this act
 | `contentType` | Omit to keep the current media type. |
 | `body` | Text used as the body when mirrorBody is disabled. |
 | `mirrorBody` | Set true to keep the current body and ignore body. |
-| `statusCode` | Required for every mock, including mirrorBody. Use 200 or an expression resolving to a valid HTTP status, such as `"{{wrenchContext.response.httpStatusCode}}"` to retain the current status. |
+| `statusCode` | Required unless `mirrorBody: true`. Omit to keep the current status (initially 200). An explicit number or expression takes precedence. |
 | `headers` | Map of strings replacing the current response headers. |
 
 ## Startup
@@ -182,3 +182,19 @@ Maps with `math` preserve large integers and keep exact fractions until the step
 ## Time zones
 
 `format.date` and `parse.toDate` convert RFC3339 timestamps with offsets to UTC. For example, `2024-03-01T00:15:00+02:00` becomes `29/02/2024` with `dd/MM/yyyy`. Dates without a zone still accept the previous formats.
+
+## HTTP limits
+
+[Complete example](examples/http-limits.yaml). All `service.http` options are optional. Omit them to keep the previous behavior. Use positive durations such as `500ms` or `15s` and positive integer sizes in bytes or with `B`, `KB`, `MB`, `GB`, `KiB`, `MiB` or `GiB`. MB means 1,000,000 bytes. Invalid values stop startup.
+
+| Option | Scope |
+| --- | --- |
+| `readHeaderTimeout` | Read request headers. Defaults to `readTimeout`. |
+| `readTimeout` | Read the entire request, including the body. |
+| `writeTimeout` | Server write deadline. Allow time for all actions. |
+| `idleTimeout` | Wait for the next keep-alive request. Defaults to `readTimeout`. |
+| `requestTimeout` | Per outbound HTTP call including reading the response. A timeout in a proxy or HTTP action produces 504. |
+| `maxRequestBodySize` | Reject larger requests with 413 before actions. Other body read failures return 500. |
+| `maxResponseBodySize` | A larger upstream HTTP response produces 502. Partial content is discarded. |
+
+An endpoint can override either size under `api.endpoints[].http`. Other fields inherit service settings. Exact sizes pass. Global outbound limits also apply to token credential requests. The response limit applies to upstream reads, not to generated or transformed bodies. Server deadlines may close connections. They do not guarantee an HTTP error response.

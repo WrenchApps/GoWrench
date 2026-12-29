@@ -2,22 +2,37 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"io"
+	"net/http"
 	contexts "wrench/app/contexts"
 )
 
 type HttpFirstHandler struct {
-	Next Handler
+	Next               Handler
+	MaxRequestBodySize int64
 }
 
 func (httpFirst *HttpFirstHandler) Do(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
 
-	body, err := io.ReadAll(wrenchContext.Request.Body)
+	req := wrenchContext.Request
+	reader := req.Body
+	if limit := httpFirst.MaxRequestBodySize; limit > 0 {
+		if req.ContentLength > limit {
+			rejectBody(ctx, wrenchContext, bodyContext, http.StatusRequestEntityTooLarge)
+			return
+		}
+		reader = http.MaxBytesReader(*wrenchContext.ResponseWriter, reader, limit)
+	}
+	body, err := io.ReadAll(reader)
 	if err != nil {
-		bodyContext.ContentType = "text/plain"
-		bodyContext.HttpStatusCode = 500
-		bodyContext.SetBody([]byte("Failed to read request body"))
-		wrenchContext.SetHasError2()
+		status := http.StatusInternalServerError
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			status = http.StatusRequestEntityTooLarge
+		}
+		rejectBody(ctx, wrenchContext, bodyContext, status)
+		return
 	}
 
 	bodyContext.SetBody(body)
@@ -27,6 +42,15 @@ func (httpFirst *HttpFirstHandler) Do(ctx context.Context, wrenchContext *contex
 	if httpFirst.Next != nil {
 		httpFirst.Next.Do(ctx, wrenchContext, bodyContext)
 	}
+}
+
+// A partial request must never reach recovery actions or idempotency storage.
+func rejectBody(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext, status int) {
+	w.SetHasError2()
+	b.ContentType = "text/plain"
+	b.HttpStatusCode = status
+	b.SetBody([]byte(http.StatusText(status)))
+	new(HttpLastHandler).Do(ctx, w, b)
 }
 
 func (httpFirst *HttpFirstHandler) SetNext(next Handler) {

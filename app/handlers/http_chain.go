@@ -29,6 +29,7 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 
 	for _, endpoint := range settings.Api.Endpoints {
 		var firstHandler = new(HttpFirstHandler)
+		firstHandler.MaxRequestBodySize = settings.Service.HTTPFor(endpoint.HTTP).MaxRequestBodySize
 
 		var currentHandler Handler
 		currentHandler = firstHandler

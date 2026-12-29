@@ -1,0 +1,1 @@
+O servidor e o cliente não definem prazos próprios. O cancelamento existente não cobre destinos lentos com cliente ativo. Os dois ReadAll não têm teto. Definir limites opt-in evita interromper clientes atuais.

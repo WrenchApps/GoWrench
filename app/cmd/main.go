@@ -14,6 +14,7 @@ import (
 	"wrench/app"
 	"wrench/app/handlers"
 	"wrench/app/manifest/application_settings"
+	"wrench/app/manifest/service_settings"
 	"wrench/app/startup"
 	"wrench/app/startup/connections"
 	keys_load "wrench/app/startup/keys"
@@ -93,7 +94,7 @@ func main() {
 	handler := startup.LoadApplicationSettings(ctx, applicationSetting)
 	port := getPort()
 	app.LogInfo(fmt.Sprintf("Server listen in port %s", port))
-	server := &http.Server{Addr: port, Handler: handlers.CaseInsensitiveMux(handler)}
+	server := newHTTPServer(port, handlers.CaseInsensitiveMux(handler), applicationSetting.Service.HTTPFor(nil))
 	signals, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
@@ -107,6 +108,10 @@ func main() {
 			app.LogError2("HTTP shutdown failed", err)
 		}
 	}
+}
+
+func newHTTPServer(port string, handler http.Handler, cfg service_settings.HTTPSettings) *http.Server {
+	return &http.Server{Addr: port, Handler: handler, ReadHeaderTimeout: cfg.ReadHeaderTimeout, ReadTimeout: cfg.ReadTimeout, WriteTimeout: cfg.WriteTimeout, IdleTimeout: cfg.IdleTimeout}
 }
 
 func shutdownTimeout(value string) (time.Duration, error) {

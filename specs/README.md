@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[GW-15 a GW-19 e GW-31 · Estabilidade HTTP](075-http-stability/spec.md) · [Plano](075-http-stability/plan.md) · [Tarefas](075-http-stability/tasks.md) · [Evidências](075-http-stability/exec.md).
+
 [GW-14 · Datas com fuso horário](074-offset-dates/spec.md) · [Plano](074-offset-dates/plan.md) · [Tarefas](074-offset-dates/tasks.md) · [Evidências](074-offset-dates/exec.md).
 
 [GW-13 · Precisão de números nos mapas](073-decimal-math/spec.md) · [Plano](073-decimal-math/plan.md) · [Tarefas](073-decimal-math/tasks.md) · [Evidências](073-decimal-math/exec.md).

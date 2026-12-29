@@ -22,4 +22,4 @@ Use `httptest.NewRecorder` e um handler de teste que conte chamadas. Confira sta
 
 - Para 401 e 403, confira `SetUnauthorized()` além do erro e do status. Teste uma action de recuperação após a recusa e confirme zero chamadas externas.
 - Em `app/handlers/http_request_client_handler.go`, confira `http.request.tlsId`, `service.hideBodyLogs` e a propagação de headers. O cliente remove o prefixo de `service.configs.httpHeadersPrefixPropagation` (padrão `x-gowrench-`). Confira colisões com os headers configurados e o destino dos valores.
-- Todo `httpRequestMock` exige `http.mock.statusCode`, inclusive com `mirrorBody`. O valor passa por `GetCalculatedValue` e conversão para inteiro. Teste código literal, status calculado e expressão inválida antes de confiar na escrita final. O mock substitui o mapa de headers.
+- `httpRequestMock` exige `http.mock.statusCode` salvo com `mirrorBody: true`, que herda o status atual se omitido. Teste código literal, herança, status calculado e expressão inválida. O mock substitui o mapa de headers.
