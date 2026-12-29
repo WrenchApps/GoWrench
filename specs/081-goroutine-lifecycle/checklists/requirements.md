@@ -1,0 +1,1 @@
+- [x] Critérios observáveis por cliente e por ciclo de execução. Escopo de inicialização sequencial definido.
