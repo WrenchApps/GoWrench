@@ -1,0 +1,1 @@
+- [x] Arte definida, idiomas e pontos de uso identificados.
