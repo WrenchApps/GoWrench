@@ -57,11 +57,11 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	var hashValue string
 	scoped := handler.IdempSettings.Scope != nil
 	if !wrenchContext.HasError && !wrenchContext.Unauthorized {
-		var err error
-		hashValue, err = handler.requestHash(wrenchContext, bodyContext)
-		if err != nil {
+		var validationMessage string
+		hashValue, validationMessage = handler.requestHash(wrenchContext, bodyContext)
+		if validationMessage != "" {
 			bodyContext.ContentType = "text/plain"
-			handler.setHasError(span, err.Error(), err, http.StatusBadRequest, wrenchContext, bodyContext)
+			handler.setHasError(span, validationMessage, errors.New(validationMessage), http.StatusBadRequest, wrenchContext, bodyContext)
 			failed = true
 		}
 	}
@@ -175,28 +175,28 @@ func (handler *IdempHandler) Do(ctx context.Context, wrenchContext *contexts.Wre
 	handler.metricRecord(ctx, duration, failed)
 }
 
-func (h *IdempHandler) requestHash(w *contexts.WrenchContext, b *contexts.BodyContext) (string, error) {
+func (h *IdempHandler) requestHash(w *contexts.WrenchContext, b *contexts.BodyContext) (hash, validationMessage string) {
 	s := h.IdempSettings
 	key := contexts.GetCalculatedValue(s.Key, w, b, nil)
 	route := h.EndpointSettings.Route
 	if s.Scope == nil {
-		return cross_funcs.GetHash(route, sha256.New, []byte(fmt.Sprint(key))), nil
+		return cross_funcs.GetHash(route, sha256.New, []byte(fmt.Sprint(key))), ""
 	}
 	for _, expr := range []string{*s.Scope, s.Key} {
 		if name, ok := strings.CutPrefix(expr, "{{wrenchContext.request.headers."); ok && !strings.Contains(expr, "??") {
 			if len(w.Request.Header.Values(strings.TrimSuffix(name, "}}"))) > 1 {
-				return "", errors.New("Ambiguous idempotency scope or key")
+				return "", "Ambiguous idempotency scope or key"
 			}
 		}
 	}
 	scope, _ := contexts.GetCalculatedValue(*s.Scope, w, b, nil).(string)
 	order, ok := key.(string)
 	if !ok || strings.TrimSpace(order) == "" || strings.TrimSpace(scope) == "" {
-		return "", errors.New("Missing idempotency scope or key")
+		return "", "Missing idempotency scope or key"
 	}
 	// Frame the scope by byte length. Keep scoped locks and receipts out of the legacy namespace.
 	value := fmt.Sprintf("%s:%d:%s%s", h.EndpointSettings.Method, len(scope), scope, order)
-	return "scoped:" + cross_funcs.GetHash(route, sha256.New, []byte(value)), nil
+	return "scoped:" + cross_funcs.GetHash(route, sha256.New, []byte(value)), ""
 }
 
 func runWithRenewal(ctx context.Context, interval time.Duration, extend func(context.Context) (bool, error), run func()) (err error) {

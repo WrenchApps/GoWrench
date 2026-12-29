@@ -293,7 +293,9 @@ SIGTERM and SIGINT cancel credential refresh. The server drains active requests 
 
 ## Continuous quality
 
-On PRs, pushes to main and Mondays at 04:17 UTC, `test` runs Go tests, govulncheck and Staticcheck. `local` runs `go test -race -shuffle=on -count=3 ./...` and fuzzing. External integrations run in the Docker matrix. When fixing an existing diagnostic, remove its line from `tests/staticcheck/baseline.txt` and run `./tests/staticcheck/check.ps1` with PowerShell 7. Differences fail CI.
+On PRs, pushes to main and Mondays at 04:17 UTC, `test` runs Go tests, govulncheck and Staticcheck. `local` runs `go test -race -shuffle=on -count=3 ./...` and fuzzing. External integrations run in the Docker matrix. Any diagnostic from `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` fails CI.
+
+DynamoDB and NATS check cancellation before starting work. Client deadlines limit DynamoDB calls and JetStream acknowledgement waits (up to five seconds). Cancellation cannot undo an accepted message or write. Idempotency receipt storage remains independent of the HTTP connection.
 
 The `benchmarks` summary compares five samples per revision on the same runner against the PR target, previous push SHA or first parent for scheduled and manual runs. Median increases above 10% in ns/op, B/op or allocs/op trigger warnings. Review the raw artifact (up to 90 days) and repeat measurements before concluding that performance regressed.
 

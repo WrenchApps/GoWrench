@@ -102,7 +102,7 @@ func (setting ContractMapSetting) Valid() validation.ValidateResult {
 		}
 
 		for _, s := range setting.Sequence {
-			if slices.Contains(funcValids, s) == false {
+			if !slices.Contains(funcValids, s) {
 				result.AddError(fmt.Sprintf("contract.maps.sequence should contain valid values. The value %s is not valid", s))
 			}
 

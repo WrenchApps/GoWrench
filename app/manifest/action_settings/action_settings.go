@@ -60,7 +60,7 @@ func (setting *ActionSettings) Valid() validation.ValidateResult {
 		var msg = fmt.Sprintf("actions[%s].type is required", setting.Id)
 		result.AddError(msg)
 	} else {
-		if (setting.Type == ActionTypeHttpRequest ||
+		if !(setting.Type == ActionTypeHttpRequest ||
 			setting.Type == ActionTypeHttpRequestMock ||
 			setting.Type == ActionTypeSnsPublish ||
 			setting.Type == ActionTypeFileReader ||
@@ -71,7 +71,7 @@ func (setting *ActionSettings) Valid() validation.ValidateResult {
 			setting.Type == ActionTypeFuncVarContext ||
 			setting.Type == ActionTypeFuncStringConcatenate ||
 			setting.Type == ActionTypeFuncGeneral ||
-			setting.Type == ActionTypeDynamoDb) == false {
+			setting.Type == ActionTypeDynamoDb) {
 
 			var msg = fmt.Sprintf("actions[%s].type should contain valid value", setting.Id)
 			result.AddError(msg)

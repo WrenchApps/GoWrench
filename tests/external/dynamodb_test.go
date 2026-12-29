@@ -92,6 +92,16 @@ actions:
   - {id: read, type: dynamodb, dynamodb: {tableId: orders, command: get, key: {partitionKeyValue: A1}}}
   - {id: remove, type: dynamodb, dynamodb: {tableId: orders, command: delete, key: {partitionKeyValue: A1}}}`)
 	const order = `{"id":"A1","state":"new"}`
+	t.Run("CanceledWrite", func(t *testing.T) {
+		canceled, stop := context.WithCancel(ctx)
+		stop()
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequestWithContext(canceled, "POST", "/create", strings.NewReader(order)))
+		if w.Code != 500 {
+			t.Fatalf("canceled write returned %d", w.Code)
+		}
+		post(t, h, "/read", "{}", 404)
+	})
 	t.Run("Writes", func(t *testing.T) {
 		if got := post(t, h, "/list", "{}", 200); got != `{"items":[]}` {
 			t.Fatal(got)

@@ -28,11 +28,11 @@ func (setting CustomAuthentication) Valid() validation.ValidateResult {
 	if len(setting.Method) == 0 {
 		result.AddError("tokenCredentials.custom_authentication.custom.method is required")
 	} else {
-		if (setting.Method == types.HttpMethodGet ||
+		if !(setting.Method == types.HttpMethodGet ||
 			setting.Method == types.HttpMethodPost ||
 			setting.Method == types.HttpMethodPut ||
 			setting.Method == types.HttpMethodPatch ||
-			setting.Method == types.HttpMethodDelete) == false {
+			setting.Method == types.HttpMethodDelete) {
 
 			result.AddError("tokenCredentials.custom_authentication.custom.method should contain valid value (get, post, put, patch or delete)")
 		}

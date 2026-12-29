@@ -31,7 +31,11 @@ func (handler *NatsPublishHandler) Do(ctx context.Context, wrenchContext *contex
 		settings := handler.ActionSettings
 
 		natsConn := connections.GetNatsConnectionById(settings.Nats.ConnectionId)
+		publishCtx := wrenchContext.OutboundContext(ctx, span)
 		data, err := bodyContext.GetBody(settings)
+		if err == nil {
+			err = publishCtx.Err()
+		}
 		if err != nil {
 			integrationError(wrenchContext, bodyContext, span, 500, "NATS publish failed", settings)
 		} else {
@@ -49,7 +53,10 @@ func (handler *NatsPublishHandler) Do(ctx context.Context, wrenchContext *contex
 				if js == nil {
 					err = nats.ErrConnectionClosed
 				} else {
-					_, err = js.PublishMsg(msg)
+					// Keep JetStream's default acknowledgement timeout when adding cancellation.
+					ackCtx, cancel := context.WithTimeout(publishCtx, 5*time.Second)
+					_, err = js.PublishMsg(msg, nats.Context(ackCtx))
+					cancel()
 				}
 
 			} else {

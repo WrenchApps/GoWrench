@@ -88,6 +88,7 @@ api:
     - {route: /concurrent, method: post, idempId: orders, actionId: slow}
     - {route: /limited, method: get, rateLimitId: once, actionId: ok}
     - {route: /publish, method: post, actionId: send}
+    - {route: /stream, method: post, actionId: stream}
 actions:
   - id: slow
     type: httpRequest
@@ -110,6 +111,9 @@ actions:
     type: httpRequestMock
     http:
       mock: {statusCode: 200, body: "ok", contentType: text/plain}
+  - id: stream
+    type: natsPublish
+    nats: {connectionId: events, subjectName: "` + subject + `.stream", isStream: true}
   - id: send
     type: natsPublish
     nats: {connectionId: events, subjectName: "` + subject + `"}
@@ -226,6 +230,47 @@ actions:
 			if want == 429 && w.Header().Get("Retry-After") == "" {
 				t.Error("missing Retry-After")
 			}
+		}
+	})
+	t.Run("CanceledJetStreamAck", func(t *testing.T) {
+		// Receive the message but withhold the acknowledgement until the caller cancels.
+		pending, err := observer.SubscribeSync(subject + ".stream")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer pending.Unsubscribe()
+		if err := observer.FlushTimeout(3 * time.Second); err != nil {
+			t.Fatal(err)
+		}
+		ctx, stop := context.WithCancel(t.Context())
+		defer stop()
+		w := httptest.NewRecorder()
+		r := httptest.NewRequestWithContext(ctx, "POST", "/stream", strings.NewReader("{}"))
+		done := make(chan struct{})
+		go func() { defer close(done); h.ServeHTTP(w, r) }()
+		if _, err := pending.NextMsg(3 * time.Second); err != nil {
+			t.Fatal(err)
+		}
+		stop()
+		select {
+		case <-done:
+			if w.Code != 500 {
+				t.Fatalf("canceled acknowledgement returned %d", w.Code)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("publish kept waiting for acknowledgement after cancellation")
+		}
+	})
+	t.Run("CanceledNATS", func(t *testing.T) {
+		ctx, stop := context.WithCancel(t.Context())
+		stop()
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequestWithContext(ctx, "POST", "/publish", strings.NewReader(`{"event":"canceled"}`)))
+		if w.Code != 500 {
+			t.Fatalf("canceled publish returned %d", w.Code)
+		}
+		if _, err := sub.NextMsg(250 * time.Millisecond); err != nats.ErrTimeout {
+			t.Fatalf("unexpected delivery or error: %v", err)
 		}
 	})
 	t.Run("NATS", func(t *testing.T) {

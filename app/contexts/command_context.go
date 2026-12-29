@@ -463,7 +463,7 @@ func ConcatenatePropertiesOrValues(jsonMap map[string]interface{}, concatenatePr
 		concatenatedValue := GetCalculatedValue(strings.Join(valueToConcatenate, ":"), wrenchContext, bodyContext, nil)
 		finalValue := fmt.Sprintf("%v%v", currentValue, concatenatedValue)
 
-		jsonValueCurrent = json_map.SetValue(jsonValueCurrent, propertyName, finalValue)
+		json_map.SetValue(jsonValueCurrent, propertyName, finalValue)
 	}
 	return jsonValueCurrent
 }

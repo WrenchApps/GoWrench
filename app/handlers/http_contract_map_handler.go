@@ -41,9 +41,9 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 			if lenArrayBody > 0 {
 				for i, currentBodyContext := range currentBodyContextArray {
 					if len(handler.ContractMap.Sequence) > 0 {
-						currentBodyContext, err, errMsg = handler.doSequency(wrenchContext, bodyContext, currentBodyContext)
+						currentBodyContext, errMsg, err = handler.doSequency(wrenchContext, bodyContext, currentBodyContext)
 					} else {
-						currentBodyContext, err, errMsg = handler.doDefault(wrenchContext, bodyContext, currentBodyContext)
+						currentBodyContext, errMsg, err = handler.doDefault(wrenchContext, bodyContext, currentBodyContext)
 					}
 
 					if err != nil {
@@ -61,9 +61,9 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 			currentBodyContext := decodeContract[map[string]any](bodyContext.CurrentBodyByteArray, handler.ContractMap.Math != nil)
 
 			if len(handler.ContractMap.Sequence) > 0 {
-				currentBodyContext, err, errMsg = handler.doSequency(wrenchContext, bodyContext, currentBodyContext)
+				currentBodyContext, errMsg, err = handler.doSequency(wrenchContext, bodyContext, currentBodyContext)
 			} else {
-				currentBodyContext, err, errMsg = handler.doDefault(wrenchContext, bodyContext, currentBodyContext)
+				currentBodyContext, errMsg, err = handler.doDefault(wrenchContext, bodyContext, currentBodyContext)
 			}
 			if err == nil {
 				bodyContext.SetMapObject(currentBodyContext)
@@ -80,7 +80,7 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 	}
 }
 
-func (handler *HttpContractMapHandler) doDefault(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, currentBodyContext map[string]interface{}) (map[string]interface{}, error, string) {
+func (handler *HttpContractMapHandler) doDefault(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, currentBodyContext map[string]interface{}) (map[string]interface{}, string, error) {
 
 	var err error
 
@@ -112,14 +112,14 @@ func (handler *HttpContractMapHandler) doDefault(wrenchContext *contexts.WrenchC
 	if handler.ContractMap.Format != nil {
 		currentBodyContext, err = contexts.FormatValues(currentBodyContext, handler.ContractMap.Format)
 		if err != nil {
-			return nil, err, "Failed to format values."
+			return nil, "Failed to format values.", err
 		}
 	}
 
 	if handler.ContractMap.Math != nil {
 		currentBodyContext, err = contexts.ApplyMathOperations(currentBodyContext, handler.ContractMap.Math)
 		if err != nil {
-			return nil, err, "Failed to apply math operations."
+			return nil, "Failed to apply math operations.", err
 		}
 	}
 
@@ -127,10 +127,10 @@ func (handler *HttpContractMapHandler) doDefault(wrenchContext *contexts.WrenchC
 		currentBodyContext = contexts.ConcatenatePropertiesOrValues(currentBodyContext, handler.ContractMap.Concatenate, wrenchContext, bodyContext)
 	}
 
-	return currentBodyContext, nil, ""
+	return currentBodyContext, "", nil
 }
 
-func (handler *HttpContractMapHandler) doSequency(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, currentBodyContext map[string]interface{}) (map[string]interface{}, error, string) {
+func (handler *HttpContractMapHandler) doSequency(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, currentBodyContext map[string]interface{}) (map[string]interface{}, string, error) {
 	var err error
 
 	for _, action := range handler.ContractMap.Sequence {
@@ -152,19 +152,19 @@ func (handler *HttpContractMapHandler) doSequency(wrenchContext *contexts.Wrench
 		} else if action == "format" {
 			currentBodyContext, err = contexts.FormatValues(currentBodyContext, handler.ContractMap.Format)
 			if err != nil {
-				return nil, err, "Failed to format values."
+				return nil, "Failed to format values.", err
 			}
 		} else if action == "math" {
 			currentBodyContext, err = contexts.ApplyMathOperations(currentBodyContext, handler.ContractMap.Math)
 			if err != nil {
-				return nil, err, "Failed to apply math operations."
+				return nil, "Failed to apply math operations.", err
 			}
 		} else if action == "concatenate" {
 			currentBodyContext = contexts.ConcatenatePropertiesOrValues(currentBodyContext, handler.ContractMap.Concatenate, wrenchContext, bodyContext)
 		}
 	}
 
-	return currentBodyContext, nil, ""
+	return currentBodyContext, "", nil
 }
 
 func (handler *HttpContractMapHandler) SetNext(next Handler) {

@@ -29,12 +29,12 @@ func (settings *DynamoDbSettings) Valid() validation.ValidateResult {
 	if len(settings.Command) == 0 {
 		result.AddError("actions.dynamodb.command is required")
 	} else {
-		if (settings.Command == DynamoDbCommandCreate ||
+		if !(settings.Command == DynamoDbCommandCreate ||
 			settings.Command == DynamoDbCommandUpdate ||
 			settings.Command == DynamoDbCommandCreateOrUpdate ||
 			settings.Command == DynamoDbCommandDelete ||
 			settings.Command == DynamoDbCommandGet ||
-			settings.Command == DynamoDbCommandList) == false {
+			settings.Command == DynamoDbCommandList) {
 			result.AddError("ctions.dynamodb.command should contain valid value (create, update, createOrUpdate, delete, get or list)")
 		}
 

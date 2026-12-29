@@ -38,7 +38,7 @@ func (h *DynamoDbHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *
 		start := time.Now()
 		opCtx, span := w.GetSpan(ctx, *h.ActionSettings)
 		defer span.End()
-		data, status, err := h.execute(opCtx, w, b)
+		data, status, err := h.execute(w.OutboundContext(opCtx, span), w, b)
 		if err != nil {
 			var apiErr smithy.APIError
 			if errors.As(err, &apiErr) && apiErr.ErrorCode() == "ValidationException" {
@@ -72,6 +72,9 @@ func (h *DynamoDbHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *
 }
 
 func (h *DynamoDbHandler) execute(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) ([]byte, int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, 500, err
+	}
 	if h.TableConnection == nil || h.TableConnection.DynamoDbClient == nil || h.TableSettings == nil {
 		return nil, 500, errors.New("DynamoDB table unavailable")
 	}

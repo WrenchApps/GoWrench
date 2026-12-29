@@ -96,16 +96,16 @@ func actionHttpRequestMethod(actions []*action_settings.ActionSettings, api *api
 
 			if !isProxyEndpoint {
 				if err != nil {
-					result.AddError(fmt.Sprintf("actions.http.request.method is required"))
+					result.AddError("actions.http.request.method is required")
 				} else {
 					if len(request.Method) == 0 {
 						result.AddError("actions.http.request.method is required")
 					} else {
-						if (request.Method == types.HttpMethodGet ||
+						if !(request.Method == types.HttpMethodGet ||
 							request.Method == types.HttpMethodPost ||
 							request.Method == types.HttpMethodPut ||
 							request.Method == types.HttpMethodPatch ||
-							request.Method == types.HttpMethodDelete) == false {
+							request.Method == types.HttpMethodDelete) {
 
 							result.AddError("actions.http.request.method should contain valid value (get, post, put, patch or delete)")
 						}

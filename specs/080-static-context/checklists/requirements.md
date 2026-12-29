@@ -1,0 +1,1 @@
+- [x] Critérios verificáveis e contratos de compatibilidade definidos.
