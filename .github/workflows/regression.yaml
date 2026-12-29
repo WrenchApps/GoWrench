@@ -57,7 +57,7 @@ jobs:
           echo "### Benchmarks $BASE → $GITHUB_SHA" > results/report.md
           go version >> results/report.md
           measure() {
-            $o=docker run --rm --network none -v "${PWD}:/src" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test ./tests/integration -run '^$' -bench . -benchmem -benchtime=750ms -count=3 -cpu=4 2>&1;"exit=$LASTEXITCODE";$o|Select-String 'ns/op|^Benchmark|FAIL|^# |\.go:\d+:\d+'|ForEach-Object {$_.Line -replace '202[0-9]/.*',''}
+            go test -p 1 ./app/handlers ./tests/integration -run "^$" -bench . -benchmem -benchtime=350ms -count=5 -cpu=4
           }
           (cd "$RUNNER_TEMP/base" && measure) > results/base.txt
           measure > results/candidate.txt
