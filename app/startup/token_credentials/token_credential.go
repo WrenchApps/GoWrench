@@ -40,19 +40,31 @@ func GetTokenCredentialById(tokenCredentialId string) *auth.TokenData {
 }
 
 func LoadTokenCredentialAuthentication() {
+	Run(context.Background())
+}
+
+// Run refreshes credentials until shutdown, including cancellation of an in-flight call.
+func Run(ctx context.Context) {
 	settings := application_settings.ApplicationSettingsStatic.TokenCredentials
 	if len(settings) == 0 {
 		return
 	}
 	for {
-		refreshCredentials(settings)
-		time.Sleep(2 * time.Minute)
+		refreshCredentials(ctx, settings)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Minute):
+		}
 	}
 }
 
-func refreshCredentials(settings []*credential.TokenCredentialSetting) {
+func refreshCredentials(ctx context.Context, settings []*credential.TokenCredentialSetting) {
 	var failures []error
 	for _, setting := range settings {
+		if ctx.Err() != nil {
+			return
+		}
 
 		if setting.Disabled {
 			app.LogWarning(fmt.Sprintf("Token credential '%s' is disabled", setting.Id))
@@ -68,13 +80,22 @@ func refreshCredentials(settings []*credential.TokenCredentialSetting) {
 
 		var err error
 		if setting.Type == credential.TokenCredentialClientCredential {
-			tokenData, err = authenticateClientCredentials(setting)
+			tokenData, err = authenticateClientCredentials(ctx, setting)
 		} else if setting.Type == credential.TokenCredentialBasicCredential {
-			tokenData, err = basicCredentials(setting)
+			tokenData, err = basicCredentials(ctx, setting)
 		} else if setting.Type == credential.TokenCredentialCustomAuthentication {
-			tokenData, err = customAuthentication(setting)
+			tokenData, err = customAuthentication(ctx, setting)
 		}
 
+		if ctx.Err() != nil {
+			return
+		}
+		if err == nil && tokenData == nil {
+			err = fmt.Errorf("invalid token response for credential %s", setting.Id)
+		}
+		if err == nil && !setting.IsOpaque && !tokenData.IsNotJwt && len(strings.SplitN(tokenData.AccessToken, ".", 3)) != 3 {
+			err = fmt.Errorf("invalid JWT response for credential %s", setting.Id)
+		}
 		if err != nil {
 			failures = append(failures, err)
 			continue
@@ -97,7 +118,7 @@ func refreshCredentials(settings []*credential.TokenCredentialSetting) {
 	credentialMu.Unlock()
 }
 
-func authenticateClientCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
+func authenticateClientCredentials(ctx context.Context, setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
 	request := credentialRequest()
 	data := url.Values{}
 	data.Set("client_id", setting.ClientCredential.ClientId)
@@ -115,7 +136,6 @@ func authenticateClientCredentials(setting *credential.TokenCredentialSetting) (
 	request.Insecure = setting.Insecure
 
 	request.SetHeader("Content-Type", "application/x-www-form-urlencoded")
-	ctx := context.Background()
 
 	response, err := client.HttpClientDo(ctx, request)
 
@@ -138,7 +158,7 @@ func authenticateClientCredentials(setting *credential.TokenCredentialSetting) (
 	}
 }
 
-func basicCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
+func basicCredentials(ctx context.Context, setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
 	request := credentialRequest()
 
 	data := url.Values{}
@@ -156,7 +176,6 @@ func basicCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenDa
 	request.TlsId = setting.TlsId
 	request.Insecure = setting.Insecure
 
-	ctx := context.Background()
 	response, err := client.HttpClientDo(ctx, request)
 
 	if err != nil {
@@ -178,7 +197,7 @@ func basicCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenDa
 	}
 }
 
-func customAuthentication(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
+func customAuthentication(ctx context.Context, setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
 	request := credentialRequest()
 	isFormUrlencoded := false
 	if len(setting.Custom.RequestHeaders) > 0 {
@@ -208,7 +227,6 @@ func customAuthentication(setting *credential.TokenCredentialSetting) (*auth.Tok
 	request.TlsId = setting.TlsId
 	request.Insecure = setting.Insecure
 
-	ctx := context.Background()
 	response, err := client.HttpClientDo(ctx, request)
 
 	if err != nil {

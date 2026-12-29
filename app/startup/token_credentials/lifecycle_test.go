@@ -31,7 +31,7 @@ func TestTokenWindow(t *testing.T) {
 	}
 }
 
-// The production loop sleeps for two minutes and has no stop hook.
+// Isolate package-level credential fixtures.
 // Isolate it in a child test process and observe a complete first pass.
 func TestTokenRefresh(t *testing.T) {
 	const marker = "GOWRENCH_TEST_REFRESH_CHILD"
@@ -61,7 +61,17 @@ func TestTokenRefresh(t *testing.T) {
 	for _, id := range []string{"valid", "disabled", "near", "expired", "new"} {
 		cfg.TokenCredentials = append(cfg.TokenCredentials, &credential.TokenCredentialSetting{Id: id, Type: credential.TokenCredentialClientCredential, IsOpaque: true, Disabled: id == "disabled", AuthEndpoint: issuer.URL, ClientCredential: &credential.ClientCredentialSetting{ClientId: id, ClientSecret: "fixture"}})
 	}
-	go LoadTokenCredentialAuthentication()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); Run(ctx) }()
+	defer func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			t.Error("worker did not stop")
+		}
+	}()
 	for _, want := range []string{"near", "expired", "new"} {
 		select {
 		case id := <-seen:

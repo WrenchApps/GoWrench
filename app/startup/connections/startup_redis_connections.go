@@ -42,6 +42,7 @@ func loadConnectionsRedis(redisSettings []*connection_settings.RedisConnectionSe
 			})
 
 			if err := uClient.Ping(context.Background()).Err(); err != nil {
+				_ = uClient.Close()
 				app.LogError2(fmt.Sprintf("Error to connect to redis | redis connection id %v", setting.Id), err)
 				return err
 			} else {

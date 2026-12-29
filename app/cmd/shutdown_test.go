@@ -155,7 +155,9 @@ func TestShutdownDeadline(t *testing.T) {
 	case err := <-result:
 		t.Fatalf("request never started: %v", err)
 	}
-	if err := drainServer(server.Config, 50*time.Millisecond); !errors.Is(err, context.DeadlineExceeded) {
+	shutdown, cancelShutdown := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancelShutdown()
+	if err := drainHTTP(shutdown, server.Config); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatal(err)
 	}
 	if err := <-result; err == nil || errors.Is(err, context.DeadlineExceeded) {

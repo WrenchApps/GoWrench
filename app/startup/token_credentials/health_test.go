@@ -1,6 +1,7 @@
 package token_credentials
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -43,13 +44,27 @@ func TestCredentialErrorRecovery(t *testing.T) {
 		{Id: "first", Type: credential.TokenCredentialClientCredential, IsOpaque: true, AuthEndpoint: issuer.URL, ClientCredential: &credential.ClientCredentialSetting{}},
 		{Id: "disabled", Disabled: true},
 	}
-	refreshCredentials(settings)
+	refreshCredentials(context.Background(), settings)
 	if len(CurrentErrors()) != 1 {
 		t.Fatal("lost credential error")
 	}
 	offline.Store(false)
-	refreshCredentials(settings)
+	refreshCredentials(context.Background(), settings)
 	if len(CurrentErrors()) != 0 || GetTokenCredentialById("first") == nil {
 		t.Fatal("credential did not recover")
+	}
+}
+
+func TestInvalidCredentialResponse(t *testing.T) {
+	old, errs := tokenCredentials, CredentialErrors
+	tokenCredentials = nil
+	defer func() { tokenCredentials, CredentialErrors = old, errs }()
+	for _, raw := range []string{"null", `{"access_token":"malformed"}`} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, raw) }))
+		refreshCredentials(context.Background(), []*credential.TokenCredentialSetting{{Id: "fixture", Type: credential.TokenCredentialClientCredential, AuthEndpoint: server.URL, ClientCredential: &credential.ClientCredentialSetting{}}})
+		server.Close()
+		if !HasErrors() || GetTokenCredentialById("fixture") != nil {
+			t.Error("unexpected credential published")
+		}
 	}
 }

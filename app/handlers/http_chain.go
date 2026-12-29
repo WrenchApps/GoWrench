@@ -26,6 +26,7 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 	}
 
 	hasAuthorization := settings.Api.HasAuthorization()
+	breakers := make(map[string]*circuitBreaker)
 
 	for _, endpoint := range settings.Api.Endpoints {
 		var firstHandler = new(HttpFirstHandler)
@@ -67,14 +68,14 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			if action == nil {
 				continue
 			}
-			currentHandler = buildChainToAction(currentHandler, settings, action)
+			currentHandler = buildChainToAction(currentHandler, settings, action, breakers)
 		} else {
 			for _, actionId := range endpoint.FlowActionID {
 				action, _ := settings.GetActionById(actionId)
 				if action == nil {
 					continue
 				}
-				currentHandler = buildChainToAction(currentHandler, settings, action)
+				currentHandler = buildChainToAction(currentHandler, settings, action, breakers)
 			}
 		}
 
@@ -84,7 +85,7 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 	}
 }
 
-func buildChainToAction(currentHandler Handler, settings *settings.ApplicationSettings, action *action_settings.ActionSettings) Handler {
+func buildChainToAction(currentHandler Handler, settings *settings.ApplicationSettings, action *action_settings.ActionSettings, breakers map[string]*circuitBreaker) Handler {
 
 	if action.Trigger != nil && action.Trigger.Before != nil {
 		httpContractMapHandler := new(HttpContractMapHandler)
@@ -101,6 +102,14 @@ func buildChainToAction(currentHandler Handler, settings *settings.ApplicationSe
 		httpRequestHadler := new(HttpRequestClientHandler)
 		httpRequestHadler.ActionSettings = action
 		httpRequestHadler.Service = settings.Service
+		if action.Http != nil && action.Http.Request != nil {
+			if cfg := action.Http.Request.CircuitBreaker; cfg != nil && cfg.Enabled {
+				if breakers[action.Id] == nil {
+					breakers[action.Id] = &circuitBreaker{cfg: *cfg}
+				}
+				httpRequestHadler.breaker = breakers[action.Id]
+			}
+		}
 		currentHandler.SetNext(httpRequestHadler)
 		currentHandler = httpRequestHadler
 	}

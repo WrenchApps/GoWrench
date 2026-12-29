@@ -64,6 +64,9 @@ func loadJetStreams(settings []*action_settings.ActionSettings) error {
 					}
 
 					conn := GetNatsConnectionById(setting.Nats.ConnectionId)
+					if conn == nil {
+						return fmt.Errorf("NATS connection unavailable for JetStream")
+					}
 					js, err := conn.JetStream()
 
 					if err != nil {

@@ -1,0 +1,2 @@
+- [x] Estados e transições verificáveis
+- [x] Compatibilidade, prazos e falhas delimitados

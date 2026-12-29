@@ -23,6 +23,7 @@ import (
 )
 
 type HttpRequestClientHandler struct {
+	breaker        *circuitBreaker
 	Next           Handler
 	ActionSettings *settings.ActionSettings
 	Service        *service_settings.ServiceSettings
@@ -77,10 +78,7 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 			// Keep this signal local to the individual HTTP action.
 			// Cancel the outbound call with its caller. Receipt storage still uses
 			// the chain context if the destination may have committed a write.
-			requestCtx := ctx
-			if wrenchContext.Request != nil {
-				requestCtx = trace.ContextWithSpan(wrenchContext.Request.Context(), span)
-			}
+			requestCtx := wrenchContext.OutboundContext(ctx, span)
 			var sent atomic.Bool
 			if wrenchContext.Endpoint != nil && wrenchContext.Endpoint.IdempId != "" {
 				requestCtx = httptrace.WithClientTrace(requestCtx, &httptrace.ClientTrace{
@@ -89,7 +87,14 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 			}
 			var response *client.HttpClientResponseData
 			var err error
-			if wrenchContext.Endpoint != nil && wrenchContext.Endpoint.StreamResponse {
+			var attempt circuitAttempt
+			allowed := true
+			if handler.breaker != nil {
+				attempt, allowed = handler.breaker.admit(time.Now())
+			}
+			if !allowed {
+				err = errors.New("circuit open")
+			} else if wrenchContext.Endpoint != nil && wrenchContext.Endpoint.StreamResponse {
 				if request.Timeout > 0 {
 					var cancel context.CancelFunc
 					requestCtx, cancel = context.WithTimeout(requestCtx, request.Timeout)
@@ -106,18 +111,28 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 				response, err = client.HttpClientDo(requestCtx, request)
 			}
 
+			if attempt.circuit != nil {
+				if bodyContext.ResponseStream != nil {
+					defer func() {
+						attempt.finish(time.Now(), classifyResponse(wrenchContext, response, wrenchContext.StreamFailed))
+					}()
+				} else {
+					attempt.finish(time.Now(), classifyResponse(wrenchContext, response, err != nil))
+				}
+			}
+
 			if err != nil {
 				if sent.Load() {
 					wrenchContext.HTTPResultUnknown = true
 				}
-				bodyContext.Headers = nil
-				bodyContext.ContentType = "text/plain"
 				status := http.StatusBadGateway
-				if request.Timeout > 0 && errors.Is(err, context.DeadlineExceeded) {
+				if !allowed {
+					status = http.StatusServiceUnavailable
+				} else if request.Timeout > 0 && errors.Is(err, context.DeadlineExceeded) {
 					status = http.StatusGatewayTimeout
 				}
 				// Transport errors may contain the complete URL, including credentials.
-				wrenchContext.SetHasError3(span, http.StatusText(status), errors.New(http.StatusText(status)), status, bodyContext)
+				integrationError(wrenchContext, bodyContext, span, status, http.StatusText(status), nil)
 			} else {
 				if response.StatusCode > 399 {
 					err = fmt.Errorf("response_status_code: %d", response.StatusCode)

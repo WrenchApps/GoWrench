@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -31,14 +30,19 @@ type SnsActions struct {
 }
 
 func (snsActions *SnsActions) Load() {
-	ctx := context.Background()
+	_ = snsActions.load(context.Background())
+}
+
+func (snsActions *SnsActions) load(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	sdkConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		fmt.Println("Couldn't load default configuration. Have you set up your AWS account?")
-		fmt.Println(err)
-		return
+		return err
 	}
 	snsActions.SnsClient = sns.NewFromConfig(sdkConfig)
+	return nil
 }
 
 func (handler *SnsPublishHandler) Do(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
@@ -54,11 +58,11 @@ func (handler *SnsPublishHandler) Do(ctx context.Context, wrenchContext *context
 		settings := handler.ActionSettings.SNS
 		message := bodyContext.GetBodyString()
 		actor := new(SnsActions)
-		actor.Load()
+		publishCtx := wrenchContext.OutboundContext(ctx, span)
 
 		publishInput := sns.PublishInput{TopicArn: aws.String(settings.TopicArn), Message: aws.String(message)}
 
-		if settings.IsFifo() {
+		if settings.IsFifo() && settings.Fifo != nil {
 			groupId := getCalculatedValue(settings.Fifo.GroupId, wrenchContext, bodyContext)
 			if groupId != "" {
 				publishInput.MessageGroupId = aws.String(groupId)
@@ -74,14 +78,17 @@ func (handler *SnsPublishHandler) Do(ctx context.Context, wrenchContext *context
 			publishInput.MessageAttributes = getSnsFilter(settings, wrenchContext, bodyContext)
 		}
 
-		_, err := actor.SnsClient.Publish(ctx, &publishInput)
+		var err error
+		if settings.IsFifo() && settings.Fifo == nil {
+			err = fmt.Errorf("missing FIFO configuration")
+		} else {
+			err = actor.load(publishCtx)
+		}
+		if err == nil {
+			_, err = actor.SnsClient.Publish(publishCtx, &publishInput)
+		}
 		if err != nil {
-			msg := fmt.Sprintf("Couldn't publish message to topic %v. Here's why: %v", settings.TopicArn, err)
-			log.Print(msg)
-			bodyContext.HttpStatusCode = 500
-			bodyContext.SetBody([]byte(msg))
-			bodyContext.ContentType = "text/plain"
-			wrenchContext.SetHasError(span, msg, err)
+			integrationError(wrenchContext, bodyContext, span, 500, "SNS publish failed", nil)
 		} else {
 			bodyContext.HttpStatusCode = 202
 			bodyContext.SetBody([]byte("{ 'success': 'true' }"))
@@ -161,9 +168,10 @@ func getCalculatedValue(getCalculatedValue string, wrenchContext *contexts.Wrenc
 func getSnsFilter(snsSettings *sns_settings.SnsSettings, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) map[string]types.MessageAttributeValue {
 	mapAttributes := map[string]types.MessageAttributeValue{}
 	for _, filter := range snsSettings.Filters {
-		filterSplitted := strings.Split(filter, ":")
-		filterKey := filterSplitted[0]
-		filterValue := filterSplitted[1]
+		filterKey, filterValue, ok := strings.Cut(filter, ":")
+		if !ok {
+			continue
+		}
 		filterValue = getCalculatedValue(filterValue, wrenchContext, bodyContext)
 
 		if filterKey != "" && filterValue != "" {

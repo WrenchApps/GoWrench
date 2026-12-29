@@ -29,6 +29,7 @@ func (httpLast *HttpLastHandler) Do(ctx context.Context, wrenchContext *contexts
 		// Abort on truncation so the caller never sees a successful end of stream.
 		writer := streamWriter{ResponseWriter: w}
 		if _, err := io.Copy(writer, bodyContext.ResponseStream); err != nil {
+			wrenchContext.StreamFailed = true
 			wrenchContext.SetHasError2()
 			panic(http.ErrAbortHandler)
 		}
