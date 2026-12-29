@@ -16,6 +16,7 @@ var ErrorLoadTls []error
 var tlsConfig map[string]*tls.Config
 
 func LoadTls(ctx context.Context) {
+	ErrorLoadTls = nil
 	tlsConfig = make(map[string]*tls.Config)
 	settings := application_settings.ApplicationSettingsStatic
 
@@ -60,6 +61,7 @@ func LoadTls(ctx context.Context) {
 
 			if errKey != nil {
 				ErrorLoadTls = append(ErrorLoadTls, errKey)
+				continue
 			}
 
 			tlsCert := tls.Certificate{
@@ -71,13 +73,15 @@ func LoadTls(ctx context.Context) {
 			if len(setting.CaBase64) > 0 {
 				caCertPEM, _ := base64.StdEncoding.DecodeString(setting.CaBase64)
 
-				roots, err := x509.SystemCertPool()
+				var err error
+				roots, err = x509.SystemCertPool()
 				if err != nil {
 					roots = x509.NewCertPool()
 				}
 
 				if ok := roots.AppendCertsFromPEM(caCertPEM); !ok {
 					ErrorLoadTls = append(ErrorLoadTls, fmt.Errorf("failed to append CA PEM"))
+					continue
 				}
 			}
 
@@ -91,15 +95,18 @@ func LoadTls(ctx context.Context) {
 			leaf, err := x509.ParseCertificate(certDERs[0])
 			if err != nil {
 				ErrorLoadTls = append(ErrorLoadTls, err)
+				continue
 			}
 
 			rsaPub, ok := leaf.PublicKey.(*rsa.PublicKey)
 			if !ok {
 				ErrorLoadTls = append(ErrorLoadTls, fmt.Errorf("cert public key is not RSA: %T", leaf.PublicKey))
+				continue
 			}
 
-			if rsaPub.N.Cmp(key.N) != 0 {
+			if !rsaPub.Equal(&key.PublicKey) {
 				ErrorLoadTls = append(ErrorLoadTls, fmt.Errorf("CERT/KEY MISMATCH: cert public modulus != private key modulus"))
+				continue
 			}
 
 			tlsConfig[setting.Id] = tlsCfg

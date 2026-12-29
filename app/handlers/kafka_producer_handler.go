@@ -43,9 +43,8 @@ func (handler *KafkaProducerHandler) Do(ctx context.Context, wrenchContext *cont
 				handler.setError("error to get body for kafka producer", span, wrenchContext, bodyContext, settings)
 			} else {
 				var key []byte
-				var keyValue string
 				if len(settings.Kafka.MessageKey) > 0 {
-					keyValue = fmt.Sprint(contexts.GetCalculatedValue(settings.Kafka.MessageKey, wrenchContext, bodyContext, settings))
+					keyValue := fmt.Sprint(contexts.GetCalculatedValue(settings.Kafka.MessageKey, wrenchContext, bodyContext, settings))
 					key = []byte(keyValue)
 				}
 
@@ -67,7 +66,7 @@ func (handler *KafkaProducerHandler) Do(ctx context.Context, wrenchContext *cont
 					bodyContext.SetBodyAction(settings, []byte(""))
 				}
 
-				handler.setSpanAttributes(span, settings.Kafka.ConnectionId, settings.Kafka.TopicName, keyValue)
+				handler.setSpanAttributes(span, settings.Kafka.ConnectionId, settings.Kafka.TopicName)
 
 				duration := time.Since(start).Seconds() * 1000
 				handler.metricRecord(ctx, duration, settings.Kafka.ConnectionId, settings.Kafka.TopicName)
@@ -90,11 +89,10 @@ func (handler *KafkaProducerHandler) metricRecord(ctx context.Context, duration 
 	)
 }
 
-func (handler *KafkaProducerHandler) setSpanAttributes(span trace.Span, connectionId string, topicName string, key string) {
+func (handler *KafkaProducerHandler) setSpanAttributes(span trace.Span, connectionId string, topicName string) {
 	span.SetAttributes(
 		attribute.String("gowrench.connections.id", connectionId),
 		attribute.String("kafka.producer.topic_name", topicName),
-		attribute.String("kafka.producer.key", key),
 	)
 }
 

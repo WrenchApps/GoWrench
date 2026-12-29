@@ -4,6 +4,7 @@ import (
 	"log"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	otelLog "go.opentelemetry.io/otel/log"
 )
 
@@ -43,8 +44,8 @@ func LogError2(msg string, err error) {
 func getRecord(msg string, severity otelLog.Severity) otelLog.Record {
 	var record otelLog.Record
 	record.SetSeverity(severity)
-	record.AddAttributes(otelLog.KeyValue{Key: "instance", Value: otelLog.StringValue(GetInstanceID())})
-	record.SetBody(otelLog.StringValue(msg))
+	record.AddAttributes(attribute.String("instance", GetInstanceID()))
+	record.SetBody(attribute.StringValue(msg))
 	record.SetTimestamp(time.Now())
 	return record
 }

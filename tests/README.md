@@ -9,16 +9,16 @@ A versão usada por cada consumidor ainda precisa ser confirmada.
 Na primeira execução, permita baixar a imagem e os módulos. Os volumes mantêm o cache entre execuções.
 
 ```powershell
-docker run --rm -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -v ./app/contexts ./tests/integration
+docker run --rm -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test -v ./app/contexts ./tests/integration
 ```
 
 Com o cache preenchido, repita sem rede e com ordem variável.
 
 ```powershell
-docker run --rm --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -v -shuffle=on -count=3 ./app/contexts ./tests/integration
+docker run --rm --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test -v -shuffle=on -count=3 ./app/contexts ./tests/integration
 ```
 
-Com Go 1.23 local, use os comandos a partir de `go test`. Para reproduzir uma falha, substitua
+Com Go 1.26 local, use os comandos a partir de `go test`. Para reproduzir uma falha, substitua
 `-shuffle=on` por `-shuffle=N` usando o número impresso na execução.
 
 ## Interpretar o resultado
@@ -71,7 +71,7 @@ Cada comando externo cria seu próprio projeto Compose. As imagens e módulos po
 
 `TestDynamoDB` exige criação condicional, conflito concorrente, atualização, upsert, paginação, chaves compostas, corpo preservado e exclusão em tabelas descartáveis. Consulte a [correção 069](../specs/069-dynamodb-crud/exec.md).
 
-Com Go 1.23, execute os pacotes locais ou acrescente estes argumentos ao contêiner Go da primeira seção.
+Com Go 1.26, execute os pacotes locais ou acrescente estes argumentos ao contêiner Go da primeira seção.
 
 ```powershell
 go test -race -shuffle=on -count=3 ./app/handlers ./app/cross_funcs ./app/contexts ./app/startup/token_credentials ./tests/integration
@@ -91,7 +91,7 @@ Use revisões confiáveis. A comparação inclui código HTTP, Content-Type, X-F
 
 ## Concorrência, entradas inesperadas e OpenTelemetry
 
-Use Go 1.23 ou o contêiner da primeira seção. A suíte normal inclui as sementes de fuzzing.
+Use Go 1.26 ou o contêiner da primeira seção. A suíte normal inclui as sementes de fuzzing.
 Para gerar entradas novas por cinco segundos em cada alvo, use PowerShell na raiz.
 
 ```powershell
@@ -112,7 +112,7 @@ e leitura incompleta da resposta externa. TestHTTPLimits cobre limites globais e
 por endpoint, prazo externo e falhas de leitura da entrada.
 
 ```powershell
-docker run --rm --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -count=1 ./tests/integration -run 'TestLegacy|TestResilience|TestHTTP|TestInvalidHTTP'
+docker run --rm --network none -v "${PWD}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test -count=1 ./tests/integration -run 'TestLegacy|TestResilience|TestHTTP|TestInvalidHTTP'
 ```
 
 ## Carga com k6

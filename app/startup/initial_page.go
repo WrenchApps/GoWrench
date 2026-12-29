@@ -3,11 +3,11 @@ package startup
 import (
 	"encoding/json"
 	"net/http"
-	"wrench/app"
 	"wrench/app/cross_validation"
 	"wrench/app/manifest/application_settings"
 	"wrench/app/startup/connections"
 	keys_load "wrench/app/startup/keys"
+	"wrench/app/startup/tls_load"
 	"wrench/app/startup/token_credentials"
 )
 
@@ -28,18 +28,30 @@ func (page *InitialPage) WriteInitialPage(w http.ResponseWriter, r *http.Request
 func (page *InitialPage) HealthCheckEndpoint(w http.ResponseWriter, r *http.Request) {
 	result := application_settings.ApplicationSettingsStatic.Valid()
 	result.Append(cross_validation.Valid())
-	result.AddErrors(token_credentials.CurrentErrors())
-	result.AddErrors(connections.ErrorLoadConnections)
-	result.AddErrors(keys_load.ErrorLoadKeys)
+	// Never publish or log dependency errors from a public probe.
+	var categories []string
+	if result.HasError() {
+		categories = append(categories, "configuration")
+	}
+	if len(token_credentials.CurrentErrors()) > 0 {
+		categories = append(categories, "credentials")
+	}
+	if len(connections.ErrorLoadConnections) > 0 {
+		categories = append(categories, "connections")
+	}
+	if len(keys_load.ErrorLoadKeys) > 0 {
+		categories = append(categories, "keys")
+	}
+	if len(tls_load.ErrorLoadTls) > 0 {
+		categories = append(categories, "tls")
+	}
 
 	w.Header().Set("Content-Type", "application/json")
-	if result.IsSuccess() {
+	w.Header().Set("Cache-Control", "no-store")
+	if len(categories) == 0 {
 		json.NewEncoder(w).Encode(map[string]string{"status": "healthy"})
 		return
 	}
-	for _, err := range result.GetErrors() {
-		app.LogError2(err, nil)
-	}
 	w.WriteHeader(http.StatusInternalServerError)
-	json.NewEncoder(w).Encode(map[string]any{"status": "unhealthy", "errors": result.GetErrors()})
+	json.NewEncoder(w).Encode(map[string]any{"status": "unhealthy", "errors": categories})
 }

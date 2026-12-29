@@ -94,20 +94,22 @@ actions:
 		}
 	})
 	t.Run("client certificate", func(t *testing.T) {
-		clientTLS, err := tls_load.GetTlsConfigById("outbound")
-		if err != nil {
-			t.Fatal(err)
-		}
+		profile := cfg.Tls[0]
+		original := *profile
+		defer func() { *profile = original; tls_load.LoadTls(context.Background()) }()
 		pool := x509.NewCertPool()
 		pool.AppendCertsFromPEM(encoded)
 		server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
 		server.TLS = &tls.Config{ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: pool}
 		server.StartTLS()
 		defer server.Close()
-		transport := server.Client().Transport.(*http.Transport).Clone()
-		roots := transport.TLSClientConfig.RootCAs
-		transport.TLSClientConfig = clientTLS.Clone()
-		transport.TLSClientConfig.RootCAs = roots
+		profile.CaBase64 = base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}))
+		tls_load.LoadTls(context.Background())
+		clientTLS, err := tls_load.GetTlsConfigById("outbound")
+		if err != nil {
+			t.Fatal(err)
+		}
+		transport := &http.Transport{TLSClientConfig: clientTLS.Clone()}
 		defer transport.CloseIdleConnections()
 		client := http.Client{Transport: transport, Timeout: 5 * time.Second}
 		res, err := client.Get(server.URL)
@@ -117,6 +119,26 @@ actions:
 		defer res.Body.Close()
 		if res.StatusCode != 204 {
 			t.Fatalf("status %d", res.StatusCode)
+		}
+	})
+	t.Run("reject invalid profiles", func(t *testing.T) {
+		profile := cfg.Tls[0]
+		original := *profile
+		defer func() { *profile = original; tls_load.LoadTls(context.Background()) }()
+		for _, field := range []string{"key", "certificate", "ca"} {
+			*profile = original
+			switch field {
+			case "key":
+				profile.KeyId = "missing"
+			case "certificate":
+				profile.CertificateBase64 = base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("fixture")}))
+			case "ca":
+				profile.CaBase64 = "invalid"
+			}
+			tls_load.LoadTls(context.Background())
+			if _, err := tls_load.GetTlsConfigById("outbound"); err == nil || len(tls_load.ErrorLoadTls) != 1 {
+				t.Errorf("invalid %s registered or stale error", field)
+			}
 		}
 	})
 	t.Run("signature", func(t *testing.T) {

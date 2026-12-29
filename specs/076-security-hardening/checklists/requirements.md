@@ -1,0 +1,2 @@
+- [x] Critérios públicos e migração descritos
+- [x] Limites e escopo definidos

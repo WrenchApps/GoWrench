@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 	"wrench/app"
 	contexts "wrench/app/contexts"
@@ -51,15 +52,31 @@ func (request *RequestDelegate) HttpHandler(w http.ResponseWriter, r *http.Reque
 
 	if request.Otel != nil {
 		for key, value := range request.Otel.TraceTags {
+			if sensitiveTraceTag(key) || sensitiveTraceTag(value) {
+				continue
+			}
 			tagValue := contexts.GetCalculatedValue(value, wrenchContext, bodyContext, nil)
-			if tagValue != nil {
+			switch tagValue.(type) {
+			case string, bool, float64, int, int64:
 				value := fmt.Sprint(tagValue)
-				if len(value) > 0 {
+				if len(value) > 0 && !sensitiveTraceTag(value) {
 					span.SetAttributes(attribute.String(key, value))
 				}
 			}
 		}
 	}
+}
+
+var tagSeparators = strings.NewReplacer("-", "", "_", "", ".", "", " ", "")
+
+func sensitiveTraceTag(value string) bool {
+	normalized := tagSeparators.Replace(strings.ToLower(value))
+	for _, term := range []string{"authorization", "cookie", "token", "password", "passwd", "secret", "apikey", "signature", "credential", "privatekey", "bearer", "requestheaders", "requestquery", "requesturi", "responseheaders", "requestbody", "responsebody"} {
+		if strings.Contains(normalized, term) {
+			return true
+		}
+	}
+	return false
 }
 
 func (handler *RequestDelegate) metricRecord(ctx context.Context, duration float64, route string, method string, statusCode int) {

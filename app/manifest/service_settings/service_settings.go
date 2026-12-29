@@ -7,13 +7,14 @@ import (
 )
 
 type ServiceSettings struct {
-	HTTP         *HTTPSettings               `yaml:"http,omitempty"`
-	Name         string                      `yaml:"name"`
-	Version      string                      `yaml:"version"`
-	Otel         *otel_settings.OtelSettings `yaml:"otel"`
-	Aws          *aws_settings.AwsSettings   `yaml:"aws"`
-	Configs      *ServiceConfigsSettings     `yaml:"configs"`
-	HideBodyLogs bool                        `yaml:"hideBodyLogs"`
+	RequireTLSVerification bool                        `yaml:"requireTLSVerification"`
+	HTTP                   *HTTPSettings               `yaml:"http,omitempty"`
+	Name                   string                      `yaml:"name"`
+	Version                string                      `yaml:"version"`
+	Otel                   *otel_settings.OtelSettings `yaml:"otel"`
+	Aws                    *aws_settings.AwsSettings   `yaml:"aws"`
+	Configs                *ServiceConfigsSettings     `yaml:"configs"`
+	HideBodyLogs           bool                        `yaml:"hideBodyLogs"`
 }
 
 func (setting *ServiceSettings) Valid() validation.ValidateResult {

@@ -13,7 +13,7 @@ services:
       interval: 1s
       retries: 30
   suite:
-    image: golang:1.23
+    image: golang:1.26
     working_dir: /src
     volumes:
       - ../..:/src:ro

@@ -59,6 +59,23 @@ func main() {
 	}
 
 	application_settings.ApplicationSettingsStatic = applicationSetting
+	if result := applicationSetting.ValidateTLSVerification(); result.HasError() {
+		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+		os.Exit(1)
+	}
+	if len(applicationSetting.InsecureTLSFields()) > 0 {
+		app.LogWarning("TLS certificate verification disabled for one or more HTTP requests or token credentials")
+	}
+	if svc := applicationSetting.Service; svc != nil && svc.Otel != nil && svc.Otel.Enable {
+		origin, err := svc.Otel.CollectorOrigin()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if strings.HasPrefix(origin, "http://") {
+			app.LogWarning("OTLP collector uses plaintext HTTP")
+		}
+	}
 	if api := applicationSetting.Api; api != nil && api.Authorization != nil && api.Authorization.JwksRefreshIntervalInSeconds != 0 {
 		if result := api.Authorization.Valid(); result.HasError() {
 			fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))

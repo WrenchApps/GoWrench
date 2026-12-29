@@ -136,7 +136,6 @@ func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpCli
 	client, err := GetHttpClient(request)
 
 	if err != nil {
-		fmt.Println("Error creating client:", err)
 		return nil, err
 	}
 
@@ -150,7 +149,6 @@ func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpCli
 	req, err := http.NewRequestWithContext(ctx, method, request.Url, body)
 
 	if err != nil {
-		fmt.Println("Error creating request:", err)
 		return nil, err
 	}
 
@@ -164,7 +162,6 @@ func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpCli
 	resp, err := client.Do(req)
 
 	if err != nil {
-		fmt.Println("Error making request:", err)
 		return nil, err
 	}
 

@@ -17,7 +17,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.23'
+        go-version: '1.26'
   
   build-and-publish-docker:
     needs: build
@@ -37,4 +37,3 @@ jobs:
         with:
           push: true
           tags: wrenchapps/wrench:latest, wrenchapps/wrench:${{ github.run_number }}
-    

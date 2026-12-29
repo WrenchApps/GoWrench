@@ -3,7 +3,7 @@ $project = 'gwrestart' + [guid]::NewGuid().ToString('N').Substring(0,12)
 $compose = @('compose','-p',$project,'-f',"$PSScriptRoot/compose.yaml",'-f',"$PSScriptRoot/brokers.yaml")
 $name = $project + '-client'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
-docker run --rm -v "${root}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.23 go test -tags=external -run '^$' ./tests/external
+docker run --rm -v "${root}:/src:ro" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test -tags=external -run '^$' ./tests/external
 if ($LASTEXITCODE) { throw 'Build failed' }
 try {
     docker @compose up -d --wait --wait-timeout 90 redis nats kafka

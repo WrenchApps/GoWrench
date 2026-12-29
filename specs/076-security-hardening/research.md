@@ -1,0 +1,1 @@
+Base ddd5f2f. Inventário Dependabot via GitHub. Os go.mod do OpenTelemetry 1.47 exigem Go 1.26. TLS verificado por padrão no cliente, opt-out legado explícito. Coletor usa transporte sem TLS incondicional.
