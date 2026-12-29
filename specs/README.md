@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[GW-45 · Ciclo de vida de goroutines](081-goroutine-lifecycle/spec.md) · [Plano](081-goroutine-lifecycle/plan.md) · [Tarefas](081-goroutine-lifecycle/tasks.md) · [Evidências](081-goroutine-lifecycle/exec.md).
+
 [GW-43 e GW-44 · Staticcheck e cancelamento](080-static-context/spec.md) · [Plano](080-static-context/plan.md) · [Tarefas](080-static-context/tasks.md) · [Evidências](080-static-context/exec.md).
 
 [GW-37 a GW-42 · Qualidade contínua](079-continuous-quality/spec.md) · [Plano](079-continuous-quality/plan.md) · [Tarefas](079-continuous-quality/tasks.md) · [Evidências](079-continuous-quality/exec.md).

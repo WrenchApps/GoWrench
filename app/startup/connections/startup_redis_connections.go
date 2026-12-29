@@ -49,6 +49,11 @@ func loadConnectionsRedis(redisSettings []*connection_settings.RedisConnectionSe
 				app.LogInfo(fmt.Sprintf("Connected to redis | redis connection id %v", setting.Id))
 			}
 
+			if previous := redisClients[setting.Id]; previous != nil {
+				if err := previous.Close(); err != nil {
+					app.LogError2("failed to close replaced Redis client", err)
+				}
+			}
 			redisClients[setting.Id] = uClient
 		}
 	}

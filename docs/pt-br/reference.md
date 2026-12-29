@@ -292,6 +292,10 @@ SNS e Kafka recebem o prazo e o cancelamento do cliente. A mensagem pode já ter
 
 SIGTERM e SIGINT interrompem a renovação de credenciais. O servidor drena pedidos ativos antes de liberar conexões e finalizar a telemetria. Todas as etapas compartilham `SHUTDOWN_TIMEOUT_SECONDS` (30 s por padrão). Ao expirar, a finalização pode ficar incompleta.
 
+## Ciclo de vida das conexões
+
+Na inicialização sequencial, substituir um cliente Redis ou NATS com o mesmo ID fecha o cliente anterior após a nova conexão ter sucesso. O JetStream passa a usar a nova conexão. Se a tentativa falhar, o cliente anterior continua disponível. A recarga de configuração durante o atendimento de requisições permanece fora do escopo.
+
 ## Qualidade contínua
 
 Em PRs, pushes na main e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Qualquer diagnóstico de `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` reprova o CI.

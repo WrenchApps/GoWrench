@@ -42,6 +42,11 @@ func loadConnectionNats(connNatsSetting []*connection_settings.NatsConnectionSet
 				return err
 			}
 
+			if previous := natsConnections[conn.Id]; previous != nil {
+				// JetStream holds the old connection. loadJetStreams binds the replacement.
+				delete(jetStreams, conn.Id)
+				previous.Close()
+			}
 			natsConnections[conn.Id] = nc
 		}
 	}

@@ -4,6 +4,7 @@ package external_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go"
+	"github.com/redis/go-redis/v9"
 	"wrench/app"
 	"wrench/app/cross_validation"
 	settings "wrench/app/manifest/application_settings"
@@ -133,6 +135,48 @@ actions:
 	if len(connections.ErrorLoadConnections) > 0 {
 		t.Fatal(connections.ErrorLoadConnections)
 	}
+	t.Run("FailedReplacement", func(t *testing.T) {
+		broker, cache := cfg.Connections.Nats[0], cfg.Connections.Redis[0]
+		address, addresses := broker.ServerAddress, cache.Addresses
+		previousErrors := connections.ErrorLoadConnections
+		defer func() {
+			broker.ServerAddress, cache.Addresses = address, addresses
+			connections.ErrorLoadConnections = previousErrors
+		}()
+		broker.ServerAddress = "nats://127.0.0.1:1"
+		cache.Addresses = []string{"127.0.0.1:1"}
+		connections.LoadConnections(ctx)
+		if len(connections.ErrorLoadConnections) != 2 {
+			t.Fatal("expected both replacements to fail")
+		}
+		if err := connections.GetNatsConnectionById("events").FlushTimeout(time.Second); err != nil {
+			t.Fatal(err)
+		}
+		client, err := connections.GetRedisConnection("cache")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := client.Ping(ctx).Err(); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("ReplacedClients", func(t *testing.T) {
+		oldNATS := connections.GetNatsConnectionById("events")
+		oldRedis, err := connections.GetRedisConnection("cache")
+		if err != nil {
+			t.Fatal(err)
+		}
+		connections.LoadConnections(ctx)
+		if len(connections.ErrorLoadConnections) != 0 {
+			t.Fatal(connections.ErrorLoadConnections)
+		}
+		if !oldNATS.IsClosed() {
+			t.Error("replaced NATS client still open")
+		}
+		if err := oldRedis.Ping(ctx).Err(); !errors.Is(err, redis.ErrClosed) {
+			t.Errorf("replaced Redis client ping = %v, want closed", err)
+		}
+	})
 	h := startup.LoadApplicationSettings(ctx, cfg)
 	t.Run("Idempotency", func(t *testing.T) {
 		for _, tc := range []struct {

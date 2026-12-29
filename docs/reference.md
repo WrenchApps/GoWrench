@@ -291,6 +291,10 @@ SNS and Kafka receive the caller deadline and cancellation. A message may alread
 
 SIGTERM and SIGINT cancel credential refresh. The server drains active requests before releasing connections and shutting down telemetry. All stages share `SHUTDOWN_TIMEOUT_SECONDS` (30 s by default). Cleanup may be incomplete if the deadline expires.
 
+## Connection lifecycle
+
+During sequential startup, replacing a Redis or NATS client under the same ID closes the previous client after the new connection succeeds. JetStream binds to the replacement. A failed connection attempt leaves the previous client available. This does not support live configuration reloads.
+
 ## Continuous quality
 
 On PRs, pushes to main and Mondays at 04:17 UTC, `test` runs Go tests, govulncheck and Staticcheck. `local` runs `go test -race -shuffle=on -count=3 ./...` and fuzzing. External integrations run in the Docker matrix. Any diagnostic from `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` fails CI.
