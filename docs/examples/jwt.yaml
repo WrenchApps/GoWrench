@@ -1,0 +1,14 @@
+service: {name: private, version: "1"}
+api:
+  authorization:
+    type: jwks
+    jwksUrl: https://issuer.example.invalid/keys
+    algorithm: RS256
+  endpoints:
+    - {route: /private, method: get, actionId: ok}
+    - {route: /public, method: get, actionId: ok, enableAnonymous: true}
+actions:
+  - id: ok
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: text/plain, body: ok}

@@ -1,0 +1,17 @@
+service: {name: orders, version: "1"}
+connections:
+  dynamodb:
+    local: true
+    localEndpoint: http://dynamodb:8000
+    localAwsAccessKeyId: test
+    localAwsSecretAccessKey: test
+    localAwsRegion: us-east-1
+    tables:
+      - {id: orders, name: orders, partitionKeyName: id}
+api:
+  endpoints:
+    - {route: /orders, method: post, actionId: save}
+actions:
+  - id: save
+    type: dynamodb
+    dynamodb: {tableId: orders, command: create}

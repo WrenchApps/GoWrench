@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -198,5 +199,17 @@ actions:
 		if !(a == 201 && b == 409 || a == 409 && b == 201) {
 			t.Fatal(a, b)
 		}
+	})
+	t.Run("DocumentedCreate", func(t *testing.T) {
+		data, err := os.ReadFile("../../docs/examples/dynamodb.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		router := completeRouter(t, data)
+		const body = `{"id":"doc-order"}`
+		if got := post(t, router, "/orders", body, 201); got != body {
+			t.Fatal(got)
+		}
+		post(t, router, "/orders", body, 409)
 	})
 }

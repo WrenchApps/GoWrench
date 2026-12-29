@@ -1,0 +1,18 @@
+service: {name: encoder, version: "1"}
+api:
+  endpoints:
+    - {route: /encode, method: post, flowActionId: [label, encode, respond]}
+actions:
+  - id: label
+    type: funcStringConcatenate
+    body: {preserveCurrentBody: true}
+    func:
+      concatenate: ["id-", "{{bodyContext.currentBody}}"]
+  - id: encode
+    type: funcGeneral
+    body: {use: "{{bodyContext.actions.label}}"}
+    func: {command: "{{func.base64(encode)}}"}
+  - id: respond
+    type: httpRequestMock
+    http:
+      mock: {mirrorBody: true, contentType: text/plain}

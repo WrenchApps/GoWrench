@@ -1,5 +1,19 @@
-- [Overview](/)
-- [Your first API](/quick-start)
-- [Chain two actions](/flow)
-- [YAML and environment](/reference)
-- [Troubleshooting](/troubleshooting)
+- **Start here**
+  - [Overview](/)
+  - [Your first API](/quick-start)
+  - [Request lifecycle](/architecture)
+  - [Chain two actions](/flow)
+  - [Runnable recipes](/recipes)
+
+- **Configure**
+  - [Build a manifest](/configuration)
+  - [Field index](/fields)
+  - [Action catalog](/actions)
+  - [Expressions and maps](/maps)
+  - [Integrations](/connections)
+  - [Authentication and access](/security)
+
+- **Operate**
+  - [Production guide](/production)
+  - [Technical reference](/reference)
+  - [Troubleshooting](/troubleshooting)

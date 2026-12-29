@@ -5,6 +5,13 @@ window.$docsify = {
   relativePath: true,
   auto2top: true,
   subMaxLevel: 2,
+  search: {
+    paths: 'auto',
+    placeholder: { '/pt-br/': 'Buscar na documentação', '/': 'Search documentation' },
+    noData: { '/pt-br/': 'Nenhum resultado', '/': 'No results' },
+    pathNamespaces: ['/pt-br'],
+    depth: 3,
+  },
   plugins: [
     function languageSwitch(hook, vm) {
       hook.beforeEach(function (markdown) {

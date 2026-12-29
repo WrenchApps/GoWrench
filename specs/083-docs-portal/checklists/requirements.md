@@ -1,0 +1,1 @@
+- [x] Escopo, idiomas, cenários executáveis e limites de integração definidos.

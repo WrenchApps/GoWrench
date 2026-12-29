@@ -1,0 +1,15 @@
+service: {name: private, version: "1"}
+api:
+  authorization:
+    type: hmac
+    algorithm: SHA-256
+    key: "{{WEBHOOK_KEY}}"
+    signatureRef: "{{wrenchContext.request.headers.X-Signature}}"
+    concatenateFields: ["{{bodyContext.currentBody}}"]
+  endpoints:
+    - {route: /webhook, method: post, actionId: ok}
+actions:
+  - id: ok
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: text/plain, body: ok}

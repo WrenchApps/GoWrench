@@ -1,0 +1,13 @@
+service: {name: gateway, version: "1"}
+api:
+  endpoints:
+    - {route: /catalog, method: get, actionId: fetch}
+actions:
+  - id: fetch
+    type: httpRequest
+    http:
+      request:
+        method: get
+        url: https://catalog.example.invalid/items
+        headers:
+          X-Request-ID: "{{wrenchContext.request.headers.X-Request-ID}}"
