@@ -290,3 +290,11 @@ Remove `circuitBreaker` or set `enabled: false` to disable. Configure `requestTi
 SNS and Kafka receive the caller deadline and cancellation. A message may already have been delivered when a call is canceled. Avoid retrying without deduplication. Success statuses remain 202 (SNS), 200 (Kafka) and 204 (NATS without body preservation). Publication failures use 500 and stable messages `SNS publish failed`, `Kafka publish failed` or `NATS publish failed` without raw SDK errors. With Kafka or NATS body preservation, the message is stored as the action result. NATS now signals failures in that mode too.
 
 SIGTERM and SIGINT cancel credential refresh. The server drains active requests before releasing connections and shutting down telemetry. All stages share `SHUTDOWN_TIMEOUT_SECONDS` (30 s by default). Cleanup may be incomplete if the deadline expires.
+
+## Continuous quality
+
+On PRs, pushes to main and Mondays at 04:17 UTC, `test` runs Go tests, govulncheck and Staticcheck. `local` runs `go test -race -shuffle=on -count=3 ./...` and fuzzing. External integrations run in the Docker matrix. When fixing an existing diagnostic, remove its line from `tests/staticcheck/baseline.txt` and run `./tests/staticcheck/check.ps1` with PowerShell 7. Differences fail CI.
+
+The `benchmarks` summary compares five samples per revision on the same runner against the PR target, previous push SHA or first parent for scheduled and manual runs. Median increases above 10% in ns/op, B/op or allocs/op trigger warnings. Review the raw artifact (up to 90 days) and repeat measurements before concluding that performance regressed.
+
+The weekly soak runs five users for 30 minutes. Select `soak` in Regression’s Run workflow or run `./tests/load/run.ps1 soak -SoakDuration 30m`. The local default is five minutes.
