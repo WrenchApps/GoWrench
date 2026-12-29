@@ -296,6 +296,10 @@ SIGTERM e SIGINT interrompem a renovação de credenciais. O servidor drena pedi
 
 Na inicialização sequencial, substituir um cliente Redis ou NATS com o mesmo ID fecha o cliente anterior após a nova conexão ter sucesso. O JetStream passa a usar a nova conexão. Se a tentativa falhar, o cliente anterior continua disponível. A recarga de configuração durante o atendimento de requisições permanece fora do escopo.
 
+## Medição de desempenho
+
+Para medir alternativas de expressões, escrita em mapas e consulta concorrente ao cache de writers Kafka, rode `go test -run "^$" -bench "Fallback|MapWrites|WriterLookup" -benchmem -benchtime=350ms -cpu=4 -count=5 ./tests/integration ./app/startup/connections`. O teste Kafka mede apenas a consulta em memória, sem publicar mensagens. Compare as medianas no mesmo ambiente.
+
 ## Qualidade contínua
 
 Em PRs, pushes na main e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Qualquer diagnóstico de `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` reprova o CI.

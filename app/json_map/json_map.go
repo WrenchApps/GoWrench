@@ -44,50 +44,38 @@ func GetValue(jsonMap map[string]interface{}, propertyName string, deletePropert
 }
 
 func SetValue(jsonMap map[string]interface{}, propertyName string, newValue interface{}) map[string]interface{} {
-	var jsonMapCurrent map[string]interface{}
-	jsonMapCurrent = jsonMap
-	propertyNameSplitted := strings.Split(propertyName, ".")
-	total := len(propertyNameSplitted)
-
-	for i, property := range propertyNameSplitted {
-		valueTemp, ok := jsonMapCurrent[property].(map[string]interface{})
-		if ok {
-			jsonMapCurrent = valueTemp
-			continue
+	current := jsonMap
+	for {
+		field, rest, more := strings.Cut(propertyName, ".")
+		if child, ok := current[field].(map[string]any); ok {
+			current = child
+		} else if !more {
+			current[field] = newValue
 		}
-
-		if i+1 == total {
-			jsonMapCurrent[property] = newValue
+		if !more {
+			return jsonMap
 		}
+		propertyName = rest
 	}
-
-	return jsonMap
 }
 
 func CreateProperty(jsonMap map[string]interface{}, propertyName string, value interface{}) map[string]interface{} {
-
-	var jsonMapCurrent map[string]interface{}
-	jsonMapCurrent = jsonMap
-	propertyNameSplitted := strings.Split(propertyName, ".")
-	total := len(propertyNameSplitted)
-
-	for i, property := range propertyNameSplitted {
-		valueTemp, ok := jsonMapCurrent[property].(map[string]interface{})
-		if ok {
-			jsonMapCurrent = valueTemp
-		} else {
-			if i+1 < total {
-				jsonMapNew := make(map[string]interface{})
-				jsonMapCurrent[property] = jsonMapNew
-				jsonMapCurrent = jsonMapNew
-			}
+	current := jsonMap
+	for {
+		field, rest, more := strings.Cut(propertyName, ".")
+		if child, ok := current[field].(map[string]any); ok {
+			current = child
+		} else if more {
+			child = make(map[string]any)
+			current[field] = child
+			current = child
 		}
-
-		if i+1 == total {
-			jsonMapCurrent[property] = value
+		if !more {
+			current[field] = value
+			return jsonMap
 		}
+		propertyName = rest
 	}
-	return jsonMap
 }
 
 func RenameProperties(jsonMap map[string]interface{}, properties []string) map[string]interface{} {

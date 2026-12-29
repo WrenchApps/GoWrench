@@ -57,7 +57,7 @@ jobs:
           echo "### Benchmarks $BASE → $GITHUB_SHA" > results/report.md
           go version >> results/report.md
           measure() {
-            go test -p 1 ./app/handlers ./tests/integration -run "^$" -bench . -benchmem -benchtime=350ms -count=5 -cpu=4
+            go test -p 1 ./app/handlers ./tests/integration ./app/startup/connections -run "^$" -bench . -benchmem -benchtime=350ms -count=5 -cpu=4
           }
           (cd "$RUNNER_TEMP/base" && measure) > results/base.txt
           measure > results/candidate.txt

@@ -176,8 +176,7 @@ func ReplacePrefixBodyContext(command string) string {
 func GetCalculatedValue(command string, wrenchContext *WrenchContext, bodyContext *BodyContext, action *settings.ActionSettings) interface{} {
 
 	if strings.Contains(command, "???") {
-		commandNullOrEmptySpllited := strings.Split(command, "???")
-		for _, commandNullOrEmpty := range commandNullOrEmptySpllited {
+		for commandNullOrEmpty := range strings.SplitSeq(command, "???") {
 
 			value := GetCalculatedValue(commandNullOrEmpty, wrenchContext, bodyContext, action)
 			if value != nil && len(fmt.Sprint(value)) > 0 {
@@ -187,8 +186,7 @@ func GetCalculatedValue(command string, wrenchContext *WrenchContext, bodyContex
 	}
 
 	if strings.Contains(command, "??") {
-		commandNullOrEmptySpllited := strings.Split(command, "??")
-		for _, commandNull := range commandNullOrEmptySpllited {
+		for commandNull := range strings.SplitSeq(command, "??") {
 
 			value := GetCalculatedValue(commandNull, wrenchContext, bodyContext, action)
 			if value != nil {
