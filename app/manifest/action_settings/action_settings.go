@@ -14,6 +14,7 @@ import (
 )
 
 type ActionSettings struct {
+	ObjectStorage         *ObjectStorageSettings              `yaml:"objectStorage"`
 	Id                    string                              `yaml:"id"`
 	Type                  ActionType                          `yaml:"type"`
 	Http                  *http_settings.HttpSettings         `yaml:"http"`
@@ -35,6 +36,7 @@ func (setting *ActionSettings) GetId() string {
 type ActionType string
 
 const (
+	ActionTypeObjectStorage         ActionType = "objectStorage"
 	ActionTypeHttpRequest           ActionType = "httpRequest"
 	ActionTypeHttpRequestMock       ActionType = "httpRequestMock"
 	ActionTypeSnsPublish            ActionType = "snsPublish"
@@ -60,7 +62,8 @@ func (setting *ActionSettings) Valid() validation.ValidateResult {
 		var msg = fmt.Sprintf("actions[%s].type is required", setting.Id)
 		result.AddError(msg)
 	} else {
-		if !(setting.Type == ActionTypeHttpRequest ||
+		if !(setting.Type == ActionTypeObjectStorage ||
+			setting.Type == ActionTypeHttpRequest ||
 			setting.Type == ActionTypeHttpRequestMock ||
 			setting.Type == ActionTypeSnsPublish ||
 			setting.Type == ActionTypeFileReader ||
@@ -114,6 +117,7 @@ func (setting *ActionSettings) Valid() validation.ValidateResult {
 		result.AppendValidable(setting.DynamoDb)
 	}
 
+	result.Append(setting.ValidateStorage())
 	result.Append(setting.ActionTypeKafkaProducerValid())
 	result.Append(setting.checkTypes())
 

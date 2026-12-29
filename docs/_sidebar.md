@@ -10,6 +10,7 @@
   - [Field index](/fields)
   - [Action catalog](/actions)
   - [Expressions and maps](/maps)
+  - [Storage · Local, S3, Memory](/storage)
   - [Integrations](/connections)
   - [Authentication and access](/security)
 

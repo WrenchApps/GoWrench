@@ -10,6 +10,7 @@ import (
 
 type BodyContext struct {
 	lastLookup           *decodedObject
+	StorageInput         io.Reader `json:"-"`
 	ResponseStream       io.Reader `json:"-"`
 	CurrentBodyByteArray []byte
 	BodyPreserved        map[string][]byte

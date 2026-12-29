@@ -235,6 +235,7 @@ Ao incluir ou renomear jobs de teste, atualize também os contextos na regra do 
 O YAML sozinho não altera a proteção. Para renomear, publique primeiro o novo nome ao lado
 do antigo e só retire o antigo após atualizar a regra.
 
+
 ## Qualidade contínua
 
 Em PRs, pushes na main e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Qualquer diagnóstico de `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` reprova o CI.
@@ -254,3 +255,14 @@ execute também `./tests/external/run.ps1 dynamodb`. O teste DocumentedCreate us
 descartável do serviço. Os demais modelos externos passam por validação de configuração.
 
 Quando mudar tags YAML, regenere o índice com `GW_UPDATE_FIELDS=1 go test -count=1 ./tests/integration -run '^TestDocsFields$'` em Bash e revise os dois arquivos fields.md. No PowerShell, defina `$env:GW_UPDATE_FIELDS='1'` antes do comando Go e remova a variável após a geração. Para visualizar o portal, execute `python -m http.server 3000 --bind 127.0.0.1 --directory docs` e abra `http://127.0.0.1:3000/#/pt-br/`.
+
+## Object Storage
+
+Na raiz, com Docker Desktop e porta 9000 livre dentro do contêiner, execute em PowerShell ou Bash.
+
+```bash
+docker run --rm -v "${PWD}:/src" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 sh tests/storage/build-minio.sh /go/pkg/mod/minio-test
+docker run --rm -v "${PWD}:/src" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 sh tests/storage/run.sh /go/pkg/mod/minio-test
+```
+
+O primeiro comando compila uma versão fixa do MinIO. O segundo cria o servidor em loopback com credenciais descartáveis, executa o contrato dos três providers e troca a conexão da mesma action HTTP. Use GW_TEST_MINIO apenas em um ambiente de teste descartável.

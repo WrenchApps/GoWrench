@@ -6,6 +6,7 @@ Type | Minimum configuration | Normal effect | Example
 ---|---|---|---
 `httpRequestMock` | `http.mock.statusCode` or `mirrorBody: true` | Fixed response or echo | [hello](quick-start.md)
 `httpRequest` | `http.request.url`, `method` | Sends HTTP and receives the response | [gateway](connections.md)
+`objectStorage` | `objectStorage.connectionId`, `operation` | Upload, download, metadata, existence, deletion and listing | [S3 · MinIO · R2 · Local · Memory](storage.md)
 `fileReader` | `file.path` | Reads a local file, 500 on failure | files
 `kafkaProducer` | `kafka.connectionId`, `topicName` | Publishes to a topic (200) | [events](connections.md)
 `natsPublish` | `nats.connectionId`, `subjectName` | Publishes to a subject (204) | [events](connections.md)
@@ -16,6 +17,10 @@ Type | Minimum configuration | Normal effect | Example
 `funcGeneral` | `func.command` | Timestamp or Base64 | [encode](recipes.md)
 `funcHash` | `func.hash.alg`, `key` | Computes a body HMAC | files
 `funcSignature` | `func.sign.keyId`, `algorithm` | Signs the body with RSA and SHA-256 | files
+
+## Upload to S3
+
+Use `type: objectStorage` with `operation: put`. The ID `uploadDocumentS3` names the action. Setting `objectStorage.provider: s3` prevents a Local or Memory connection. See [the complete manifest and commands](storage.md).
 
 ## Shared settings
 

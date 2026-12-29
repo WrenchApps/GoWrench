@@ -52,7 +52,7 @@ func checkDocBlock(t *testing.T, page, block string) {
 		block = "actions:\n  - http:\n      request:\n        " + strings.ReplaceAll(block, "\n", "\n        ")
 	}
 	var cfg settings.ApplicationSettings
-	d := yaml.NewDecoder(strings.NewReader(block))
+	d := yaml.NewDecoder(strings.NewReader(docFixture(block)))
 	d.KnownFields(true)
 	if err := d.Decode(&cfg); err != nil {
 		t.Errorf("%s: %v", page, err)

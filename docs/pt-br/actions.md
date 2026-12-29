@@ -6,6 +6,7 @@ Tipo | Configuração mínima | Efeito normal | Exemplo
 ---|---|---|---
 `httpRequestMock` | `http.mock.statusCode` ou `mirrorBody: true` | Resposta fixa ou eco | [hello](quick-start.md)
 `httpRequest` | `http.request.url`, `method` | Envia HTTP e recebe a resposta | [gateway](connections.md)
+`objectStorage` | `objectStorage.connectionId`, `operation` | Upload, download, metadados, existência, exclusão e listagem | [S3 · MinIO · R2 · Local · Memory](storage.md)
 `fileReader` | `file.path` | Lê arquivo local, erro 500 se falhar | files
 `kafkaProducer` | `kafka.connectionId`, `topicName` | Publica no tópico (200) | [events](connections.md)
 `natsPublish` | `nats.connectionId`, `subjectName` | Publica no subject (204) | [events](connections.md)
@@ -16,6 +17,10 @@ Tipo | Configuração mínima | Efeito normal | Exemplo
 `funcGeneral` | `func.command` | Timestamp ou Base64 | [encode](recipes.md)
 `funcHash` | `func.hash.alg`, `key` | Calcula HMAC do corpo | files
 `funcSignature` | `func.sign.keyId`, `algorithm` | Assina o corpo com RSA e SHA-256 | files
+
+## Upload para S3
+
+Use `type: objectStorage` com `operation: put`. O ID `uploadDocumentS3` identifica a action. O campo `objectStorage.provider: s3` impede o uso de uma conexão Local ou Memory. Veja [o manifesto completo e os comandos](storage.md).
 
 ## Opções compartilhadas
 

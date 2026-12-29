@@ -60,6 +60,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := connections.LoadStorage(ctx, applicationSetting); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	application_settings.ApplicationSettingsStatic = applicationSetting
 	if result := applicationSetting.ValidateCircuitBreakers(); result.HasError() {
 		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
