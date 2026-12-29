@@ -40,6 +40,9 @@
 
 [Gates determined based on constitution file]
 
+**Documentation impact** — Identify affected English and Brazilian Portuguese pages and
+examples to include in this PR, or explain why configuration, usage and operations are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)
