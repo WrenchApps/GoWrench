@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"wrench/app"
 	contexts "wrench/app/contexts"
 	settings "wrench/app/manifest/action_settings"
 )
@@ -34,10 +33,13 @@ func (handler *HttpRequestClientMockHandler) Do(ctx context.Context, wrenchConte
 
 		httpStatusCode, err := handler.getResponseStatusCode(wrenchContext, bodyContext)
 		if err != nil {
-			app.LogError(app.WrenchErrorLog{Message: "error to parse http status code", Error: err})
+			bodyContext.Headers = nil
+			bodyContext.ContentType = "text/plain"
+			wrenchContext.SetHasError3(span, "Invalid mock status code", err, 500, bodyContext)
+		} else {
+			bodyContext.HttpStatusCode = httpStatusCode
+			bodyContext.Headers = handler.ActionSettings.Http.Mock.Headers
 		}
-		bodyContext.HttpStatusCode = httpStatusCode
-		bodyContext.Headers = handler.ActionSettings.Http.Mock.Headers
 	}
 
 	if handler.Next != nil {
@@ -46,10 +48,14 @@ func (handler *HttpRequestClientMockHandler) Do(ctx context.Context, wrenchConte
 }
 
 func (handlerMock *HttpRequestClientMockHandler) getResponseStatusCode(wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) (int, error) {
-	statusCode := contexts.GetCalculatedValue(handlerMock.ActionSettings.Http.Mock.StatusCode, wrenchContext, bodyContext, handlerMock.ActionSettings)
+	mock := handlerMock.ActionSettings.Http.Mock
+	if mock.MirrorBody && mock.StatusCode == "" {
+		return bodyContext.HttpStatusCode, nil
+	}
+	statusCode := contexts.GetCalculatedValue(mock.StatusCode, wrenchContext, bodyContext, handlerMock.ActionSettings)
 	statusCodeInt, err := strconv.Atoi(fmt.Sprintf("%v", statusCode))
-	if err != nil {
-		return 0, err
+	if err != nil || statusCodeInt < 100 || statusCodeInt > 999 {
+		return 0, fmt.Errorf("invalid HTTP mock status")
 	}
 	return statusCodeInt, nil
 }

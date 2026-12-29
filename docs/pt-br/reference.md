@@ -25,10 +25,10 @@ Defina os campos abaixo em `actions[].http.mock`. Omita `http.request` nesse tip
 
 | Campo | Uso |
 | --- | --- |
-| `contentType` | Se omitido, mant�m o tipo de m�dia atual. |
-| `body` | Texto usado como corpo quando mirrorBody est� desativado. |
+| `contentType` | Se omitido, mantém o tipo de mídia atual. |
+| `body` | Texto usado como corpo quando mirrorBody está desativado. |
 | `mirrorBody` | Use true para manter o corpo atual e ignorar body. |
-| `statusCode` | Obrigat�rio em cada mock, inclusive com mirrorBody. Use 200 ou uma express�o que produza um c�digo HTTP v�lido, como `"{{wrenchContext.response.httpStatusCode}}"` para manter o status atual. |
+| `statusCode` | Obrigatório salvo com `mirrorBody: true`. Quando omitido, mantém o status atual (inicialmente 200). Número ou expressão explícita tem precedência. |
 | `headers` | Mapa de textos que substitui os cabeçalhos atuais da resposta. |
 
 ## Inicialização
@@ -183,3 +183,19 @@ Mapas com `math` preservam inteiros grandes e calculam frações exatas até o f
 ## Datas com fuso
 
 `format.date` e `parse.toDate` convertem datas RFC3339 com fuso para UTC. Por exemplo, `2024-03-01T00:15:00+02:00` vira `29/02/2024` com `dd/MM/yyyy`. Valores sem fuso continuam aceitando os formatos anteriores.
+
+## Limites HTTP
+
+[Exemplo completo](../examples/http-limits.yaml). Todas as opções de `service.http` são opcionais. Omitir o bloco preserva o comportamento anterior. Use durações positivas como `500ms` ou `15s` e tamanhos inteiros positivos em bytes ou com `B`, `KB`, `MB`, `GB`, `KiB`, `MiB` ou `GiB`. MB equivale a 1.000.000 bytes. Valores inválidos impedem a inicialização.
+
+| Opção | Alcance |
+| --- | --- |
+| `readHeaderTimeout` | Leitura dos headers. Herda `readTimeout` por padrão. |
+| `readTimeout` | Leitura do pedido completo, incluindo o corpo. |
+| `writeTimeout` | Prazo de escrita do servidor. Reserve tempo para todas as actions. |
+| `idleTimeout` | Espera pelo próximo pedido na conexão persistente. Herda `readTimeout` por padrão. |
+| `requestTimeout` | Prazo por chamada HTTP externa, incluindo a leitura da resposta. A expiração no proxy ou na action HTTP resulta em 504. |
+| `maxRequestBodySize` | Rejeita pedidos maiores com 413 antes das actions. Outras falhas de leitura do corpo retornam 500. |
+| `maxResponseBodySize` | Resposta HTTP externa maior resulta em 502. O conteúdo parcial é descartado. |
+
+Cada rota pode substituir um ou ambos os tamanhos em `api.endpoints[].http`. Os demais campos são herdados do serviço. O tamanho exato é aceito. Os limites globais de saída também valem para chamadas de credenciais de token. O teto de resposta incide na leitura externa e não restringe corpos gerados ou transformados. Prazos do servidor podem fechar a conexão sem resposta HTTP de erro.

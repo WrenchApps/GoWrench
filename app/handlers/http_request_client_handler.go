@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptrace"
@@ -42,6 +43,13 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 		} else {
 
 			request := new(client.HttpClientRequestData)
+			var local *service_settings.BodyLimits
+			if wrenchContext.Endpoint != nil {
+				local = wrenchContext.Endpoint.HTTP
+			}
+			limits := handler.Service.HTTPFor(local)
+			request.Timeout = limits.RequestTimeout
+			request.MaxResponseBodySize = limits.MaxResponseBodySize
 			request.Body = body
 			request.Method = handler.getMethod(wrenchContext)
 			request.Url = handler.getUrl(wrenchContext, bodyContext)
@@ -86,7 +94,11 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 				}
 				bodyContext.Headers = nil
 				bodyContext.ContentType = "text/plain"
-				wrenchContext.SetHasError3(span, "Bad Gateway", err, http.StatusBadGateway, bodyContext)
+				status := http.StatusBadGateway
+				if request.Timeout > 0 && errors.Is(err, context.DeadlineExceeded) {
+					status = http.StatusGatewayTimeout
+				}
+				wrenchContext.SetHasError3(span, http.StatusText(status), err, status, bodyContext)
 			} else {
 				if response.StatusCode > 399 {
 					if handler.Service.HideBodyLogs {

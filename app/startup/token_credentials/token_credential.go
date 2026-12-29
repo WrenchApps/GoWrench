@@ -92,7 +92,7 @@ func refreshCredentials(settings []*credential.TokenCredentialSetting) {
 }
 
 func authenticateClientCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
-	request := new(client.HttpClientRequestData)
+	request := credentialRequest()
 	data := url.Values{}
 	data.Set("client_id", setting.ClientCredential.ClientId)
 	data.Set("client_secret", setting.ClientCredential.ClientSecret)
@@ -133,7 +133,7 @@ func authenticateClientCredentials(setting *credential.TokenCredentialSetting) (
 }
 
 func basicCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
-	request := new(client.HttpClientRequestData)
+	request := credentialRequest()
 
 	data := url.Values{}
 	data.Set("grant_type", "client_credentials")
@@ -173,7 +173,7 @@ func basicCredentials(setting *credential.TokenCredentialSetting) (*auth.TokenDa
 }
 
 func customAuthentication(setting *credential.TokenCredentialSetting) (*auth.TokenData, error) {
-	request := new(client.HttpClientRequestData)
+	request := credentialRequest()
 	isFormUrlencoded := false
 	if len(setting.Custom.RequestHeaders) > 0 {
 		for key, value := range setting.Custom.RequestHeaders {
@@ -238,4 +238,14 @@ func getBodyCustomAuthentication(customBody map[string]string) []byte {
 
 	jsonArray, _ := json.Marshal(jsonMap)
 	return jsonArray
+}
+
+func credentialRequest() *client.HttpClientRequestData {
+	request := new(client.HttpClientRequestData)
+	if cfg := application_settings.ApplicationSettingsStatic; cfg != nil {
+		limits := cfg.Service.HTTPFor(nil)
+		request.Timeout = limits.RequestTimeout
+		request.MaxResponseBodySize = limits.MaxResponseBodySize
+	}
+	return request
 }

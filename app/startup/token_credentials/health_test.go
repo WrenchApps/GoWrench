@@ -7,8 +7,23 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"wrench/app/manifest/application_settings"
 	credential "wrench/app/manifest/token_credential_settings"
 )
+
+func TestCredentialHTTPLimits(t *testing.T) {
+	old := application_settings.ApplicationSettingsStatic
+	t.Cleanup(func() { application_settings.ApplicationSettingsStatic = old })
+	cfg, err := application_settings.ParseToApplicationSetting([]byte("service: {http: {maxResponseBodySize: 4KB, requestTimeout: 3s}}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	application_settings.ApplicationSettingsStatic = cfg
+	req := credentialRequest()
+	if req.Timeout != 3*time.Second || req.MaxResponseBodySize != 4000 {
+		t.Error("missing HTTP limits on credential request")
+	}
+}
 
 func TestCredentialErrorRecovery(t *testing.T) {
 	old, errs := tokenCredentials, CredentialErrors

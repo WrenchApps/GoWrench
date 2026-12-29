@@ -1,0 +1,3 @@
+- [x] Entradas e respostas observáveis por história
+- [x] Compatibilidade e falhas definidas
+- [x] Fora do escopo Storage, streaming e políticas de retry

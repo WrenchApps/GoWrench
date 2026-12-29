@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"wrench/app/startup/tls_load"
 
 	"go.opentelemetry.io/otel/trace"
@@ -62,12 +63,14 @@ func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
 }
 
 type HttpClientRequestData struct {
-	Url      string
-	Method   string
-	Body     []byte
-	Headers  map[string]string
-	Insecure bool
-	TlsId    string
+	Timeout             time.Duration
+	MaxResponseBodySize int64
+	Url                 string
+	Method              string
+	Body                []byte
+	Headers             map[string]string
+	Insecure            bool
+	TlsId               string
 }
 
 type HttpClientResponseData struct {
@@ -125,6 +128,11 @@ func (httpClientRequestData *HttpClientRequestData) GetHeaderValue(key string) (
 }
 
 func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpClientResponseData, error) {
+	if request.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, request.Timeout)
+		defer cancel()
+	}
 	client, err := GetHttpClient(request)
 
 	if err != nil {
@@ -161,12 +169,19 @@ func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpCli
 	}
 
 	defer resp.Body.Close()
-	respBody, err := io.ReadAll(resp.Body)
+	var reader io.Reader = resp.Body
+	if request.MaxResponseBodySize > 0 {
+		reader = io.LimitReader(reader, request.MaxResponseBodySize+1)
+	}
+	respBody, err := io.ReadAll(reader)
 
 	if err != nil {
 		return nil, err
 	}
 
+	if request.MaxResponseBodySize > 0 && int64(len(respBody)) > request.MaxResponseBodySize {
+		return nil, fmt.Errorf("upstream response exceeds configured size")
+	}
 	response := new(HttpClientResponseData)
 	response.Body = respBody
 	response.StatusCode = resp.StatusCode

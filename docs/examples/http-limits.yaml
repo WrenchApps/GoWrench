@@ -1,0 +1,25 @@
+service:
+  name: http-example
+  version: "1"
+  http:
+    readHeaderTimeout: 5s
+    readTimeout: 30s
+    writeTimeout: 30s
+    idleTimeout: 60s
+    requestTimeout: 15s
+    maxRequestBodySize: 10MB
+    maxResponseBodySize: 20MB
+api:
+  endpoints:
+    - route: /echo
+      method: post
+      http:
+        maxRequestBodySize: 1MiB
+      actionId: echo
+actions:
+  - id: echo
+    type: httpRequestMock
+    http:
+      mock:
+        mirrorBody: true
+        contentType: text/plain

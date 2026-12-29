@@ -7,6 +7,7 @@ import (
 )
 
 type ServiceSettings struct {
+	HTTP         *HTTPSettings               `yaml:"http,omitempty"`
 	Name         string                      `yaml:"name"`
 	Version      string                      `yaml:"version"`
 	Otel         *otel_settings.OtelSettings `yaml:"otel"`
