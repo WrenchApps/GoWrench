@@ -21,7 +21,7 @@ var kafkaConnections map[string]*KafkaConnection
 
 type writerKey struct{ connectionID, topic string }
 
-var writersMu sync.Mutex
+var writersMu sync.RWMutex
 var kafkaWriter = make(map[writerKey]*kafka.Writer)
 
 func loadConnectionsKafka(kafkaSettings []*connection_settings.KafkaConnectionSettings) error {
@@ -78,11 +78,17 @@ func kafkaConnection(kafkaConnectionId string) (*KafkaConnection, error) {
 
 func GetKafkaWrite(kafkaConnectionId string, topicName string) (*kafka.Writer, error) {
 
+	kafkaWriterKey := writerKey{kafkaConnectionId, topicName}
+	writersMu.RLock()
+	writer := kafkaWriter[kafkaWriterKey]
+	writersMu.RUnlock()
+	if writer != nil {
+		return writer, nil
+	}
+
 	writersMu.Lock()
 	defer writersMu.Unlock()
-	kafkaWriterKey := writerKey{kafkaConnectionId, topicName}
-
-	writer := kafkaWriter[kafkaWriterKey]
+	writer = kafkaWriter[kafkaWriterKey]
 	if writer != nil {
 		return writer, nil
 	}

@@ -3,7 +3,6 @@ package startup
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -20,13 +19,7 @@ func LoadYamlFile(pathFile string) (map[string][]byte, error) {
 	for _, path := range paths {
 
 		log.Printf("Loading config file %s", path)
-		file, err := os.Open(path)
-		if err != nil {
-			return nil, err
-		}
-		defer file.Close()
-
-		data, err := io.ReadAll(file)
+		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}

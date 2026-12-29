@@ -295,6 +295,10 @@ SIGTERM and SIGINT cancel credential refresh. The server drains active requests 
 
 During sequential startup, replacing a Redis or NATS client under the same ID closes the previous client after the new connection succeeds. JetStream binds to the replacement. A failed connection attempt leaves the previous client available. This does not support live configuration reloads.
 
+## Performance measurement
+
+Run `go test -run "^$" -bench "Fallback|MapWrites|WriterLookup" -benchmem -benchtime=350ms -cpu=4 -count=5 ./tests/integration ./app/startup/connections` to measure expression fallbacks, map writes and concurrent Kafka writer cache lookups. The Kafka benchmark measures in-memory lookups without publishing messages. Compare medians in the same environment.
+
 ## Continuous quality
 
 On PRs, pushes to main and Mondays at 04:17 UTC, `test` runs Go tests, govulncheck and Staticcheck. `local` runs `go test -race -shuffle=on -count=3 ./...` and fuzzing. External integrations run in the Docker matrix. Any diagnostic from `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` fails CI.

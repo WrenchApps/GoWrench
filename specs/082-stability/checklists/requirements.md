@@ -1,0 +1,1 @@
+- [x] Critérios observáveis por cenário, sem novos campos YAML.
