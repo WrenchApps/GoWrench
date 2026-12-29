@@ -1,0 +1,30 @@
+service: {name: documents, version: "1"}
+connections:
+  storage:
+    - id: documents
+      provider: s3
+      s3:
+        bucket: storage-contract
+        region: us-east-1
+        endpoint: http://127.0.0.1:9000
+        pathStyle: true
+api:
+  endpoints:
+    - {route: /upload, method: post, actionId: uploadDocumentS3}
+    - {route: /download, method: get, actionId: downloadDocumentS3}
+actions:
+  - id: uploadDocumentS3
+    type: objectStorage
+    objectStorage:
+      connectionId: documents
+      provider: s3
+      operation: put
+      key: "documents/{{wrenchContext.request.headers.X-File-Id}}"
+      maxBytes: 8388608
+  - id: downloadDocumentS3
+    type: objectStorage
+    objectStorage:
+      connectionId: documents
+      provider: s3
+      operation: get
+      key: "documents/{{wrenchContext.request.headers.X-File-Id}}"

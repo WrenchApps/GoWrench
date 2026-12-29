@@ -7,6 +7,16 @@ Os caminhos começam na raiz do manifesto. Cada [] indica um item de lista. Os t
 Caminho | Tipo
 ---|---
 `connections` | objeto
+`connections.storage[]` | lista de objeto
+`connections.storage[].id` | texto
+`connections.storage[].provider` | texto
+`connections.storage[].local` | objeto
+`connections.storage[].local.root` | texto
+`connections.storage[].s3` | objeto
+`connections.storage[].s3.bucket` | texto
+`connections.storage[].s3.region` | texto
+`connections.storage[].s3.endpoint` | texto
+`connections.storage[].s3.pathStyle` | bool
 `connections.nats[]` | lista de objeto
 `connections.nats[].id` | texto
 `connections.nats[].serverAddress` | texto
@@ -124,6 +134,15 @@ Caminho | Tipo
 Caminho | Tipo
 ---|---
 `actions[]` | lista de objeto
+`actions[].objectStorage` | objeto
+`actions[].objectStorage.connectionId` | texto
+`actions[].objectStorage.provider` | texto
+`actions[].objectStorage.operation` | texto
+`actions[].objectStorage.key` | texto
+`actions[].objectStorage.prefix` | texto
+`actions[].objectStorage.after` | texto
+`actions[].objectStorage.limit` | inteiro
+`actions[].objectStorage.maxBytes` | inteiro
 `actions[].id` | texto
 `actions[].type` | texto
 `actions[].http` | objeto

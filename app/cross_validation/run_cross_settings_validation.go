@@ -11,6 +11,7 @@ func Valid() validation.ValidateResult {
 
 	var result validation.ValidateResult
 
+	result.Append(appSetting.StorageReferences())
 	result.Append(httpRequestCrossValidation(appSetting))
 	result.Append(kafkaProducerCronsValidation(appSetting))
 	result.Append(idempCrossValidation(appSetting))

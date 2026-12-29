@@ -7,6 +7,16 @@ Paths start at the manifest root. Each [] selects one list entry. Types describe
 Path | Type
 ---|---
 `connections` | object
+`connections.storage[]` | list of object
+`connections.storage[].id` | string
+`connections.storage[].provider` | string
+`connections.storage[].local` | object
+`connections.storage[].local.root` | string
+`connections.storage[].s3` | object
+`connections.storage[].s3.bucket` | string
+`connections.storage[].s3.region` | string
+`connections.storage[].s3.endpoint` | string
+`connections.storage[].s3.pathStyle` | bool
 `connections.nats[]` | list of object
 `connections.nats[].id` | string
 `connections.nats[].serverAddress` | string
@@ -124,6 +134,15 @@ Path | Type
 Path | Type
 ---|---
 `actions[]` | list of object
+`actions[].objectStorage` | object
+`actions[].objectStorage.connectionId` | string
+`actions[].objectStorage.provider` | string
+`actions[].objectStorage.operation` | string
+`actions[].objectStorage.key` | string
+`actions[].objectStorage.prefix` | string
+`actions[].objectStorage.after` | string
+`actions[].objectStorage.limit` | integer
+`actions[].objectStorage.maxBytes` | integer
 `actions[].id` | string
 `actions[].type` | string
 `actions[].http` | object

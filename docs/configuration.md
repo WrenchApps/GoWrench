@@ -21,6 +21,7 @@ Section | Relationship
 ---|---
 `actions` | Each `id` names a `type` and its settings. See the [catalog](actions.md).
 `contract.maps` | `trigger.before.contractMapId` / `trigger.after.contractMapId` → `contract.maps[].id`
+`connections.storage[]` | `objectStorage.connectionId` → [Local, S3, Memory](storage.md)
 `connections` | `redisConnectionId` → Redis, `connectionId` → Kafka/NATS, `tableId` → DynamoDB table.
 `tokenCredentials` | `http.request.tokenCredentialId` → `tokenCredentials[].id`
 `keys` | `func.sign.keyId` → `keys[].id`

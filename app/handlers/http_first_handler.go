@@ -11,6 +11,7 @@ import (
 type HttpFirstHandler struct {
 	Next               Handler
 	MaxRequestBodySize int64
+	StreamUpload       bool
 }
 
 func (httpFirst *HttpFirstHandler) Do(ctx context.Context, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
@@ -22,11 +23,15 @@ func (httpFirst *HttpFirstHandler) Do(ctx context.Context, wrenchContext *contex
 			rejectBody(ctx, wrenchContext, bodyContext, http.StatusRequestEntityTooLarge)
 			return
 		}
-		reader = http.MaxBytesReader(*wrenchContext.ResponseWriter, reader, limit)
+		if !httpFirst.StreamUpload {
+			reader = http.MaxBytesReader(*wrenchContext.ResponseWriter, reader, limit)
+		}
 	}
 	body := []byte{}
 	var err error
-	if reader != http.NoBody {
+	if httpFirst.StreamUpload {
+		bodyContext.StorageInput = reader
+	} else if reader != http.NoBody {
 		body, err = client.ReadBody(reader, req.ContentLength, httpFirst.MaxRequestBodySize)
 	}
 	if err != nil {

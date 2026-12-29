@@ -10,6 +10,7 @@
   - [Índice de campos](/pt-br/fields)
   - [Catálogo de actions](/pt-br/actions)
   - [Expressões e mapas](/pt-br/maps)
+  - [Armazenamento · Local, S3, Memory](/pt-br/storage)
   - [Integrações](/pt-br/connections)
   - [Autenticação e acesso](/pt-br/security)
 

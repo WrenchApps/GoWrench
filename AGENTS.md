@@ -28,8 +28,12 @@ as falhas encontradas e reserve correções de comportamento para uma mudança p
 
 Abra os PRs do GoWrench prontos para revisão por padrão. Use rascunho (draft) somente quando o usuário pedir explicitamente.
 
+Agrupe mudanças relacionadas, testes e documentação em um único PR para `main`.
+Não encadeie PRs entre branches de trabalho. Use outro destino ou separe os PRs somente
+quando o usuário pedir explicitamente. Confirme o destino e a inclusão de todas as etapas.
+
 Ao concluir uma tarefa com alterações no repositório, faça commit apenas das mudanças da tarefa
 e publique a branch. Se já houver um PR aberto para esse trabalho, atualize-o. Caso contrário,
-abra um PR para a branch de destino (main por padrão). Confira se o PR inclui o último commit
+abra um PR para a branch de destino definida acima. Confira se o PR inclui o último commit
 e envie o link na resposta final. Não faça merge automático. Respeite pedidos explícitos para
 manter as mudanças locais. Se a publicação falhar, informe o bloqueio e o que ficou pendente.

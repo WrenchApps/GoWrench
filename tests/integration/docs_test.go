@@ -15,6 +15,10 @@ import (
 
 const docs = "../../docs/"
 
+func docFixture(data string) string {
+	return strings.ReplaceAll(data, "{{STORAGE_ROOT}}", "/data")
+}
+
 func TestDocsExamples(t *testing.T) {
 	for _, file := range docFiles(t, "examples/*.yaml") {
 		name := strings.TrimSuffix(file, ".yaml")
@@ -24,7 +28,11 @@ func TestDocsExamples(t *testing.T) {
 			if err := decoder.Decode(new(settings.ApplicationSettings)); err != nil {
 				t.Fatal(err)
 			}
-			cfg := loadExample(t, name)
+			cfg, err := settings.ParseMapToApplicationSetting(map[string][]byte{file: []byte(docFixture(readDoc(t, "examples/"+file)))})
+			if err != nil {
+				t.Fatal(err)
+			}
+			install(t, cfg)
 			result := cfg.Valid()
 			// DynamoDB cross-validation consults the live table registry in TestDynamoDB.
 			if name != "dynamodb" {
@@ -92,7 +100,7 @@ type translation func(string, string) string
 func writeFields(b *strings.Builder, text translation, typ reflect.Type, prefix string) {
 	for i := 0; i < typ.NumField(); i++ {
 		f := typ.Field(i)
-		if f.Tag.Get("yaml") == ",inline" {
+		if f.Tag.Get("yaml") == ",inline" && f.Type.Kind() == reflect.Struct {
 			writeFields(b, text, f.Type, prefix)
 			continue
 		}

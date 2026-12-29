@@ -21,6 +21,7 @@ Bloco | Relação
 ---|---
 `actions` | Cada `id` identifica um `type` e seu bloco. Consulte o [catálogo](actions.md).
 `contract.maps` | `trigger.before.contractMapId` / `trigger.after.contractMapId` → `contract.maps[].id`
+`connections.storage[]` | `objectStorage.connectionId` → [Local, S3, Memory](storage.md)
 `connections` | `redisConnectionId` → Redis, `connectionId` → Kafka/NATS, `tableId` → tabela DynamoDB.
 `tokenCredentials` | `http.request.tokenCredentialId` → `tokenCredentials[].id`
 `keys` | `func.sign.keyId` → `keys[].id`

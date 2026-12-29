@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[Integração de Object Storage](084-storage-integration/spec.md) · [Plano](084-storage-integration/plan.md) · [Tarefas](084-storage-integration/tasks.md) · [Evidências](084-storage-integration/exec.md).
+
 [GW-51 a GW-60 · Portal de configuração](083-docs-portal/spec.md) · [Plano](083-docs-portal/plan.md) · [Tarefas](083-docs-portal/tasks.md) · [Evidências](083-docs-portal/exec.md).
 
 [GW-46 a GW-50 · Recursos e desempenho](082-stability/spec.md) · [Plano](082-stability/plan.md) · [Tarefas](082-stability/tasks.md) · [Evidências](082-stability/exec.md).
@@ -109,3 +111,8 @@ Os cenários de caracterização registram as falhas existentes. Veja o [modo es
 | [Falhas HTTP](057-http-transport-errors/spec.md) | [Plano](057-http-transport-errors/plan.md) | [Tarefas](057-http-transport-errors/tasks.md) | [Validação](057-http-transport-errors/exec.md) |
 | [Resultado desconhecido](058-unknown-result/spec.md) | [Plano](058-unknown-result/plan.md) | [Tarefas](058-unknown-result/tasks.md) | [Validação](058-unknown-result/exec.md) |
 | [Contrato e Memory](059-storage-contract/spec.md) | [Plano](059-storage-contract/plan.md) | [Tarefas](059-storage-contract/tasks.md) | [Validação](059-storage-contract/exec.md) |
+| [Disco local](060-storage-local/spec.md) | [Plano](060-storage-local/plan.md) | [Tarefas](060-storage-local/tasks.md) | [Validação](060-storage-local/exec.md) |
+| [S3 compatível](061-storage-s3/spec.md) | [Plano](061-storage-s3/plan.md) | [Tarefas](061-storage-s3/tasks.md) | [Validação](061-storage-s3/exec.md) |
+| [Conexões e validação](062-storage-settings/spec.md) | [Plano](062-storage-settings/plan.md) | [Tarefas](062-storage-settings/tasks.md) | [Validação](062-storage-settings/exec.md) |
+| [Action objectStorage](063-storage-action/spec.md) | [Plano](063-storage-action/plan.md) | [Tarefas](063-storage-action/tasks.md) | [Validação](063-storage-action/exec.md) |
+| [Integração e referência bilíngue](064-storage-docs/spec.md) | [Plano](064-storage-docs/plan.md) | [Tarefas](064-storage-docs/tasks.md) | [Validação](064-storage-docs/exec.md) |

@@ -1,0 +1,1 @@
+- [x] Contratos anteriores, integrações, escopo documental e destino definidos.
