@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"syscall"
 	"time"
 	"wrench/app"
+	client "wrench/app/clients/http"
 	"wrench/app/handlers"
 	"wrench/app/manifest/application_settings"
 	"wrench/app/manifest/service_settings"
@@ -59,6 +61,10 @@ func main() {
 	}
 
 	application_settings.ApplicationSettingsStatic = applicationSetting
+	if result := applicationSetting.ValidateCircuitBreakers(); result.HasError() {
+		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+		os.Exit(1)
+	}
 	if result := applicationSetting.ValidateStreaming(); result.HasError() {
 		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
 		os.Exit(1)
@@ -95,14 +101,7 @@ func main() {
 	app.InitLogger(lp)
 
 	traceShutdown := startup.InitTracer()
-	if traceShutdown != nil {
-		defer traceShutdown(ctx)
-	}
-
 	metricShutdown := startup.InitMeter()
-	if metricShutdown != nil {
-		defer metricShutdown(ctx)
-	}
 	app.InitMetrics()
 
 	loadBashFiles()
@@ -111,7 +110,9 @@ func main() {
 	keys_load.LoadKeys()
 	tls_load.LoadTls(ctx)
 
-	go token_credentials.LoadTokenCredentialAuthentication()
+	workerCtx, cancelWorker := context.WithCancel(ctx)
+	workerDone := make(chan struct{})
+	go func() { defer close(workerDone); token_credentials.Run(workerCtx) }()
 	handler := startup.LoadApplicationSettings(ctx, applicationSetting)
 	port := getPort()
 	app.LogInfo(fmt.Sprintf("Server listen in port %s", port))
@@ -125,9 +126,44 @@ func main() {
 		app.LogError2("HTTP server stopped", err)
 	case <-signals.Done():
 		stop()
-		if err := drainServer(server, timeout); err != nil {
-			app.LogError2("HTTP shutdown failed", err)
+	}
+	cancelWorker()
+	shutdown, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	if err := drainHTTP(shutdown, server); err != nil {
+		app.LogError2("HTTP shutdown failed", err)
+	}
+	var logShutdown func(context.Context) error
+	if lp != nil {
+		logShutdown = lp.Shutdown
+	}
+	if err := finishShutdown(shutdown, workerDone, metricShutdown, traceShutdown, logShutdown); err != nil {
+		fmt.Fprintln(os.Stderr, "background shutdown incomplete:", err)
+	}
+}
+
+func finishShutdown(ctx context.Context, workerDone <-chan struct{}, exporters ...func(context.Context) error) error {
+	done := make(chan error, 1)
+	go func() {
+		select {
+		case <-workerDone:
+		case <-ctx.Done():
+			return
 		}
+		client.CloseIdleConnections()
+		err := connections.Close(ctx)
+		for _, stop := range exporters {
+			if stop != nil {
+				err = errors.Join(err, stop(ctx))
+			}
+		}
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }
 
@@ -146,9 +182,7 @@ func shutdownTimeout(value string) (time.Duration, error) {
 	return time.Duration(n) * time.Second, nil
 }
 
-func drainServer(server *http.Server, timeout time.Duration) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func drainHTTP(ctx context.Context, server *http.Server) error {
 	if err := server.Shutdown(ctx); err != nil {
 		_ = server.Close()
 		return err

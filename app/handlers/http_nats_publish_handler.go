@@ -33,7 +33,7 @@ func (handler *NatsPublishHandler) Do(ctx context.Context, wrenchContext *contex
 		natsConn := connections.GetNatsConnectionById(settings.Nats.ConnectionId)
 		data, err := bodyContext.GetBody(settings)
 		if err != nil {
-			wrenchContext.SetHasError3(span, "error getting body for nats publish", err, 500, bodyContext)
+			integrationError(wrenchContext, bodyContext, span, 500, "NATS publish failed", settings)
 		} else {
 
 			msg := &nats.Msg{
@@ -42,23 +42,27 @@ func (handler *NatsPublishHandler) Do(ctx context.Context, wrenchContext *contex
 				//Header:  nats.Header{},    // create mapper to add headers in message
 			}
 
-			if settings.Nats.IsStream {
+			if natsConn == nil {
+				err = nats.ErrConnectionClosed
+			} else if settings.Nats.IsStream {
 				js := connections.GetJetStreamByConnectionId(settings.Nats.ConnectionId)
-				_, err = js.PublishMsg(msg)
+				if js == nil {
+					err = nats.ErrConnectionClosed
+				} else {
+					_, err = js.PublishMsg(msg)
+				}
 
 			} else {
 				err = natsConn.PublishMsg(msg)
 			}
 
-			if settings.ShouldPreserveBody() {
+			if err != nil {
+				integrationError(wrenchContext, bodyContext, span, 500, "NATS publish failed", settings)
+			} else if settings.ShouldPreserveBody() {
 				bodyContext.SetBodyPreserved(settings.Id, []byte(""))
 			} else {
-				if err != nil {
-					wrenchContext.SetHasError3(span, "error nats publish message", err, 500, bodyContext)
-				} else {
-					bodyContext.HttpStatusCode = 204
-					bodyContext.SetBody([]byte(""))
-				}
+				bodyContext.HttpStatusCode = 204
+				bodyContext.SetBody([]byte(""))
 			}
 		}
 

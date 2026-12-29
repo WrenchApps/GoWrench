@@ -20,10 +20,19 @@ type WrenchContext struct {
 	HasError          bool
 	HasCache          bool
 	HTTPResultUnknown bool
+	StreamFailed      bool
 	Unauthorized      bool
 	Endpoint          *api_settings.EndpointSettings
 	Tracer            trace.Tracer
 	Meter             metric.Meter
+}
+
+// OutboundContext tracks client cancellation without canceling receipt storage.
+func (w *WrenchContext) OutboundContext(ctx context.Context, span trace.Span) context.Context {
+	if w.Request == nil {
+		return ctx
+	}
+	return trace.ContextWithSpan(w.Request.Context(), span)
 }
 
 func (wrenchContext *WrenchContext) SetHasError(span trace.Span, msg string, err error) {
@@ -60,7 +69,10 @@ func (wrenchContext *WrenchContext) GetSpan2(ctx context.Context, spanDisplay st
 func (wrenchContext *WrenchContext) GetContext(traceId string) context.Context {
 	if len(traceId) > 0 {
 
-		traceIdSpllited := strings.Split(traceId, "-")
+		traceIdSpllited := strings.SplitN(traceId, "-", 4)
+		if len(traceIdSpllited) < 3 {
+			return context.Background()
+		}
 
 		traceID, _ := trace.TraceIDFromHex(traceIdSpllited[1])
 		spanID, _ := trace.SpanIDFromHex(traceIdSpllited[2])

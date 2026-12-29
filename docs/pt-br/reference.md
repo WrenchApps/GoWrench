@@ -252,3 +252,42 @@ actions:
 - Requer `isProxy: true` e uma única action `httpRequest` via `actionId`. A carga rejeita `flowActionId`, `idempId`, `trigger`, `body`, `traceTags` ou `maxResponseBodySize` global ou local nessa combinação. Use a resposta padrão para aplicar um limite de saída.
 - Configure os headers de resposta como nas outras rotas. `requestTimeout` inclui a leitura do fluxo. Ajuste também `writeTimeout` se configurado. Se o destino falhar após o envio dos headers, o servidor interrompe a resposta. O consumidor deve tratar uma leitura incompleta como falha, mesmo com status 200.
 - Clientes HTTP compartilham até 100 conexões ociosas por perfil TLS, até 16 por host, por 90 segundos. Estes parâmetros não limitam requisições ativas.
+
+## Resiliência e circuit breaker HTTP
+
+```yaml
+service:
+  name: orders
+  version: "1"
+  http:
+    requestTimeout: 5s
+api:
+  endpoints:
+    - {route: /orders, method: get, actionId: list}
+actions:
+  - id: list
+    type: httpRequest
+    http:
+      request:
+        method: get
+        url: https://orders.example.org/orders
+        circuitBreaker:
+          enabled: true
+          failureThreshold: 5
+          openTimeout: 30s
+          halfOpenRequests: 2
+```
+
+O circuito fica desativado sem `enabled: true`. Os três valores do exemplo são os padrões e devem ser positivos. O estado pertence à action no processo. Rotas que usam a mesma action compartilham esse estado, inclusive para URLs calculadas. Actions diferentes e réplicas independentes têm circuitos próprios. Reiniciar o processo zera o estado.
+
+1. **Fechado.** Cinco falhas consecutivas abrem o circuito. Contam erros de transporte, prazo externo excedido, erro de leitura e respostas 5xx. Um 4xx sinaliza disponibilidade e zera a sequência. Cancelar o pedido do cliente não altera a contagem.
+2. **Aberto.** Sem chamar o destino, a action devolve `503 Service Unavailable`. O GoWrench não repete automaticamente o pedido. Uma action de recuperação configurada pode produzir outra resposta final.
+3. **Em teste.** Depois de 30 segundos, os próximos dois pedidos reais testam o destino. Os demais recebem 503 até a conclusão. Dois sucessos fecham o circuito. Uma falha reinicia o intervalo. Cancelamento libera a vaga. Em streaming, a sonda dura até o fim da transferência. Falhas após o envio dos headers não podem substituir o status entregue.
+
+Para desativar, remova `circuitBreaker` ou use `enabled: false`. Configure `requestTimeout` para evitar esperas indefinidas por uma sonda.
+
+### Mensageria e encerramento
+
+SNS e Kafka recebem o prazo e o cancelamento do cliente. A mensagem pode já ter sido entregue quando a chamada é cancelada. Evite repetir publicações sem deduplicação. Os sucessos continuam com HTTP 202 (SNS), 200 (Kafka) e 204 (NATS sem preservação). Falhas de publicação usam 500 e mensagens estáveis `SNS publish failed`, `Kafka publish failed` ou `NATS publish failed`, sem o erro bruto do SDK. Com preservação do corpo em Kafka e NATS, a mensagem fica no resultado da action. NATS também sinaliza falha nesse modo.
+
+SIGTERM e SIGINT interrompem a renovação de credenciais. O servidor drena pedidos ativos antes de liberar conexões e finalizar a telemetria. Todas as etapas compartilham `SHUTDOWN_TIMEOUT_SECONDS` (30 s por padrão). Ao expirar, a finalização pode ficar incompleta.

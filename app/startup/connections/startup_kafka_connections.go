@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 	"wrench/app/manifest/connection_settings"
 
@@ -17,9 +18,15 @@ type KafkaConnection struct {
 }
 
 var kafkaConnections map[string]*KafkaConnection
-var kafkaWriter map[string]*kafka.Writer = make(map[string]*kafka.Writer)
+
+type writerKey struct{ connectionID, topic string }
+
+var writersMu sync.Mutex
+var kafkaWriter = make(map[writerKey]*kafka.Writer)
 
 func loadConnectionsKafka(kafkaSettings []*connection_settings.KafkaConnectionSettings) error {
+	writersMu.Lock()
+	defer writersMu.Unlock()
 
 	if len(kafkaSettings) > 0 && kafkaConnections == nil {
 		kafkaConnections = make(map[string]*KafkaConnection)
@@ -54,6 +61,12 @@ func loadConnectionsKafka(kafkaSettings []*connection_settings.KafkaConnectionSe
 }
 
 func GetKafkaConnection(kafkaConnectionId string) (*KafkaConnection, error) {
+	writersMu.Lock()
+	defer writersMu.Unlock()
+	return kafkaConnection(kafkaConnectionId)
+}
+
+func kafkaConnection(kafkaConnectionId string) (*KafkaConnection, error) {
 	if len(kafkaConnectionId) == 0 ||
 		len(kafkaConnections) == 0 ||
 		kafkaConnections[kafkaConnectionId] == nil {
@@ -65,14 +78,16 @@ func GetKafkaConnection(kafkaConnectionId string) (*KafkaConnection, error) {
 
 func GetKafkaWrite(kafkaConnectionId string, topicName string) (*kafka.Writer, error) {
 
-	kafkaWriterKey := kafkaConnectionId + "__" + topicName
+	writersMu.Lock()
+	defer writersMu.Unlock()
+	kafkaWriterKey := writerKey{kafkaConnectionId, topicName}
 
 	writer := kafkaWriter[kafkaWriterKey]
 	if writer != nil {
 		return writer, nil
 	}
 
-	conn, err := GetKafkaConnection(kafkaConnectionId)
+	conn, err := kafkaConnection(kafkaConnectionId)
 
 	if err != nil {
 		return nil, err

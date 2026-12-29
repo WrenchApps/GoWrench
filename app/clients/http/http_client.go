@@ -23,6 +23,14 @@ type profile struct {
 var clientsMu sync.RWMutex
 var clients = make(map[profile]*http.Client)
 
+func CloseIdleConnections() {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	for _, c := range clients {
+		c.CloseIdleConnections()
+	}
+}
+
 func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
 	clientKey := profile{request.Insecure, request.TlsId}
 	clientsMu.RLock()

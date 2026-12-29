@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 	"wrench/app"
@@ -35,12 +34,12 @@ func (handler *KafkaProducerHandler) Do(ctx context.Context, wrenchContext *cont
 		writer, err := connections.GetKafkaWrite(settings.Kafka.ConnectionId, settings.Kafka.TopicName)
 
 		if err != nil {
-			handler.setError("error to get kafka connection id", span, wrenchContext, bodyContext, settings)
+			integrationError(wrenchContext, bodyContext, span, 500, "Kafka publish failed", settings)
 		} else {
 
 			value, err := bodyContext.GetBody(settings)
 			if err != nil {
-				handler.setError("error to get body for kafka producer", span, wrenchContext, bodyContext, settings)
+				integrationError(wrenchContext, bodyContext, span, 500, "Kafka publish failed", settings)
 			} else {
 				var key []byte
 				if len(settings.Kafka.MessageKey) > 0 {
@@ -50,15 +49,18 @@ func (handler *KafkaProducerHandler) Do(ctx context.Context, wrenchContext *cont
 
 				headers := handler.getKafkaMessageHeaders(settings.Kafka.Headers, wrenchContext, bodyContext, settings)
 
-				err := writer.WriteMessages(context.Background(), kafka.Message{
-					Key:     key,
-					Value:   value,
-					Headers: headers,
-				})
+				publishCtx := wrenchContext.OutboundContext(ctx, span)
+				err := publishCtx.Err()
+				if err == nil {
+					err = writer.WriteMessages(publishCtx, kafka.Message{
+						Key:     key,
+						Value:   value,
+						Headers: headers,
+					})
+				}
 
 				if err != nil {
-					msg := fmt.Sprintf("error when will produce message to the topic %v error %v", writer.Topic, err)
-					handler.setError(msg, span, wrenchContext, bodyContext, settings)
+					integrationError(wrenchContext, bodyContext, span, 500, "Kafka publish failed", settings)
 				} else {
 
 					bodyContext.HttpStatusCode = 200
@@ -94,14 +96,6 @@ func (handler *KafkaProducerHandler) setSpanAttributes(span trace.Span, connecti
 		attribute.String("gowrench.connections.id", connectionId),
 		attribute.String("kafka.producer.topic_name", topicName),
 	)
-}
-
-func (handler *KafkaProducerHandler) setError(msg string, span trace.Span, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, actionSettings *settings.ActionSettings) {
-	bodyContext.HttpStatusCode = 500
-	bodyContext.SetBodyAction(actionSettings, []byte(msg))
-	bodyContext.ContentType = "text/plain"
-	err := errors.New(msg)
-	wrenchContext.SetHasError(span, msg, err)
 }
 
 func (handler *KafkaProducerHandler) getKafkaMessageHeaders(headersMap map[string]string, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext, actionSettings *settings.ActionSettings) []kafka.Header {

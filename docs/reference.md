@@ -251,3 +251,42 @@ actions:
 - Requires `isProxy: true` and a single `httpRequest` action via `actionId`. Startup rejects `flowActionId`, `idempId`, `trigger`, `body`, `traceTags` or a global or local `maxResponseBodySize` in this combination. Keep buffering to enforce a response size limit.
 - Configure response headers as for other routes. `requestTimeout` covers stream consumption. Adjust `writeTimeout` if configured. An upstream failure after headers have been sent aborts the response. Clients must treat incomplete reads as failures even with a 200 status.
 - HTTP clients share up to 100 idle connections per TLS profile, up to 16 per host, for 90 seconds. These settings do not limit active requests.
+
+## Resilience and HTTP circuit breaker
+
+```yaml
+service:
+  name: orders
+  version: "1"
+  http:
+    requestTimeout: 5s
+api:
+  endpoints:
+    - {route: /orders, method: get, actionId: list}
+actions:
+  - id: list
+    type: httpRequest
+    http:
+      request:
+        method: get
+        url: https://orders.example.org/orders
+        circuitBreaker:
+          enabled: true
+          failureThreshold: 5
+          openTimeout: 30s
+          halfOpenRequests: 2
+```
+
+The breaker is off unless `enabled: true`. The three values shown are the defaults and must be positive. Each action owns its state within the process. Routes using the same action share the breaker, including computed destinations. Separate actions and replicas have independent breakers. Restarting the process resets state.
+
+1. **Closed.** Five consecutive failures open the circuit. Transport failures, outbound timeouts, read errors and 5xx responses count. A 4xx indicates availability and resets the sequence. Caller cancellation is neutral.
+2. **Open.** The action returns `503 Service Unavailable` without contacting the upstream. The breaker does not retry. A configured recovery action can change the final response.
+3. **Half-open.** After 30 seconds the next two real requests probe the upstream. Further calls receive 503 until these finish. Two successes close the circuit. One failure restarts the interval. Cancellation releases a slot. Streaming probes last through the transfer. An error after sending headers cannot replace the delivered status.
+
+Remove `circuitBreaker` or set `enabled: false` to disable. Configure `requestTimeout` to bound the wait for probes.
+
+### Messaging and shutdown
+
+SNS and Kafka receive the caller deadline and cancellation. A message may already have been delivered when a call is canceled. Avoid retrying without deduplication. Success statuses remain 202 (SNS), 200 (Kafka) and 204 (NATS without body preservation). Publication failures use 500 and stable messages `SNS publish failed`, `Kafka publish failed` or `NATS publish failed` without raw SDK errors. With Kafka or NATS body preservation, the message is stored as the action result. NATS now signals failures in that mode too.
+
+SIGTERM and SIGINT cancel credential refresh. The server drains active requests before releasing connections and shutting down telemetry. All stages share `SHUTDOWN_TIMEOUT_SECONDS` (30 s by default). Cleanup may be incomplete if the deadline expires.

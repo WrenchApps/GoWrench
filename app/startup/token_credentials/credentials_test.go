@@ -1,6 +1,7 @@
 package token_credentials
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +15,7 @@ import (
 func TestCredentialAcquisition(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
-		fetch func(*credential.TokenCredentialSetting) (*auth.TokenData, error)
+		fetch func(context.Context, *credential.TokenCredentialSetting) (*auth.TokenData, error)
 	}{{"client", authenticateClientCredentials}, {"basic", basicCredentials}, {"custom", customAuthentication}} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +54,7 @@ func TestCredentialAcquisition(t *testing.T) {
 				ClientCredential: &credential.ClientCredentialSetting{ClientId: "fixture", ClientSecret: "sample", Audiance: "orders"},
 				Custom: &credential.CustomAuthentication{Method: "post", RequestHeaders: map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, RequestBody: map[string]string{"tenant": "test"},
 					Configs: credential.CustomAuthenticationConfigurations{AccessTokenPropertyName: "data.value", TokenType: "Bearer", HeaderName: "X-Token"}}}
-			token, err := tc.fetch(cfg)
+			token, err := tc.fetch(context.Background(), cfg)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -64,7 +65,7 @@ func TestCredentialAcquisition(t *testing.T) {
 				t.Error("custom token metadata changed")
 			}
 			cfg.AuthEndpoint += "/deny"
-			token, err = tc.fetch(cfg)
+			token, err = tc.fetch(context.Background(), cfg)
 			if token != nil || err == nil || !strings.Contains(err.Error(), "401") {
 				t.Errorf("expected rejection with 401, got %v", err)
 			}

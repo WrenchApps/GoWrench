@@ -4,6 +4,8 @@ package external_test
 
 import (
 	"context"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,6 +50,15 @@ actions:
 	if string(msg.Key) != "A1" || string(msg.Value) != payload || len(msg.Headers) != 1 || msg.Headers[0].Key != "source" || string(msg.Headers[0].Value) != "fixture" {
 		t.Fatalf("unexpected record: %+v", msg)
 	}
+	t.Run("Canceled", func(t *testing.T) {
+		canceled, stop := context.WithCancel(ctx)
+		stop()
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequestWithContext(canceled, "POST", "/orders", strings.NewReader(payload)))
+		if w.Code != 500 || w.Body.String() != "Kafka publish failed" || w.Header().Get("Content-Type") != "text/plain" {
+			t.Fatalf("unexpected cancellation %d %q", w.Code, w.Body)
+		}
+	})
 	t.Run("ClosedWriter", func(t *testing.T) {
 		writer, err := connections.GetKafkaWrite("broker", "orders")
 		if err != nil {
@@ -56,7 +67,7 @@ actions:
 		if err := writer.Close(); err != nil {
 			t.Fatal(err)
 		}
-		if body := post(t, h, "/orders", payload, 500); body == "" {
+		if body := post(t, h, "/orders", payload, 500); body != "Kafka publish failed" {
 			t.Fatal("expected an error after closing the Kafka writer")
 		}
 	})
