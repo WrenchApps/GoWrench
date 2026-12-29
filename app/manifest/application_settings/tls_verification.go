@@ -2,6 +2,7 @@ package application_settings
 
 import (
 	"fmt"
+	"strings"
 	"wrench/app/manifest/validation"
 )
 
@@ -19,9 +20,16 @@ func (s *ApplicationSettings) InsecureTLSFields() []string {
 	}
 	return fields
 }
+
 func (s *ApplicationSettings) ValidateTLSVerification() validation.ValidateResult {
 	var result validation.ValidateResult
 	if s.Service != nil && s.Service.RequireTLSVerification {
+		if otel := s.Service.Otel; otel != nil && otel.Enable {
+			origin, err := otel.CollectorOrigin()
+			if err != nil || !strings.HasPrefix(origin, "https://") {
+				result.AddError("service.otel.collectorUrl must use HTTPS when service.requireTLSVerification is enabled")
+			}
+		}
 		for _, field := range s.InsecureTLSFields() {
 			result.AddError(field + " must be false when service.requireTLSVerification is enabled")
 		}

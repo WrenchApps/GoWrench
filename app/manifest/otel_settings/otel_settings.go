@@ -41,12 +41,19 @@ func (setting OtelSettings) CollectorOrigin() (string, error) {
 	if raw == "" {
 		return "", fmt.Errorf("otel.collectorUrl is required")
 	}
-	if !strings.Contains(raw, "://") {
-		raw = "http://" + raw
+	legacy := !strings.Contains(raw, "://")
+	if legacy {
+		raw = "//" + raw
 	}
 	u, err := url.Parse(raw)
-	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") || (u.Scheme != "https" && u.Scheme != "http") {
+	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
 		return "", fmt.Errorf("otel.collectorUrl must be an HTTP or HTTPS origin without credentials, path or query")
 	}
-	return u.Scheme + "://" + u.Host, nil
+	if legacy {
+		u.Scheme = "http"
+	} else if u.Scheme != "https" && u.Scheme != "http" {
+		return "", fmt.Errorf("otel.collectorUrl must use HTTP or HTTPS")
+	}
+	u.Path = ""
+	return u.String(), nil
 }

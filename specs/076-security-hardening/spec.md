@@ -10,3 +10,4 @@ Com service.requireTLSVerification habilitado, recusar actions e credenciais com
 ## Aceite
 Testes com dados fictícios e regressão dos contratos anteriores. Fora do escopo Object Storage e alterações de autenticação dos consumidores.
 US3. Usar a CA extra do manifesto em mTLS. Falhas de certificado, chave ou CA devem impedir o registro desse perfil e aparecer em /hc como tls.
+US3. Com requireTLSVerification ativo e OTLP habilitado, exigir URL HTTPS explícita. Sem a política, preservar host e porta legados com aviso.

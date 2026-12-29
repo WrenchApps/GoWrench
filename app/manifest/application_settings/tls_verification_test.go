@@ -5,6 +5,27 @@ import (
 	"testing"
 )
 
+func TestCollectorTLSVerification(t *testing.T) {
+	for _, raw := range []string{"otel.example:4318", "http://otel.example:4318", "https://otel.example:4318"} {
+		cfg, err := ParseToApplicationSetting([]byte("service: {requireTLSVerification: true, otel: {enable: true, collectorUrl: '" + raw + "'}}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.ValidateTLSVerification().IsSuccess() != strings.HasPrefix(raw, "https://") {
+			t.Errorf("unexpected strict collector decision for %s", raw)
+		}
+		cfg.Service.Otel.Enable = false
+		if cfg.ValidateTLSVerification().HasError() {
+			t.Error("disabled collector rejected")
+		}
+		cfg.Service.Otel.Enable = true
+		cfg.Service.RequireTLSVerification = false
+		if cfg.ValidateTLSVerification().HasError() {
+			t.Error("legacy configuration rejected")
+		}
+	}
+}
+
 func TestTLSVerificationPolicy(t *testing.T) {
 	for _, enabled := range []string{"", "requireTLSVerification: true"} {
 		cfg, err := ParseMapToApplicationSetting(map[string][]byte{

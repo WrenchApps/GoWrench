@@ -130,7 +130,7 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 	}
 }
 
-func (handler *HttpRequestClientHandler) metricRecord(ctx context.Context, duration float64, statusCode int, authority string, method string) {
+func (handler *HttpRequestClientHandler) metricRecord(ctx context.Context, duration float64, statusCode int, authority, method string) {
 	app.HttpClientDurantion.Record(ctx, duration,
 		metric.WithAttributes(
 			attribute.Int("http_client_status_code", statusCode),

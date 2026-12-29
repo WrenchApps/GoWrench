@@ -14,3 +14,5 @@ Consulta autenticada de alertas abertos na API do Dependabot. Para cada módulo,
 - `go test -race -shuffle=on -count=3 ./app/handlers ./app/manifest/application_settings ./app/startup ./app/startup/token_credentials ./tests/integration` passou.
 - `./tests/external/run.ps1 core` passou em TestServices e TestCombinedPolicies.
 - mTLS em loopback com CA pelo manifesto. Para OTLP validamos URLs dos três sinais sem transmissão para coletor real. Filtros não classificam todos os possíveis dados pessoais. Validar tags, dashboards e sondas antes da promoção. Para rollback, voltar ao binário e manifesto anteriores juntos, considerando a perda das proteções.
+
+No PR #103 o SonarCloud sinalizou o transporte OTLP legado. A política estrita agora exige HTTPS explícito no coletor ativo. Sem a política, host e porta legados continuam usando HTTP com aviso. Passaram gofmt, go test -v ./... e go test -race ./app/handlers ./app/manifest/application_settings ./app/startup ./tests/integration, incluindo TestCollectorTLSVerification, TestCollectorEndpoint e TestHTTPPrivacy.

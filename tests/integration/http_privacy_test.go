@@ -57,6 +57,11 @@ actions:
 	if strings.Contains(logs.String(), marker) {
 		t.Error("private data logged")
 	}
+	assertTracePrivacy(t, recorder, marker, dest.URL)
+}
+
+func assertTracePrivacy(t *testing.T, recorder *tracetest.SpanRecorder, marker, destination string) {
+	t.Helper()
 	var safe, origin bool
 	for _, span := range recorder.Ended() {
 		if strings.Contains(fmt.Sprint(span.Attributes(), span.Events(), span.Status(), span.Name()), marker) {
@@ -66,7 +71,7 @@ actions:
 			if a.Key == "safe" && a.Value.AsString() == "visible" {
 				safe = true
 			}
-			if a.Key == "http.url" && a.Value.AsString() == dest.URL {
+			if a.Key == "http.url" && a.Value.AsString() == destination {
 				origin = true
 			}
 		}

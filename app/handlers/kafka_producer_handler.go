@@ -89,7 +89,7 @@ func (handler *KafkaProducerHandler) metricRecord(ctx context.Context, duration 
 	)
 }
 
-func (handler *KafkaProducerHandler) setSpanAttributes(span trace.Span, connectionId string, topicName string) {
+func (handler *KafkaProducerHandler) setSpanAttributes(span trace.Span, connectionId, topicName string) {
 	span.SetAttributes(
 		attribute.String("gowrench.connections.id", connectionId),
 		attribute.String("kafka.producer.topic_name", topicName),

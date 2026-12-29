@@ -215,7 +215,7 @@ service:
       environment: staging
 ```
 
-- `service.requireTLSVerification: true` rejects `insecure: true` under `http.request` and `tokenCredentials` before startup. Without the policy, explicit exceptions still work with a warning. Certificate verification remains on by default. This setting does not upgrade HTTP to HTTPS. Use HTTPS URLs and configure `caBase64` for private authorities. Invalid TLS profiles are unavailable.
+- `service.requireTLSVerification: true` rejects `insecure: true` under `http.request` and `tokenCredentials` before startup. This policy also requires an explicit HTTPS origin for an enabled OTLP collector. Without the policy, explicit exceptions still work with a warning. Certificate verification remains on by default. This setting does not upgrade HTTP to HTTPS. Use HTTPS URLs and configure `caBase64` for private authorities. Invalid TLS profiles are unavailable.
 - `collectorUrl` accepts an HTTP or HTTPS origin without credentials, path or query. Legacy `host:port` still uses HTTP with a warning. Exporters append `/v1/traces`, `/v1/metrics` or `/v1/logs`.
 - `http.url` now carries only the origin. The HTTP client omits upstream error bodies from logs and traces even with `hideBodyLogs: false`. Application responses remain intact. Kafka, idempotency and rate limit keys are no longer span attributes. Review dashboards using those fields.
 - `traceTags` skips objects, lists, direct header and URI references, and sensitive patterns such as tokens, passwords and cookies. Filters cannot identify all personal data or secrets in arbitrary fields. Configure only public values.
