@@ -35,8 +35,8 @@ func (setting KafkaConnectionSettings) Valid() validation.ValidateResult {
 	if len(setting.ConnectionType) == 0 {
 		result.AddError("connections.kafka.connectionType is required")
 	} else {
-		if (setting.ConnectionType == KafkaConnectionPlaintext ||
-			setting.ConnectionType == KafkaConnectionSsl) == false {
+		if !(setting.ConnectionType == KafkaConnectionPlaintext ||
+			setting.ConnectionType == KafkaConnectionSsl) {
 			result.AddError("connections.kafka.connectionType should be plaintext or ssl")
 		}
 	}

@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[GW-43 e GW-44 · Staticcheck e cancelamento](080-static-context/spec.md) · [Plano](080-static-context/plan.md) · [Tarefas](080-static-context/tasks.md) · [Evidências](080-static-context/exec.md).
+
 [GW-37 a GW-42 · Qualidade contínua](079-continuous-quality/spec.md) · [Plano](079-continuous-quality/plan.md) · [Tarefas](079-continuous-quality/tasks.md) · [Evidências](079-continuous-quality/exec.md).
 
 [GW-32 a GW-36 · Resiliência](078-resilience/spec.md) · [Plano](078-resilience/plan.md) · [Tarefas](078-resilience/tasks.md) · [Evidências](078-resilience/exec.md).

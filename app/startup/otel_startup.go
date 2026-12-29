@@ -57,8 +57,6 @@ func InitTracer() func(context.Context) error {
 
 		if err != nil || stdoutErr != nil {
 			log.Fatalf("error to create otlp exporter: %v %v", err, stdoutErr)
-		} else {
-
 		}
 
 		var tp *trace.TracerProvider

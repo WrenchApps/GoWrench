@@ -154,7 +154,7 @@ func authenticateClientCredentials(ctx context.Context, setting *credential.Toke
 			return tokenData, nil
 		}
 
-		return nil, fmt.Errorf("Can't get jwtToken response_status_code: %v settings id %v", response.StatusCode, setting.Id)
+		return nil, fmt.Errorf("cannot get jwtToken response_status_code: %v settings id %v", response.StatusCode, setting.Id)
 	}
 }
 
@@ -193,7 +193,7 @@ func basicCredentials(ctx context.Context, setting *credential.TokenCredentialSe
 			return tokenData, nil
 		}
 
-		return nil, fmt.Errorf("Can't get jwtToken response_status_code: %v settings id %v", response.StatusCode, setting.Id)
+		return nil, fmt.Errorf("cannot get jwtToken response_status_code: %v settings id %v", response.StatusCode, setting.Id)
 	}
 }
 
@@ -250,7 +250,7 @@ func customAuthentication(ctx context.Context, setting *credential.TokenCredenti
 			return tokenData, nil
 		}
 
-		return nil, fmt.Errorf("Can't get jwtToken response_status_code: %v settings id %v", response.StatusCode, setting.Id)
+		return nil, fmt.Errorf("cannot get jwtToken response_status_code: %v settings id %v", response.StatusCode, setting.Id)
 	}
 }
 

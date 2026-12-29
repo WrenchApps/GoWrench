@@ -54,7 +54,7 @@ func LoadTls(ctx context.Context) {
 		}
 
 		if len(certDERs) == 0 {
-			ErrorLoadTls = append(ErrorLoadTls, fmt.Errorf("None certificates found"))
+			ErrorLoadTls = append(ErrorLoadTls, fmt.Errorf("no certificates found"))
 		} else {
 
 			key, errKey := keys_load.GetPrivateKey(setting.KeyId)

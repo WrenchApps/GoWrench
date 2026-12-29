@@ -16,10 +16,10 @@ func (setting FuncHashSettings) Valid() validation.ValidateResult {
 	if len(setting.Alg) == 0 {
 		result.AddError("actions.func.hash.alg is required")
 	} else {
-		if (setting.Alg == types.HashAlgSHA512 ||
+		if !(setting.Alg == types.HashAlgSHA512 ||
 			setting.Alg == types.HashAlgSHA256 ||
 			setting.Alg == types.HashAlgSHA1 ||
-			setting.Alg == types.HashAlgMD5) == false {
+			setting.Alg == types.HashAlgMD5) {
 			result.AddError("actions.func.hash.alg should contain valid values SHA-512, SHA-256, SHA-1 or MD5")
 		}
 	}
