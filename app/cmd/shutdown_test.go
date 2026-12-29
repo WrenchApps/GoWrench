@@ -103,10 +103,12 @@ actions:
 		if errors.Is(err, syscall.ECONNREFUSED) {
 			break
 		}
-		if err != nil {
+		// A dial racing listener shutdown can be reset. Probe again until refused.
+		if err == nil {
+			conn.Close()
+		} else if !errors.Is(err, syscall.ECONNRESET) {
 			t.Fatal(err)
 		}
-		conn.Close()
 		if ctx.Err() != nil {
 			t.Fatal(ctx.Err())
 		}

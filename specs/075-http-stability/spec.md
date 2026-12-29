@@ -7,3 +7,6 @@ Com service.http.maxRequestBodySize de 4B, aceitar quatro bytes e rejeitar cinco
 Operadores podem limitar leitura de headers, leitura, escrita e ociosidade do servidor. Com requestTimeout de 100ms, a espera por HTTP externo expira com 504. Respostas acima de maxResponseBodySize retornam 502 sem repassar conteúdo parcial.
 ## Aceite
 Sem opções, manter o comportamento. Limites de tamanho por endpoint prevalecem por campo. Rejeitar valores inválidos antes de servir. Validar proxy e action direta, preservar cancelamento e idempotência.
+
+## US4 P1 — Regressão de encerramento
+Uma conexão de sondagem interrompida durante SIGTERM deve ser repetida até a recusa da porta dentro do prazo original. Continuar exigindo 201 no pedido ativo e saída com sucesso.
