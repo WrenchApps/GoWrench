@@ -234,3 +234,11 @@ A regra não exige percentual mínimo de cobertura. Licença e SonarCloud ficam 
 Ao incluir ou renomear jobs de teste, atualize também os contextos na regra do GitHub.
 O YAML sozinho não altera a proteção. Para renomear, publique primeiro o novo nome ao lado
 do antigo e só retire o antigo após atualizar a regra.
+
+## Qualidade contínua
+
+Em PRs, pushes na main e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Ao corrigir um diagnóstico antigo, remova a linha correspondente de `tests/staticcheck/baseline.txt` e execute `./tests/staticcheck/check.ps1` com PowerShell 7. Divergências falham no CI.
+
+O resumo de `benchmarks` compara cinco amostras por revisão no mesmo runner. A base é o alvo do PR, o SHA anterior do push ou o primeiro pai em execuções agendadas e manuais. Um aumento superior a 10% na mediana de ns/op, B/op ou allocs/op gera aviso. Confira os dados brutos no artefato (até 90 dias) e repita a medição antes de concluir que houve regressão.
+
+O soak semanal usa cinco usuários por 30 minutos. Para repetir, marque `soak` em Run workflow de Regression ou rode `./tests/load/run.ps1 soak -SoakDuration 30m`. Sem o parâmetro, o teste local dura cinco minutos.

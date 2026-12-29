@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[GW-37 a GW-42 · Qualidade contínua](079-continuous-quality/spec.md) · [Plano](079-continuous-quality/plan.md) · [Tarefas](079-continuous-quality/tasks.md) · [Evidências](079-continuous-quality/exec.md).
+
 [GW-32 a GW-36 · Resiliência](078-resilience/spec.md) · [Plano](078-resilience/plan.md) · [Tarefas](078-resilience/tasks.md) · [Evidências](078-resilience/exec.md).
 
 [GW-24 a GW-30 · Performance HTTP e mapas](077-http-performance/spec.md) · [Plano](077-http-performance/plan.md) · [Tarefas](077-http-performance/tasks.md) · [Evidências](077-http-performance/exec.md).

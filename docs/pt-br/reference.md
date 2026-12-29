@@ -291,3 +291,11 @@ Para desativar, remova `circuitBreaker` ou use `enabled: false`. Configure `requ
 SNS e Kafka recebem o prazo e o cancelamento do cliente. A mensagem pode já ter sido entregue quando a chamada é cancelada. Evite repetir publicações sem deduplicação. Os sucessos continuam com HTTP 202 (SNS), 200 (Kafka) e 204 (NATS sem preservação). Falhas de publicação usam 500 e mensagens estáveis `SNS publish failed`, `Kafka publish failed` ou `NATS publish failed`, sem o erro bruto do SDK. Com preservação do corpo em Kafka e NATS, a mensagem fica no resultado da action. NATS também sinaliza falha nesse modo.
 
 SIGTERM e SIGINT interrompem a renovação de credenciais. O servidor drena pedidos ativos antes de liberar conexões e finalizar a telemetria. Todas as etapas compartilham `SHUTDOWN_TIMEOUT_SECONDS` (30 s por padrão). Ao expirar, a finalização pode ficar incompleta.
+
+## Qualidade contínua
+
+Em PRs, pushes na main e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Ao corrigir um diagnóstico antigo, remova a linha correspondente de `tests/staticcheck/baseline.txt` e execute `./tests/staticcheck/check.ps1` com PowerShell 7. Divergências falham no CI.
+
+O resumo de `benchmarks` compara cinco amostras por revisão no mesmo runner. A base é o alvo do PR, o SHA anterior do push ou o primeiro pai em execuções agendadas e manuais. Um aumento superior a 10% na mediana de ns/op, B/op ou allocs/op gera aviso. Confira os dados brutos no artefato (até 90 dias) e repita a medição antes de concluir que houve regressão.
+
+O soak semanal usa cinco usuários por 30 minutos. Para repetir, marque `soak` em Run workflow de Regression ou rode `./tests/load/run.ps1 soak -SoakDuration 30m`. Sem o parâmetro, o teste local dura cinco minutos.

@@ -1,0 +1,2 @@
+- [x] Histórias independentes, critérios mensuráveis e compatibilidade definidos.
+- [x] Escopo restrito à qualidade contínua.

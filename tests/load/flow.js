@@ -6,7 +6,7 @@ const profiles = {
   load: { vus: 10, duration: '20s' },
   stress: { stages: [{ duration: '10s', target: 20 }, { duration: '10s', target: 60 }, { duration: '5s', target: 0 }] },
   spike: { stages: [{ duration: '2s', target: 80 }, { duration: '5s', target: 80 }, { duration: '3s', target: 1 }] },
-  soak: { vus: 5, duration: '5m' },
+  soak: { vus: 5, duration: __ENV.SOAK_DURATION || '5m' },
 };
 
 export const options = {

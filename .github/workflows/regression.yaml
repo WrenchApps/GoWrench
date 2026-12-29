@@ -3,7 +3,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
+    inputs:
+      soak:
+        description: Run the 30-minute soak test
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,14 +25,70 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - run: go test -race -shuffle=on -count=3 ./app/handlers ./app/cross_funcs ./app/contexts ./app/startup/token_credentials ./tests/integration
+          go-version: '1.26'
+      - run: go test -race -shuffle=on -count=3 ./...
       - name: Exercise fuzz targets
         run: |
           for target in FuzzPreservedBody FuzzActionManifest; do
             go test ./app/contexts -run '^$' -fuzz "^${target}$" -fuzztime=5s -parallel=2
           done
-      - run: go test ./tests/integration -run '^$' -bench BenchmarkAPI -benchmem -count=3
+
+  benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Measure both revisions
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            BASE=$(git rev-parse HEAD^1)
+          fi
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          mkdir results
+          echo "### Benchmarks $BASE → $GITHUB_SHA" > results/report.md
+          go version >> results/report.md
+          measure() {
+            $o=docker run --rm --network none -v "${PWD}:/src" -w /src -v gowrench-test-mod:/go/pkg/mod -v gowrench-test-build:/root/.cache/go-build golang:1.26 go test ./tests/integration -run '^$' -bench . -benchmem -benchtime=750ms -count=3 -cpu=4 2>&1;"exit=$LASTEXITCODE";$o|Select-String 'ns/op|^Benchmark|FAIL|^# |\.go:\d+:\d+'|ForEach-Object {$_.Line -replace '202[0-9]/.*',''}
+          }
+          (cd "$RUNNER_TEMP/base" && measure) > results/base.txt
+          measure > results/candidate.txt
+          go run ./tests/benchmarks results/base.txt results/candidate.txt >> results/report.md
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+          if grep -Fq '⚠)' results/report.md; then
+            echo "::warning::Benchmark median increased by over 10%. See job summary."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmarks-${{ github.sha }}
+          path: results/
+          retention-days: 90
+
+  soak:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.soak)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: ./tests/load/run.ps1 soak -SoakDuration 30m | Tee-Object -FilePath soak.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-${{ github.sha }}
+          path: soak.txt
+          retention-days: 90
 
   coverage:
     runs-on: ubuntu-latest
@@ -36,7 +99,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: '1.26'
       - name: Measure application coverage including in-memory integration tests
         run: |
           go test -coverpkg=./app/... -coverprofile=coverage.out ./app/... ./tests/integration
