@@ -39,7 +39,6 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 			currentBodyContextArray := decodeContract[[]map[string]any](bodyContext.CurrentBodyByteArray, handler.ContractMap.Math != nil)
 			lenArrayBody := len(currentBodyContextArray)
 			if lenArrayBody > 0 {
-				resultCurrentBodyContext := make([]map[string]interface{}, lenArrayBody)
 				for i, currentBodyContext := range currentBodyContextArray {
 					if len(handler.ContractMap.Sequence) > 0 {
 						currentBodyContext, err, errMsg = handler.doSequency(wrenchContext, bodyContext, currentBodyContext)
@@ -51,10 +50,10 @@ func (handler *HttpContractMapHandler) Do(ctx context.Context, wrenchContext *co
 						break
 					}
 
-					resultCurrentBodyContext[i] = currentBodyContext
+					currentBodyContextArray[i] = currentBodyContext
 				}
 				if err == nil {
-					bodyContext.SetArrayMapObject(resultCurrentBodyContext)
+					bodyContext.SetArrayMapObject(currentBodyContextArray)
 				}
 			}
 

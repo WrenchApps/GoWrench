@@ -8,6 +8,7 @@ import (
 )
 
 type EndpointSettings struct {
+	StreamResponse  bool                         `yaml:"streamResponse,omitempty"`
 	HTTP            *service_settings.BodyLimits `yaml:"http,omitempty"`
 	Route           string                       `yaml:"route"`
 	Method          types.HttpMethod             `yaml:"method"`

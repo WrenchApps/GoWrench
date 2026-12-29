@@ -3,16 +3,64 @@ package contexts
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
+	"io"
+	"wrench/app/json_map"
 	"wrench/app/manifest/action_settings"
 )
 
 type BodyContext struct {
+	lastLookup           *decodedObject
+	ResponseStream       io.Reader `json:"-"`
 	CurrentBodyByteArray []byte
 	BodyPreserved        map[string][]byte
 	HttpStatusCode       int
 	ContentType          string
 	Headers              map[string]string
+}
+
+type decodedObject struct {
+	source string
+	fields map[string]any
+}
+
+// Keep one small snapshot per request. The raw bytes are public and may be
+// replaced or edited in place. Large payloads should not be retained twice.
+func (b *BodyContext) lookupJSON(data []byte, path string) any {
+	if len(data) == 0 {
+		return nil
+	}
+	var fields map[string]any
+	if b.lastLookup != nil && b.lastLookup.source == string(data) {
+		fields = b.lastLookup.fields
+	} else {
+		if json.Unmarshal(data, &fields) != nil {
+			return nil
+		}
+		if len(data) <= 64<<10 {
+			b.lastLookup = &decodedObject{string(data), fields}
+		}
+	}
+	value, _ := json_map.GetValue(fields, path, false)
+	return cloneJSONValue(value)
+}
+
+// Interpolation can insert the result in a mutable contract map.
+func cloneJSONValue(value any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		dst := make(map[string]any, len(v))
+		for k, item := range v {
+			dst[k] = cloneJSONValue(item)
+		}
+		return dst
+	case []any:
+		dst := make([]any, len(v))
+		for i, item := range v {
+			dst[i] = cloneJSONValue(item)
+		}
+		return dst
+	}
+	return value
 }
 
 func (bodyContext *BodyContext) SetBodyPreserved(id string, body []byte) {
@@ -50,8 +98,8 @@ func (bodyContext *BodyContext) GetBodyPreserved(id string) ([]byte, error) {
 }
 
 func (bodyContext *BodyContext) IsArray() bool {
-	bodyText := string(bodyContext.CurrentBodyByteArray)
-	return strings.HasPrefix(bodyText, "[") && strings.HasSuffix(bodyText, "]")
+	body := bodyContext.CurrentBodyByteArray
+	return len(body) >= 2 && body[0] == '[' && body[len(body)-1] == ']'
 }
 
 func (bodyContext *BodyContext) SetHeaders(headers map[string]string) {

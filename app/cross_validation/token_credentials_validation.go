@@ -22,8 +22,7 @@ func tokenCredentialsIdDuplicated(settings []*credential.TokenCredentialSetting)
 	var result validation.ValidateResult
 
 	if len(settings) > 0 {
-		hasIds := toHasIdSlice(settings)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(settings)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("tokenCredentials.id %v duplicated", id))

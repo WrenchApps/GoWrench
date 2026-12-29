@@ -232,30 +232,21 @@ func GetValueBodyContext(command string, bodyContext *BodyContext) interface{} {
 		command = ReplaceCalculatedValue(command)
 	}
 
-	if strings.HasPrefix(command, prefixBodyContextPreserved) {
-		bodyPreservedMap := strings.ReplaceAll(command, prefixBodyContextPreserved, "")
-		bodyPreservedMapSplitted := strings.Split(bodyPreservedMap, ".")
-		actionId := bodyPreservedMapSplitted[0]
-		if len(bodyPreservedMapSplitted) == 1 {
-			bodyPreserved, _ := bodyContext.GetBodyPreserved(actionId)
-			return string(bodyPreserved)
-		} else {
-			jsonMap := bodyContext.ParseBodyToMapObjectPreserved(actionId)
-			propertyName := strings.ReplaceAll(bodyPreservedMap, actionId+".", "")
-			value, _ := json_map.GetValue(jsonMap, propertyName, false)
-			return value
+	if ref, ok := strings.CutPrefix(command, prefixBodyContextPreserved); ok {
+		id, path, hasPath := strings.Cut(ref, ".")
+		data := bodyContext.BodyPreserved[id]
+		if !hasPath {
+			return string(data)
 		}
-
-	} else if strings.HasPrefix(command, prefixBodyContext) {
-		propertyName := strings.ReplaceAll(command, prefixBodyContext, "")
-		jsonMap := bodyContext.ParseBodyToMapObject()
-		value, _ := json_map.GetValue(jsonMap, propertyName, false)
-		if (value == nil || len(fmt.Sprint(value)) == 0) && propertyName == "currentBody" {
-			value = bodyContext.GetBodyString()
+		return bodyContext.lookupJSON(data, path)
+	}
+	if path, ok := strings.CutPrefix(command, prefixBodyContext); ok {
+		value := bodyContext.lookupJSON(bodyContext.CurrentBodyByteArray, path)
+		if path == "currentBody" && (value == nil || value == "") {
+			return bodyContext.GetBodyString()
 		}
 		return value
 	}
-
 	return ""
 }
 
@@ -263,7 +254,7 @@ func GetCalculatedMap(mapConfigured map[string]string, wrenchContext *WrenchCont
 	if mapConfigured == nil {
 		return nil
 	}
-	mapResult := make(map[string]interface{})
+	mapResult := make(map[string]interface{}, len(mapConfigured))
 
 	for key, value := range mapConfigured {
 		mapResult[key] = GetCalculatedValue(value, wrenchContext, bodyContext, action)

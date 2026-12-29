@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,14 +15,22 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-var httpClient *http.Client = new(http.Client)
-var httpClientInsecure *http.Client
+type profile struct {
+	insecure bool
+	tlsID    string
+}
 
-var clientsMu sync.Mutex
-var clients = make(map[string]*http.Client)
+var clientsMu sync.RWMutex
+var clients = make(map[profile]*http.Client)
 
 func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
-	clientKey := fmt.Sprintf("%s-%s", strconv.FormatBool(request.Insecure), request.TlsId)
+	clientKey := profile{request.Insecure, request.TlsId}
+	clientsMu.RLock()
+	cached := clients[clientKey]
+	clientsMu.RUnlock()
+	if cached != nil {
+		return cached, nil
+	}
 
 	clientsMu.Lock()
 	defer clientsMu.Unlock()
@@ -54,7 +61,10 @@ func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
 
 	client = &http.Client{
 		Transport: &http.Transport{
-			TLSClientConfig: tlsConfig,
+			TLSClientConfig:     tlsConfig,
+			MaxIdleConns:        100,
+			MaxIdleConnsPerHost: 16,
+			IdleConnTimeout:     90 * time.Second,
 		},
 	}
 
@@ -133,6 +143,45 @@ func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpCli
 		ctx, cancel = context.WithTimeout(ctx, request.Timeout)
 		defer cancel()
 	}
+	resp, err := OpenResponse(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var reader io.Reader = resp.Body
+	if request.MaxResponseBodySize > 0 {
+		reader = io.LimitReader(reader, request.MaxResponseBodySize+1)
+	}
+	respBody, err := ReadBody(reader, resp.ContentLength, request.MaxResponseBodySize)
+	if err != nil {
+		return nil, err
+	}
+	if request.MaxResponseBodySize > 0 && int64(len(respBody)) > request.MaxResponseBodySize {
+		return nil, fmt.Errorf("upstream response exceeds configured size")
+	}
+	return &HttpClientResponseData{Body: respBody, StatusCode: resp.StatusCode, HttpClientResponse: resp}, nil
+}
+
+// ReadBody uses the declared length only as a bounded allocation hint.
+// Callers enforce any byte limit on the reader itself.
+func ReadBody(reader io.Reader, length, limit int64) ([]byte, error) {
+	if length < 32<<10 || length > 4<<20 || (limit > 0 && length > limit) {
+		return io.ReadAll(reader)
+	}
+	var buf bytes.Buffer
+	// Require actual progress before reserving space based on an untrusted header.
+	const prefix = 32 << 10
+	buf.Grow(prefix + bytes.MinRead)
+	if n, err := buf.ReadFrom(io.LimitReader(reader, prefix)); err != nil || n < prefix {
+		return buf.Bytes(), err
+	}
+	buf.Grow(int(length) - prefix + bytes.MinRead)
+	_, err := buf.ReadFrom(reader)
+	return buf.Bytes(), err
+}
+
+// OpenResponse leaves the deadline and response body lifetime to the caller.
+func OpenResponse(ctx context.Context, request *HttpClientRequestData) (*http.Response, error) {
 	client, err := GetHttpClient(request)
 
 	if err != nil {
@@ -159,29 +208,5 @@ func HttpClientDo(ctx context.Context, request *HttpClientRequestData) (*HttpCli
 		}
 	}
 
-	resp, err := client.Do(req)
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer resp.Body.Close()
-	var reader io.Reader = resp.Body
-	if request.MaxResponseBodySize > 0 {
-		reader = io.LimitReader(reader, request.MaxResponseBodySize+1)
-	}
-	respBody, err := io.ReadAll(reader)
-
-	if err != nil {
-		return nil, err
-	}
-
-	if request.MaxResponseBodySize > 0 && int64(len(respBody)) > request.MaxResponseBodySize {
-		return nil, fmt.Errorf("upstream response exceeds configured size")
-	}
-	response := new(HttpClientResponseData)
-	response.Body = respBody
-	response.StatusCode = resp.StatusCode
-	response.HttpClientResponse = resp
-	return response, nil
+	return client.Do(req)
 }

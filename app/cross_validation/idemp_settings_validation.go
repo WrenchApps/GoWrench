@@ -24,8 +24,7 @@ func idempDuplicatedId(idemps []*idemp_settings.IdempSettings) validation.Valida
 	var result validation.ValidateResult
 
 	if len(idemps) > 0 {
-		hasIds := toHasIdSlice(idemps)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(idemps)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("idemps.id %v duplicated", id))

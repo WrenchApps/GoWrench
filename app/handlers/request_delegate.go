@@ -40,15 +40,17 @@ func (request *RequestDelegate) HttpHandler(w http.ResponseWriter, r *http.Reque
 	wrenchContext.ResponseWriter = &w
 	wrenchContext.Request = r
 
-	traceDisplay := fmt.Sprintf("Api http %v %v", request.Endpoint.Method, request.Endpoint.Route)
+	traceDisplay := "Api http " + string(request.Endpoint.Method) + " " + request.Endpoint.Route
 	ctx, span := wrenchContext.GetSpan2(ctx, traceDisplay)
 	defer span.End()
 
+	defer func() {
+		method := string(request.Endpoint.Method)
+		request.setSpanAttributes(span, request.Endpoint.Route, method, bodyContext.HttpStatusCode)
+		duration := time.Since(start).Seconds() * 1000
+		request.metricRecord(ctx, duration, request.Endpoint.Route, method, bodyContext.HttpStatusCode)
+	}()
 	handler.Do(ctx, wrenchContext, bodyContext)
-
-	request.setSpanAttributes(span, request.Endpoint.Route, fmt.Sprint(request.Endpoint.Method), bodyContext.HttpStatusCode)
-	duration := time.Since(start).Seconds() * 1000
-	request.metricRecord(ctx, duration, request.Endpoint.Route, fmt.Sprint(request.Endpoint.Method), bodyContext.HttpStatusCode)
 
 	if request.Otel != nil {
 		for key, value := range request.Otel.TraceTags {

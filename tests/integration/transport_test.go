@@ -166,3 +166,16 @@ func TestProxyResources(t *testing.T) {
 		t.Error("unexpected retained resources")
 	}
 }
+
+func BenchmarkStreamingPayload(b *testing.B) {
+	body := bytes.Repeat([]byte{0, 255, 1, 2}, 1<<20)
+	dest := httptest.NewServer(http.HandlerFunc(echoPayload))
+	b.Cleanup(dest.Close)
+	h := router(b, install(b, streamingConfig(b, dest.URL)))
+	b.SetBytes(int64(len(body)))
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		proxyRoundTrip(b, h, body)
+	}
+}

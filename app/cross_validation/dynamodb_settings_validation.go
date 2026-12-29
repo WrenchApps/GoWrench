@@ -33,8 +33,7 @@ func dynamoDbTableIdDuplicated(settings *connection_settings.DynamoDbConnectionS
 	var result validation.ValidateResult
 
 	if len(settings.Tables) > 0 {
-		hasIds := toHasIdSlice(settings.Tables)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(settings.Tables)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("connections.dynamodb.tables.id %v duplicated", id))

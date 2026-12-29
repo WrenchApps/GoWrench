@@ -23,8 +23,7 @@ func rateLimitDuplicatedId(rateLimits []*rate_limit_settings.RateLimitSettings) 
 	var result validation.ValidateResult
 
 	if len(rateLimits) > 0 {
-		hasIds := toHasIdSlice(rateLimits)
-		duplicateIds := duplicateIdsValid(hasIds)
+		duplicateIds := duplicateIdsValid(rateLimits)
 
 		for _, id := range duplicateIds {
 			result.AddError(fmt.Sprintf("rateLimits.id %v duplicated", id))

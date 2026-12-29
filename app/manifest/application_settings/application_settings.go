@@ -58,6 +58,7 @@ func (settings *ApplicationSettings) GetEndpointByActionId(actionId string) (*ap
 func (settings *ApplicationSettings) Valid() validation.ValidateResult {
 	var result validation.ValidateResult
 	result.Append(settings.ValidateTLSVerification())
+	result.Append(settings.ValidateStreaming())
 
 	if settings.Connections != nil {
 		result.AppendValidable(settings.Connections)

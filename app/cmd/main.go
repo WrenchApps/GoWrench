@@ -59,6 +59,10 @@ func main() {
 	}
 
 	application_settings.ApplicationSettingsStatic = applicationSetting
+	if result := applicationSetting.ValidateStreaming(); result.HasError() {
+		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+		os.Exit(1)
+	}
 	if result := applicationSetting.ValidateTLSVerification(); result.HasError() {
 		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
 		os.Exit(1)
