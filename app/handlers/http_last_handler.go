@@ -23,6 +23,9 @@ func (httpLast *HttpLastHandler) Do(ctx context.Context, wrenchContext *contexts
 		}
 	}
 
+	for name, value := range wrenchContext.SecurityHeaders {
+		header.Set(name, value)
+	}
 	w.WriteHeader(bodyContext.HttpStatusCode)
 	if bodyContext.ResponseStream != nil {
 		// Once headers are sent a gateway error cannot replace the status.

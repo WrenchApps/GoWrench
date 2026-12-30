@@ -1,0 +1,1 @@
+- [x] Stories, observable denials, compatibility and scope reviewed.

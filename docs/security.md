@@ -4,7 +4,7 @@
 
 ## JWT · jwt.yaml
 
-Set `jwksUrl` to the issuer’s key set. With API authorization configured, only routes marked `enableAnonymous: true` bypass this check.
+Protect `/private` with a signed JSON Web Token (JWT). Replace `jwksUrl` with the public key set URL of your test issuer and match `issuer`, `audiences` and `algorithm` to the tokens it issues. Only routes marked `enableAnonymous: true` bypass this check.
 
 ```yaml
 service: {name: private, version: "1"}
@@ -13,6 +13,10 @@ api:
     type: jwks
     jwksUrl: https://issuer.example.invalid/keys
     algorithm: RS256
+    issuer: https://issuer.example.invalid
+    audiences: [orders]
+    requireExpiration: true
+    clockSkewInSeconds: 30
   endpoints:
     - {route: /private, method: get, actionId: ok}
     - {route: /public, method: get, actionId: ok, enableAnonymous: true}
@@ -29,7 +33,7 @@ curl -i http://127.0.0.1:9090/private
 curl -i -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/private
 ```
 
-In Bash, set `TOKEN` to a valid test token for the configured issuer. Expect 200, 401 and 200. A route with `roles`, `scopes` or `claims` may return 403 for a valid token with insufficient permissions. The configuration requires `algorithm`. The current verification routine does not explicitly restrict JWT methods using this field. Review your issuer and audience requirements before exposing the route.
+In Bash, set `TOKEN` to a valid test token for the configured issuer. Expect 200, 401 and 200. A route with `roles`, `scopes` or `claims` may return 403 for a valid token with insufficient permissions. Review [JWT migration and mutual TLS](security-identity.md) before upgrading.
 
 ## HMAC · hmac.yaml
 

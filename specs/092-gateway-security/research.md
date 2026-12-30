@@ -1,0 +1,1 @@
+Use local JSON Schema references, verified client CA and dial-time network filtering. External decisions over HTTPS avoid bundling WAF and GeoIP databases. Redis provides atomic replay claims across replicas.

@@ -60,6 +60,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := applicationSetting.PrepareSecurity(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	if err := connections.LoadStorage(ctx, applicationSetting); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -90,7 +94,7 @@ func main() {
 			app.LogWarning("OTLP collector uses plaintext HTTP")
 		}
 	}
-	if api := applicationSetting.Api; api != nil && api.Authorization != nil && api.Authorization.JwksRefreshIntervalInSeconds != 0 {
+	if api := applicationSetting.Api; api != nil && api.Authorization != nil {
 		if result := api.Authorization.Valid(); result.HasError() {
 			fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
 			os.Exit(1)
@@ -113,6 +117,11 @@ func main() {
 	connections.LoadConnections(ctx)
 	keys_load.LoadKeys()
 	tls_load.LoadTls(ctx)
+	serverTLS, err := tls_load.ServerConfig(applicationSetting)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 
 	workerCtx, cancelWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
@@ -121,10 +130,17 @@ func main() {
 	port := getPort()
 	app.LogInfo(fmt.Sprintf("Server listen in port %s", port))
 	server := newHTTPServer(port, handlers.CaseInsensitiveMux(handler), applicationSetting.Service.HTTPFor(nil))
+	server.TLSConfig = serverTLS
 	signals, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
-	go func() { done <- server.ListenAndServe() }()
+	go func() {
+		if serverTLS != nil {
+			done <- server.ListenAndServeTLS("", "")
+			return
+		}
+		done <- server.ListenAndServe()
+	}()
 	select {
 	case err := <-done:
 		app.LogError2("HTTP server stopped", err)

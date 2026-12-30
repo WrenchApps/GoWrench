@@ -1,5 +1,10 @@
 # Versions and release notes
 
+## 1.2 acceptance testing
+
+Review [gateway policies](security-gateway.md), [schemas](security-schemas.md), [outbound HTTP](security-outbound.md) and [identity](security-identity.md). Before upgrading, match the JWT algorithm to the issuer and review whole scopes. Previously accepted mismatched methods or partial scopes will be rejected. Adjust Helm probes including /hc when enabling mTLS. Policies and schemas are optional.
+
+
 **Main documentation · latest** · [Docker images](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Official releases](https://github.com/WrenchApps/GoWrench/releases)
 
 Use **Version** beside the language link at the top of any guide. The menu lists published documentation only.

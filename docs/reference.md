@@ -1,5 +1,10 @@
 # YAML and environment
 
+## 1.2 acceptance testing
+
+Review [gateway policies](security-gateway.md), [schemas](security-schemas.md), [outbound HTTP](security-outbound.md) and [identity](security-identity.md). Before upgrading, match the JWT algorithm to the issuer and review whole scopes. Previously accepted mismatched methods or partial scopes will be rejected. Adjust Helm probes including /hc when enabling mTLS. Policies and schemas are optional.
+
+
 This reference covers HTTP endpoints and simulated responses. See the [complete example](quick-start.md).
 
 ## Service and routing

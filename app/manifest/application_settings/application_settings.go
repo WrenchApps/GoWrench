@@ -8,6 +8,7 @@ import (
 	"wrench/app/manifest/api_settings"
 	"wrench/app/manifest/key_settings"
 	"wrench/app/manifest/rate_limit_settings"
+	"wrench/app/manifest/security"
 	"wrench/app/manifest/tls_settings"
 
 	"wrench/app/manifest/connection_settings"
@@ -23,6 +24,11 @@ import (
 var ApplicationSettingsStatic *ApplicationSettings
 
 type ApplicationSettings struct {
+	SecurityPolicies []security.Policy  `yaml:"securityPolicies"`
+	APIKeys          []security.Key     `yaml:"apiKeys"`
+	Schemas          []map[string]any   `yaml:"schemas"`
+	Outbound         *security.Outbound `yaml:"outbound"`
+	gateway          *Gateway
 	Connections      *connection_settings.ConnectionSettings  `yaml:"connections"`
 	Api              *api_settings.ApiSettings                `yaml:"api"`
 	Service          *service_settings.ServiceSettings        `yaml:"service"`
@@ -59,6 +65,9 @@ func (settings *ApplicationSettings) Valid() validation.ValidateResult {
 	var result validation.ValidateResult
 	result.Append(settings.ValidateTLSVerification())
 	result.Append(settings.ValidateStreaming())
+	if _, err := settings.compileSecurity(); err != nil {
+		result.AddError(err.Error())
+	}
 
 	if settings.Connections != nil {
 		result.AppendValidable(settings.Connections)
@@ -113,6 +122,16 @@ func (settings *ApplicationSettings) Valid() validation.ValidateResult {
 
 func (settings *ApplicationSettings) Merge(toMerge *ApplicationSettings) error {
 
+	settings.gateway = nil
+	settings.SecurityPolicies = append(settings.SecurityPolicies, toMerge.SecurityPolicies...)
+	settings.APIKeys = append(settings.APIKeys, toMerge.APIKeys...)
+	settings.Schemas = append(settings.Schemas, toMerge.Schemas...)
+	if toMerge.Outbound != nil {
+		if settings.Outbound != nil {
+			return errors.New("duplicate outbound")
+		}
+		settings.Outbound = toMerge.Outbound
+	}
 	if settings.Service != nil && toMerge.Service != nil {
 		return errors.New("should be informed only once service")
 	} else {

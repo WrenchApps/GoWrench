@@ -61,6 +61,10 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Connections and external dependencies](https://wrenchapps.github.io/GoWrench/connections.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/connections.md)
 - [Object storage and provider compatibility](https://wrenchapps.github.io/GoWrench/storage.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/storage.md)
 - [Incoming authorization and outbound credentials](https://wrenchapps.github.io/GoWrench/security.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security.md)
+- [Gateway policies](https://wrenchapps.github.io/GoWrench/security-gateway.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-gateway.md)
+- [JWT and mutual TLS](https://wrenchapps.github.io/GoWrench/security-identity.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-identity.md)
+- [Request schemas](https://wrenchapps.github.io/GoWrench/security-schemas.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-schemas.md)
+- [Outbound restrictions](https://wrenchapps.github.io/GoWrench/security-outbound.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-outbound.md)
 - [Deployment checklist](https://wrenchapps.github.io/GoWrench/production.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/production.md)
 - [Defaults, limits and incompatible settings](https://wrenchapps.github.io/GoWrench/reference.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/reference.md)
 - [Diagnose configuration and runtime errors](https://wrenchapps.github.io/GoWrench/troubleshooting.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/troubleshooting.md)
@@ -72,6 +76,9 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Rename, duplicate and remove JSON fields](https://wrenchapps.github.io/GoWrench/examples/transform.yaml)
 - [Preserve and reuse a body, then encode Base64](https://wrenchapps.github.io/GoWrench/examples/encode.yaml)
 - [Echo with request size limits](https://wrenchapps.github.io/GoWrench/examples/http-limits.yaml)
+- [Local API key and security headers](https://wrenchapps.github.io/GoWrench/examples/security-gateway.yaml)
+- [Nested JSON request validation](https://wrenchapps.github.io/GoWrench/examples/security-schemas.yaml)
+- [Local constrained HTTP proxy](https://wrenchapps.github.io/GoWrench/examples/outbound-security.yaml)
 
 ## Templates requiring services, files or credentials
 
