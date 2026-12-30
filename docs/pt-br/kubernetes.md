@@ -2,7 +2,7 @@
 
 ## Instalar pelo GHCR
 
-Use Helm 3.8+ com suporte a OCI. No guia sem versão, defina CHART_VERSION com a versão exata do chart no resumo do job de publicação bem-sucedido. Guias versionados já preenchem esse valor. Use um namespace novo para este teste independente.
+Use Helm 3.8+ com suporte a OCI. Nos guias de RC e sem versão, defina CHART_VERSION com a versão exata do resumo de uma publicação bem-sucedida do chart. Só os guias oficiais preenchem esse valor. Use um namespace novo para este teste independente.
 
 ```bash
 helm upgrade --install gateway oci://ghcr.io/wrenchapps/charts/gowrench --version "$CHART_VERSION" \
@@ -12,7 +12,7 @@ kubectl -n gw-check port-forward svc/gw-gateway 8080:80
 
 Em outro terminal, execute `curl http://localhost:8080/hello` (200, `{"message":"hello"}`). Remova com `helm uninstall gateway -n gw-check`. Para usar sua API, acrescente `--set-file manifest=path/to/config.yaml`.
 
-Cada envio de imagem da RC associa Docker X.Y-rc.N ao chart X.Y.0-rc.N. Só o fluxo aprovado de release publica X.Y.0 com a imagem X.Y. O zero atende ao SemVer do Helm. PRs disponibilizam apenas um arquivo de revisão no Actions. Baixe e descompacte gowrench-chart-review e use o caminho do .tgz no lugar da referência OCI e da versão.
+O build Docker não publica charts. Quando o workflow chegar à main, use Actions → Publish RC Helm chart → Run workflow e selecione rc/X.Y. Antes, aguarde o sucesso do build Docker desse commit. O job manual associa a imagem X.Y-rc.N ao chart X.Y.0-rc.N. Até lá, use o pacote do PR. Só o fluxo aprovado de release publica X.Y.0 com a imagem X.Y. O zero atende ao SemVer do Helm. PRs disponibilizam apenas um arquivo de revisão no Actions. Baixe e descompacte gowrench-chart-review e use o caminho do .tgz no lugar da referência OCI e da versão.
 
 A publicação usa GITHUB_TOKEN com packages: write. Em caso de 403, confira as regras de criação de pacotes da organização e conceda escrita ao repositório em Manage Actions access para pacotes existentes. A visibilidade do pacote independe do repositório público. Pacotes públicos permitem download anônimo. Para pacotes privados use helm registry login ghcr.io com token clássico com read:packages via stdin.
 

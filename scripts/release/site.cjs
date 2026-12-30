@@ -53,7 +53,7 @@ function rewrite(text, version) {
   if (version.name === 'latest') return text;
   return text.replaceAll(publicRoot, publicRoot + 'versions/' + version.name + '/')
     .replaceAll('oci://ghcr.io/wrenchapps/charts/gowrench --version "$CHART_VERSION"',
-      'oci://ghcr.io/wrenchapps/charts/gowrench --version ' + version.image.replace(/^(\d+\.\d+)/, '$1.0'))
+      version.date ? 'oci://ghcr.io/wrenchapps/charts/gowrench --version ' + version.name + '.0' : '$&')
     .replaceAll('wrenchapps/wrench:latest', 'wrenchapps/wrench:' + version.image)
     .replaceAll('GoWrench latest', 'GoWrench ' + version.name)
     .replaceAll('**Main documentation · latest**', '**Documentation · ' + version.name + '**')

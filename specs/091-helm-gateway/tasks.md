@@ -6,3 +6,4 @@
 - [x] T005 [US3] Package and verify OCI charts in scripts/release and tests/helm.
 - [x] T006 [US3] Wire review artifacts, RC and approved publishing in .github/workflows.
 - [x] T007 [US3] Document GHCR in docs and verify portal and PR artifact.
+- [x] T008 [US3] Isolate manual RC publication, check branch/build guards and update bilingual portal tests.

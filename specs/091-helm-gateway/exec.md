@@ -13,3 +13,8 @@ Base origin/rc/1.2 f212400, feature/helm-gateway. No Go contract changes.
 - node --test tests/docs/*.test.cjs passed 5/5, including pinned OCI commands in both languages. go test -count=1 -v ./tests/integration -run '^TestDocs' passed with TestDocsAIIndex.
 - Downloaded the review archive from Actions run 52672153642, checked helm show chart and helm template with image 1.2-rc.124. Renamed the source chart version to review.1 to avoid confusion with RC build 1.
 - Anonymous GHCR lookup returned 403. No local package writer. The first real upload requires a push to rc/1.2 after review. Check Actions access, package visibility and anonymous pull after creation. No merge, production publication or Git tag.
+
+## Manual RC publication supersedes automatic RC upload
+- git diff origin/rc/1.2 --exit-code -- .github/workflows/build-and-deploy.yaml passed. Docker builds no longer publish charts. The first manual dispatch requires helm-rc.yaml on the default branch. Select rc/X.Y after a successful image build for that exact commit.
+- node --test tests/docs/*.test.cjs passed 6/6, including wrong ref, missing or mismatched build, RC version selection and stable pinning. Docker golang:1.26 go test -count=1 -v ./tests/integration -run '^TestDocs' passed including TestDocsAIIndex.
+- No manual dispatch, GHCR publication or promotion performed. PR archive remains available before promotion.

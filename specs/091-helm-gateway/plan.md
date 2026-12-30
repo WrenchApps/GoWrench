@@ -9,3 +9,6 @@ Run tests/helm/render.sh and tests/helm/cluster.sh in .github/workflows/ci.yaml.
 ## OCI delivery · rc/1.2, PR #120
 Reuse the existing image build number and approved release tag in build-and-deploy.yaml and release.yaml. Package from charts/gowrench, set appVersion to the exact Docker tag, add zero only for Helm SemVer. Test both paths and negative inputs in tests/helm, upload a review artifact in ci.yaml. Document installation, permissions and version mapping in both Kubernetes guides, release notes and llms.txt. The gateway manifest stays unchanged.
 Constitution review I, II, VI–VIII: no runtime changes, isolated registry credentials via stdin, package round-trip and no independent release counter.
+
+## Simplify distribution · PR #120
+Supersedes automatic RC publishing. Restore the Docker workflow, use a manual-only workflow for RC charts, keep approved publishing and PR checks. No new version input. Resolve the selected RC commit to a successful image build. Leave RC chart selection explicit in site.cjs, guides and llms.txt. Update release notes and portal tests. Constitution I, VI–VIII reviewed, no runtime changes.
