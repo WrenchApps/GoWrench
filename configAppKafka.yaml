@@ -1,7 +1,6 @@
-version: 1
-
+# Local Kafka only. / O POST publica no tópico events.test.producer.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 connections:
@@ -22,7 +21,7 @@ actions:
     kafka:
       connectionId: kafka_default
       topicName: 'events.test.producer'
-      messageKey: '{{bodyContext.currentBody.id}}'
+      messageKey: '{{bodyContext.id}}'
       headers:
-        "id": "{{bodyContext.currentBody.id}}"
+        "id": "{{bodyContext.id}}"
         "test1": "{{wrenchContext.request.headers.test1}}"

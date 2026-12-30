@@ -105,6 +105,15 @@ Path | Type
 `api.mtls.tlsId` | string
 `api.defaultSecurityPolicyId` | string
 `api.endpoints[]` | list of object
+`api.endpoints[].flow[]` | list of object
+`api.endpoints[].flow[].actionId` | string
+`api.endpoints[].flow[].if` | string
+`api.endpoints[].flow[].equals` | string
+`api.endpoints[].flow[].then[]` | list of string
+`api.endpoints[].flow[].else[]` | list of string
+`api.endpoints[].flow[].switch` | string
+`api.endpoints[].flow[].cases` | map
+`api.endpoints[].flow[].default[]` | list of string
 `api.endpoints[].schemaId` | string
 `api.endpoints[].securityPolicyId` | string
 `api.endpoints[].streamResponse` | bool

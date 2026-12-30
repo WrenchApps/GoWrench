@@ -1,7 +1,6 @@
-version: 1
-
+# Set UPSTREAM_URL. / O valor de {id} entra no caminho do destino.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 api:
@@ -16,4 +15,4 @@ actions:
     http:
       request:
         method: get
-        url: 'https://webhook.site/cd44a117-31e6-4755-93dd-b2a6105c9541?/{{wrenchContext.request.uri.params.id}}'
+        url: "{{UPSTREAM_URL}}/transactions/{{wrenchContext.request.uri.params.id}}"

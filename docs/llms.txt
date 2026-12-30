@@ -8,7 +8,7 @@
 
 1. Identify the method, route, sample input, expected output and external dependencies. For an existing project preserve unrelated settings. Confirm the installed version if behavior depends on it. These pages track the published portal. Never infer the GoWrench version from service.version.
 2. Open the closest YAML example below. Check exact case and types in the field index, then confirm constraints in the relevant guide. Prefer existing actions and maps. If a feature cannot be verified, say what is missing instead of inventing fields.
-3. Use actionId for one action or flowActionId for an ordered list. Each ID must resolve. Keep credentials outside YAML using environment placeholders. Distinguish startup variables such as "{{SERVICE_NAME}}" from request expressions such as "{{bodyContext.id}}". Never ask for live secrets.
+3. Use actionId for one action or flowActionId for an ordered list. For branches use flow instead, with if/then/else or switch/cases/default. Each ID must resolve. Keep credentials outside YAML using environment placeholders. Distinguish startup variables such as "{{SERVICE_NAME}}" from request expressions such as "{{bodyContext.id}}". Never ask for live secrets.
 4. Return a complete YAML file or a focused edit for an existing manifest. Include prerequisites, environment variable names, a curl request, expected status and body, and one failure case. Cite the files used. Label untested assumptions. Do not claim a test ran without output.
 5. Verify in an isolated environment. Check /hc and exercise the actual route. For external writes, use a disposable service and explicit permission. If links cannot be opened, ask for the relevant guide and redacted YAML.
 
@@ -50,6 +50,7 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 ## Guides
 
 - [Versions and release notes](https://wrenchapps.github.io/GoWrench/releases.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/releases.md)
+- [Maintainer publishing steps](https://wrenchapps.github.io/GoWrench/maintainers.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/maintainers.md)
 
 - [First API and Docker](https://wrenchapps.github.io/GoWrench/quick-start.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/quick-start.md)
 - [Request lifecycle](https://wrenchapps.github.io/GoWrench/architecture.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/architecture.md)
@@ -74,6 +75,7 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 
 - [Static GET response](https://wrenchapps.github.io/GoWrench/examples/hello.yaml)
 - [Two actions and a response header](https://wrenchapps.github.io/GoWrench/examples/flow.yaml)
+- [Local conditional routing by body and header](https://wrenchapps.github.io/GoWrench/examples/decisions.yaml)
 - [Rename, duplicate and remove JSON fields](https://wrenchapps.github.io/GoWrench/examples/transform.yaml)
 - [YAML examples by goal and dependency](https://wrenchapps.github.io/GoWrench/examples.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/examples.md)
 - [Local expressions tutorial · nested JSON, headers, ?? and ???](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml)

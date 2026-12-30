@@ -5,9 +5,11 @@
 <a href="#/quick-start">Build my first API →</a>
 </div>
 
+**[Release notes](releases.md)** · [Choose an example](examples.md) · [Try conditional flows](flow.md)
+
 **Using an AI assistant?** [Copy a starter prompt](ai.md) or share [llms.txt](https://wrenchapps.github.io/GoWrench/llms.txt) with your request.
 
-[Public image on Docker Hub](https://hub.docker.com/r/wrenchapps/wrench) · [Try without building](quick-start.md) · [latest · Versions and release notes](releases.md)
+[Public image on Docker Hub](https://hub.docker.com/r/wrenchapps/wrench) · [Try without building](quick-start.md)
 
 ## What would you like to do?
 

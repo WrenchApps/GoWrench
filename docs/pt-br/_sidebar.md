@@ -1,12 +1,14 @@
 - **Comece aqui**
   - [Visão geral](/pt-br/)
-  - [Versões e notas de versão](/pt-br/releases)
   - [Configurar com IA](/pt-br/ai)
   - [Sua primeira API](/pt-br/quick-start)
   - [Exemplos YAML](/pt-br/examples)
   - [Ciclo da requisição](/pt-br/architecture)
-  - [Encadear duas actions](/pt-br/flow)
+  - [Fluxos e decisões](/pt-br/flow)
   - [Receitas executáveis](/pt-br/recipes)
+
+- **Versões**
+  - [Notas de versão](/pt-br/releases)
 
 - **Configure**
   - [Como montar o YAML](/pt-br/configuration)
@@ -26,3 +28,4 @@
   - [Kubernetes · Helm](/pt-br/kubernetes)
   - [Referência técnica](/pt-br/reference)
   - [Solução de problemas](/pt-br/troubleshooting)
+  - [Publicação para mantenedores](/pt-br/maintainers)

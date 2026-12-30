@@ -1,0 +1,1 @@
+Endpoint.flow é uma lista de passos. Cada passo tem um actionId ou uma única decisão. if compara com equals (padrão true), switch usa cases. Ramos são listas ordenadas de IDs com continuação comum. Estado e comparação pertencem à requisição.

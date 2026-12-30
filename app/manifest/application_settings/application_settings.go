@@ -43,7 +43,7 @@ type ApplicationSettings struct {
 
 func (settings *ApplicationSettings) GetActionById(actionId string) (*action_settings.ActionSettings, error) {
 	for _, action := range settings.Actions {
-		if action.Id == actionId {
+		if action != nil && action.Id == actionId {
 			return action, nil
 		}
 	}
@@ -65,6 +65,7 @@ func (settings *ApplicationSettings) Valid() validation.ValidateResult {
 	var result validation.ValidateResult
 	result.Append(settings.ValidateTLSVerification())
 	result.Append(settings.ValidateStreaming())
+	result.Append(settings.validateFlowReferences())
 	if _, err := settings.compileSecurity(); err != nil {
 		result.AddError(err.Error())
 	}

@@ -1,7 +1,6 @@
-version: 1
-
+# Use an isolated Redis. / Envie o header partner-key para identificar o cliente.
 service:
-  name: "my-app-otel-test"
+  name: "demoratelimit"
   version: 1.0.0
   otel:
     enable: false
@@ -9,18 +8,12 @@ service:
     traceConsoleExport: false
     collectorUrl: "localhost:4318"
 
-keys:
-  - id: private_carat
-    privateRsaKeyDERBase64: '{{PRIVATE_KEY_BASE64}}'
-
 connections:
   redis:
   - id: redis_default
-    tls: '{{REDIS_TLS}}'
-    addresses: 
+    tls: false
+    addresses:
     - 'localhost:6379'
-    #password: 123456
-    #db: 0
 
 rateLimits:
   - id: rate_limit_1
@@ -28,8 +21,8 @@ rateLimits:
     routeEnabled: true
     keys:
     - "{{wrenchContext.request.headers.partner-key}}"
-    - "{{wrenchContext.request.token.claims.test-claim}}"
-    #requestsPerSecond: 1
+    # -1 disables the other window. / Desative a janela por segundo.
+    requestsPerSecond: -1
     requestsPerMinute: 5
     burstLimit: 3
 
@@ -43,8 +36,8 @@ api:
 actions:
   - id: mock_mirror
     type: httpRequestMock
-    contentType: application/json
     http:
       mock:
+        contentType: application/json
         statusCode: "{{wrenchContext.response.httpStatusCode}}"
         mirrorBody: true

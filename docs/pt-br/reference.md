@@ -17,6 +17,7 @@ Esta referência cobre endpoints HTTP e respostas simuladas. Veja o [exemplo com
 | `method` | Em rotas comuns, use get, post, put, patch ou delete. |
 | `actionId` | ID de uma única action. |
 | `flowActionId` | Lista ordenada de IDs em lugar de actionId. |
+| `flow` | Lista de passos com decisões. Veja [fluxos e decisões](flow.md). Use no lugar de `actionId` ou `flowActionId`. |
 | `isProxy` | Quando ativo, omita method e aponte actionId para uma action httpRequest. |
 | `actions[].id` | Identificador único usado pelo endpoint. |
 | `actions[].type` | Use httpRequestMock para simular uma resposta. |

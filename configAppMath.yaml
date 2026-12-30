@@ -1,5 +1,4 @@
-version: 1
-
+# POST /api/math with {"budget":{"value":4}}. / Resultado esperado: -3. PORT=9090.
 service:
   name: "math-test"
   version: 1.0.0
@@ -31,7 +30,7 @@ actions:
     http:
       request:
         method: post
-        url: 'http://localhost:{{PORT}}/api/mock'
+        url: 'http://127.0.0.1:{{PORT}}/api/mock'
 
 contract:
   maps:

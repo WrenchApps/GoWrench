@@ -1,7 +1,6 @@
-version: 1
-
+# Set NATS_SERVER_ADDRESS. / Prepare um stream para events.test.publish.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 connections:

@@ -1,7 +1,6 @@
-version: 1
-
+# Use PORT=9090. / Monte test.json no caminho indicado para a leitura inicial.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 api:
@@ -10,10 +9,10 @@ api:
     - route: /api/file
       method: get
       actionId: read_json_file
-    
+
     - route: /api/json
       method: get
-      flowActionId: 
+      flowActionId:
       - api_json_mapped
       - api_json_mapped_from_status
 
@@ -30,14 +29,14 @@ actions:
   - id: read_json_file
     type: fileReader
     file:
-      path: ../.././test.json
+      path: ../../test.json
 
   - id: api_json_mapped
     type: httpRequest
     http:
       request:
         method: get
-        url: 'http://localhost:{{PORT}}/api/file'
+        url: 'http://127.0.0.1:{{PORT}}/api/file'
 
   - id: api_json_mapped_from_status
     type: httpRequest
@@ -46,9 +45,8 @@ actions:
         headers:
           "x-original-status-code": "{{wrenchContext.response.httpStatusCode}}"
         method: post
-        url: 'http://localhost:{{PORT}}/api/mapped/{{bodyContext.payment.status}}'
+        url: 'http://127.0.0.1:{{PORT}}/api/mapped/{{bodyContext.payment.status}}'
 
-    
   - id: api_json_mapped_final_success
     type: httpRequestMock
     http:
@@ -60,7 +58,6 @@ actions:
       after:
         contractMapId: api_json_mapped_final_success_map
 
-
   - id: api_json_mapped_final_error
     type: httpRequestMock
     http:
@@ -71,26 +68,23 @@ actions:
     trigger:
       after:
         contractMapId: api_json_mapped_final_error_map
-        
-   
+
 contract:
   maps:
 
   - id: api_json_mapped_final_success_map
     sequence:
     - new
-    # - parse
-    # - format
-    # - concatenate
+    - parse
+    - format
+    - concatenate
     new:
-    # ?? when is null, it will use the next value in the list
-    # ??? when is null or empty, it will use the next value in the list
-    # - "status:success"
+
     - "createAt:{{payment2}}??{{payment.authorizer_date}}"
     - "createAt2:{{payment2.authorizer_date}}??{{payment.authorizer_date}}"
     - "createAt3:{{payment2.authorizer_date}}??0001-01-01T00:00:00Z"
     - "createAt4:{{payment.authorizer_date}}??0001-01-01T00:00:00Z"
-    - "createAt5:{{payment2.authorizer_date}}??{{time 2006-02-01 15:04:05}}"
+    - "createAt5:{{payment2.authorizer_date}}??{{time 2006-01-02 15:04:05}}"
     - "id:{{payment2.id}}??{{uuid}}"
     parse:
       toDate:
@@ -100,7 +94,6 @@ contract:
       - "payment.authorizer_date:yyyy-MM-ddTHH:mm:ss"
     concatenate:
       - "payment.authorizer_date:-03:00"
-
 
   - id: api_json_mapped_final_error_map
     sequence:

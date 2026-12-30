@@ -1,7 +1,6 @@
-version: 1
-
+# Replay the same body. / Repita o corpo em /api/mock usando Redis de teste.
 service:
-  name: "my-app-otel-test"
+  name: "demoidemp"
   version: 1.0.0
   otel:
     enable: false
@@ -12,10 +11,8 @@ service:
 connections:
   redis:
   - id: redis_default
-    addresses: 
+    addresses:
     - '{{REDIS_CONNECTION}}'
-    #password: 123456
-    #db: 0
 
 idemps:
   - id: idemp_1

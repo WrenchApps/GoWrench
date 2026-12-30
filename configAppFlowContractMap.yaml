@@ -1,10 +1,8 @@
-version: 1
-
+# The mock returns 400 on purpose. / O segundo passo trata a falha simulada.
 service:
-  name: "my-app-otel-test"
+  name: "demoflowcontractmap"
   version: 1.0.0
-  # hideBodyLogs: true
-    
+
 api:
   endpoints:
     - route: /api/test
@@ -30,14 +28,13 @@ api:
       actionId: mock_mirrorGeneral
 
 actions:
-  
 
   - id: http_request
     type: httpRequest
     http:
       request:
         method: post
-        url: 'http://127.0.0.1:9092/api/mock'
+        url: 'http://127.0.0.1:9090/api/mock'
 
   - id: mock_mirror
     type: httpRequestMock
@@ -55,7 +52,7 @@ actions:
         headers:
           "x-original-status-code": "{{wrenchContext.response.httpStatusCode}}"
         method: post
-        url: 'http://127.0.0.1:9092/route/{{wrenchContext.response.httpStatusCode}}'
+        url: 'http://127.0.0.1:9090/route/{{wrenchContext.response.httpStatusCode}}'
 
   - id: mock_mirror500
     type: httpRequestMock
@@ -89,7 +86,6 @@ actions:
         contentType: application/json
         statusCode: "{{wrenchContext.request.headers.x-original-status-code}}"
         mirrorBody: true
-
 
 contract:
   maps:

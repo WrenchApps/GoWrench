@@ -97,6 +97,8 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 					h.uploadLimit = firstHandler.MaxRequestBodySize
 				}
 			}
+		} else if endpoint.Flow != nil {
+			currentHandler = buildFlow(currentHandler, endpoint.Flow, settings, breakers)
 		} else {
 			for _, actionId := range endpoint.FlowActionID {
 				action, _ := settings.GetActionById(actionId)

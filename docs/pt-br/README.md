@@ -5,9 +5,11 @@
 <a href="#/pt-br/quick-start">Criar minha primeira API →</a>
 </div>
 
+**[Notas de versão](releases.md)** · [Escolha um exemplo](examples.md) · [Experimente fluxos condicionais](flow.md)
+
 **Vai usar uma IA?** [Copie um exemplo de pedido](ai.md) ou envie o [llms.txt](https://wrenchapps.github.io/GoWrench/llms.txt) junto com a sua ideia.
 
-[Imagem pública no Docker Hub](https://hub.docker.com/r/wrenchapps/wrench) · [Testar sem compilar](quick-start.md) · [latest · Versões e notas de versão](releases.md)
+[Imagem pública no Docker Hub](https://hub.docker.com/r/wrenchapps/wrench) · [Testar sem compilar](quick-start.md)
 
 ## O que você quer fazer?
 
