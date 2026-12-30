@@ -27,7 +27,7 @@ as falhas encontradas e reserve correções de comportamento para uma mudança p
 ## Documentação para pessoas
 
 Escreva primeiro para quem vai usar o GoWrench, inclusive quem acabou de chegar.
-Mantenha os mesmos exemplos acessíveis a assistentes pelo índice abaixo.
+Use a linguagem de quem quer resolver uma tarefa. Evite abrir o guia com uma lista de campos ou com instruções para uma IA.
 
 - Comece pelo resultado que a pessoa vai obter. Mostre o caminho mais curto com
   um exemplo que ela possa copiar, executar e conferir.
@@ -42,11 +42,11 @@ Mantenha os mesmos exemplos acessíveis a assistentes pelo índice abaixo.
 - Revise o guia em PT-BR e EN seguindo os passos como uma pessoa sem acesso ao
   código interno. Ela consegue explicar o resultado e adaptar o exemplo à própria API?
 
-## Acesso por assistentes
+## Manutenção do índice técnico
 
-Projete a documentação para que alguém possa indicar apenas `docs/llms.txt` e descrever
-o resultado desejado. O assistente deve conseguir localizar o contrato e um exemplo
-verificado sem executar JavaScript ou acessar o código interno.
+O documento principal é o guia para pessoas. Atualize `docs/llms.txt` a partir dele.
+O índice é auxiliar. Ele não determina a linguagem, a estrutura, a navegação ou
+a ordem dos exemplos no portal.
 
 - Para cada mudança de uso, atualize no mesmo PR os guias PT-BR e EN, o índice
   `docs/llms.txt` e os exemplos afetados. Use URLs diretas de Markdown e YAML.

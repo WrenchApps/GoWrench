@@ -20,3 +20,4 @@ Base origin/rc/1.2 f212400, feature/helm-gateway. No Go contract changes.
 - No manual dispatch, GHCR publication or promotion performed. PR archive remains available before promotion.
 T009 · Removidos os dois parágrafos em EN e PT-BR. go test -count=1 -v ./tests/integration -run '^TestDocs' em Docker Go 1.26 passou incluindo TestDocsAIIndex. node --test tests/docs/release.test.cjs passou (4/4). Sem alterações operacionais ou testes de cluster.
 T010 · AGENTS.md e backlog.md atualizados. Demonstração mantida. go test -count=1 -v ./tests/integration -run '^TestDocs' passou em Docker Go 1.26, incluindo TestDocsAIIndex. Revisão do tutorial e teste em cluster pendentes.
+T010 · A orientação final estabelece que o índice técnico deriva dos guias e não orienta a escrita ou a navegação.
