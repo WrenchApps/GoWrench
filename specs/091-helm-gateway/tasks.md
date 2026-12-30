@@ -9,4 +9,5 @@
 - [x] T008 [US3] Isolate manual RC publication, check branch/build guards and update bilingual portal tests.
 - [x] T009 [US4] Remover instruções administrativas nos dois guias e validar documentação versionada.
 - [x] T010 [US5] Registrar critérios de escrita e priorizar revisão futura do exemplo Helm.
-Pendência de US5 em [backlog.md](backlog.md).
+Histórico de US5 em [backlog.md](backlog.md).
+- [x] T011 [US6] Simplificar caminho principal, separar simulação, conferir Helm e portais.

@@ -16,3 +16,4 @@ US4 · O leitor passa da instalação pelo GHCR ao teste local sem instruções 
 
 ## US5 · Orientação para guias futuros
 Quem escreve um guia encontra em AGENTS.md critérios para ensinar uma pessoa a executar e conferir o exemplo. Manter a demonstração Helm e registrar sua revisão didática como pendência.
+US6 · A pessoa instala pelo chart local, verifica /hello e escolhe entre configurar sua API ou simular dois serviços. Consegue identificar os recursos e encerrar o teste.
