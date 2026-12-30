@@ -7,3 +7,4 @@
 
 ## Requisitos e limites
 Guias equivalentes em PT-BR e EN, respostas HTTP verificadas, sem serviços externos. Documentar limitações de listas e campos intermediários. Nenhuma mudança no motor, migração ou compromisso de versão para a fila.
+4. P1 · Encontrar todos os exemplos publicados por objetivo e pré-requisito, copiar um YAML comentado e verificar o resultado. Auditar exemplos da raiz separadamente e priorizar manutenção.

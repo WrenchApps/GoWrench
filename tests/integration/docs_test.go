@@ -185,3 +185,15 @@ func TestDocsExpressions(t *testing.T) {
 		}
 	}
 }
+
+func TestDocsExampleCatalog(t *testing.T) {
+	for _, lang := range []string{"", "pt-br/"} {
+		page := lang + "examples.md"
+		links := readDoc(t, page)
+		for _, file := range docFiles(t, "examples/*.yaml") {
+			if !strings.Contains(links, "](https://wrenchapps.github.io/GoWrench/examples/"+file+")") {
+				t.Errorf("%s is missing %s", page, file)
+			}
+		}
+	}
+}

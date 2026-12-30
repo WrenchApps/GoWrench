@@ -3,6 +3,7 @@
   - [Versions and release notes](/releases)
   - [Configure with AI](/ai)
   - [Your first API](/quick-start)
+  - [YAML examples](/examples)
   - [Request lifecycle](/architecture)
   - [Chain two actions](/flow)
   - [Runnable recipes](/recipes)

@@ -13,6 +13,7 @@ contract:
   maps:
     - id: profile
       new:
+        # ??? skips empty text. / ?? preserva texto vazio na linha raw.
         - "display:{{bodyContext.user.name}}???guest"
         - "raw:{{user.name}}??guest"
         - "channel:{{wrenchContext.request.headers.X-Channel}}???web"

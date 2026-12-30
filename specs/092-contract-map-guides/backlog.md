@@ -17,3 +17,8 @@ Fila proposta em ordem de entrega, sem versão atribuída. As caixas representam
 - [ ] CM08 Prototipar operações ordenadas com parâmetros estruturados e repetição explícita. Comparar com sequence em exemplos equivalentes, definir incompatibilidades e validar manifests legados antes de propor YAML público.
 
 Cada entrega exige especificação própria, testes HTTP, guias PT-BR e EN, exemplo verificado, índice e notas da RC escolhida.
+
+## Exemplos YAML · próxima rodada de documentação
+- [ ] EX01 Revisar os 17 configApp*.yaml da raiz. Verificar consumidores antes de mover arquivos. Migrar chaves desconhecidas, corrigir as quatro falhas adicionais descritas em exec.md e testar a leitura estrita em CI.
+- [ ] EX02 Agrupar por objetivo e escolher um exemplo canônico por caso. Priorizar mapas, cálculos e parâmetros de rota. Vincular os equivalentes antigos ao catálogo e manter os caminhos usados pelos testes.
+- [ ] EX03 Comentar os 12 modelos com dependências. Explicar variáveis, campos a trocar e efeitos externos. Incluir comando mínimo, resposta e falha comum nos dois idiomas. Testar com dependências descartáveis antes de marcar como executável.

@@ -20,6 +20,7 @@ contract:
   maps:
     - id: profile
       new:
+        # ??? skips empty text. / ?? preserva texto vazio na linha raw.
         - "display:{{bodyContext.user.name}}???guest"
         - "raw:{{user.name}}??guest"
         - "channel:{{wrenchContext.request.headers.X-Channel}}???web"
@@ -113,6 +114,7 @@ actions:
 contract:
   maps:
     - id: public
+      # Copy id before cleanup. / O duplicate usa o id criado pelo rename.
       sequence: [rename, duplicate, remove]
       rename: ["code:id"]
       duplicate: ["id:reference"]

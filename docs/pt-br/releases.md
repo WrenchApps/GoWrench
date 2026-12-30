@@ -1,6 +1,6 @@
 # Versões e notas de versão
 
-**Guia de configuração 1.2** · [Teste expressões e mapas localmente](maps.md) com JSON, headers e valores alternativos. Sem mudança de comportamento.
+**Guia de configuração 1.2** · [Teste expressões e mapas localmente](maps.md) com JSON, headers e valores alternativos. Consulte os [exemplos YAML](examples.md) por objetivo e pré-requisito.
 
 **Documentação da main · latest** · [Imagens Docker](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Releases oficiais](https://github.com/WrenchApps/GoWrench/releases)
 

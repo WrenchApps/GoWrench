@@ -1,6 +1,6 @@
 # Versions and release notes
 
-**1.2 configuration guide** · [Try expressions and maps locally](maps.md) with JSON, headers and fallbacks. Runtime behavior is unchanged.
+**1.2 configuration guide** · [Try expressions and maps locally](maps.md) with JSON, headers and fallbacks. Browse [YAML examples](examples.md) by goal and prerequisite.
 
 **Main documentation · latest** · [Docker images](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Official releases](https://github.com/WrenchApps/GoWrench/releases)
 
