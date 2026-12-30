@@ -1,4 +1,4 @@
 - [x] T001 US1 Organizar releases, menus e histórico nos dois idiomas.
 - [x] T002 US2 Sanear e catalogar os 17 manifests e guardar validação em CI.
 - [x] T003 US3 Configurar, validar e executar decisões, cobrir HTTP e regressões.
-- [ ] T004 Publicar tutorial, índices, notas, evidências e PR único.
+- [x] T004 Publicar tutorial, índices, notas, evidências e PR único.
