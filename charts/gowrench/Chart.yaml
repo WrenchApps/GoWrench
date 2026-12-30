@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gowrench
+description: Route HTTP requests to internal Services with GoWrench
+version: 1.2.0-rc.1
+appVersion: "1.2-rc.124"
+kubeVersion: ">=1.23.0-0"

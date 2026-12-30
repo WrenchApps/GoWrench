@@ -39,6 +39,8 @@ Cada RC lista os PRs mesclados na sua branch e presentes no commit da imagem. Os
 
 ### latest · Alterações ainda sem versão oficial
 
+RC 1.2 · [Chart Helm para Kubernetes](kubernetes.md) com duas réplicas, Service privado por padrão e opções de LoadBalancer, Ingress e HPA. Sem migração de manifesto.
+
 - **Documentação** — [Configuração com IA](ai.md) e exemplo Docker sem compilação local.
 - **Homologação** — CI e regressão em pushes de RC. Imagens de RC ganham tags próprias.
 - **Migração** — Os manifests permanecem compatíveis. Para testar uma RC, troque `latest` pela tag da execução correspondente.

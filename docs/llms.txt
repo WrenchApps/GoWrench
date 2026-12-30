@@ -86,3 +86,7 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [MinIO with S3 provider validation](https://wrenchapps.github.io/GoWrench/examples/storage-s3.yaml)
 - [Files, variables, hash and signature](https://wrenchapps.github.io/GoWrench/examples/files.yaml)
 - [TLS policy, HTTP limits, circuit breaker and telemetry](https://wrenchapps.github.io/GoWrench/examples/production.yaml)
+
+## Kubernetes · Helm (RC 1.2)
+
+[English](https://wrenchapps.github.io/GoWrench/kubernetes.md) · [Português](https://wrenchapps.github.io/GoWrench/pt-br/kubernetes.md) · [Two internal Services](https://wrenchapps.github.io/GoWrench/examples/kubernetes.yaml)

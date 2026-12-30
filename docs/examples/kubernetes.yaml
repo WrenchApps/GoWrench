@@ -1,0 +1,23 @@
+service:
+  name: gateway
+  version: 1.0.0
+api:
+  endpoints:
+    - {route: /orders, isProxy: true, actionId: orders}
+    - {route: /payments, method: post, actionId: payments}
+actions:
+  - id: orders
+    type: httpRequest
+    http:
+      request:
+        url: http://orders:8080
+      response:
+        mapResponseHeaders: ["X-Backend:X-Backend"]
+  - id: payments
+    type: httpRequest
+    http:
+      request:
+        method: post
+        url: http://payments:8080/
+      response:
+        mapResponseHeaders: ["X-Backend:X-Backend"]

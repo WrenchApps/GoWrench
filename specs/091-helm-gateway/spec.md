@@ -1,0 +1,11 @@
+# Kubernetes gateway (#118)
+Branch feature/helm-gateway, RC 1.2
+
+## US1 P1
+An operator installs two replicas and exposes one Service. GET /orders/42?expand=items reaches orders at /42?expand=items. POST /payments reaches payments at / with its body. Verify selected headers and status. Backends remain private.
+
+## US2 P2
+An operator changes the manifest, rolls pods under traffic and removes the release. Invalid configuration must not receive traffic. Verify readiness and in-flight responses. Support existing Secrets, optional Ingress and CPU scaling.
+
+## Success
+Both routes pass through a single address. No client redirect or cluster API credentials are required. Document provider prerequisites and state limits in both languages. Discovery and live reload are deferred.

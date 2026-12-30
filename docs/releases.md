@@ -39,6 +39,8 @@ Each RC lists PRs merged into its branch and included in the image commit. Title
 
 ### latest · Unreleased changes
 
+RC 1.2 · [Kubernetes Helm chart](kubernetes.md) with two replicas, a private Service by default and optional LoadBalancer, Ingress and HPA. No manifest migration.
+
 - **Documentation** — [Configure with AI](ai.md) and try Docker without a local build.
 - **Acceptance testing** — CI and regression on RC pushes. RC images get separate tags.
 - **Migration** — Existing manifests remain compatible. When testing an RC, replace `latest` with the corresponding run tag.
