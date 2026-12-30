@@ -1,6 +1,6 @@
 # Your first API
 
-Build a local endpoint with a predictable response. You need Docker running with Linux containers and a terminal at the root of the GoWrench repository. No database or credentials are required.
+Use Docker with Linux containers. Save the YAML below as `hello.yaml` in an empty directory or [download it](https://wrenchapps.github.io/GoWrench/examples/hello.yaml). Open a terminal there.
 
 ## 1. Inspect the manifest
 
@@ -27,14 +27,16 @@ actions:
         body: '{"message":"Hello, GoWrench!"}'
 ```
 
-## 2. Build and run
+## 2. Run the public image
 
-Run these commands in Bash or PowerShell. The first builds the image from the checked-out source. The second mounts the YAML read-only and exposes the service on the local machine.
+In Bash or PowerShell, use the [Docker Hub image](https://hub.docker.com/r/wrenchapps/wrench/tags). Tag `latest` follows `main`. See [versions and release notes](releases.md).
 
 ```bash
-docker build -t gowrench:local .
-docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/hello.yaml -v "${PWD}/docs/examples/hello.yaml:/hello.yaml:ro" gowrench:local
+docker pull wrenchapps/wrench:latest
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/hello.yaml -v "${PWD}/hello.yaml:/hello.yaml:ro" wrenchapps/wrench:latest
 ```
+
+Run the other recipes from the repository root with this same public image.
 
 ## 3. Check the response
 

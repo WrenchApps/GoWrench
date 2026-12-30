@@ -1,5 +1,7 @@
 - **Comece aqui**
   - [Visão geral](/pt-br/)
+  - [Versões e notas de versão](/pt-br/releases)
+  - [Configurar com IA](/pt-br/ai)
   - [Sua primeira API](/pt-br/quick-start)
   - [Ciclo da requisição](/pt-br/architecture)
   - [Encadear duas actions](/pt-br/flow)
