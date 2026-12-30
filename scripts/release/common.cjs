@@ -1,7 +1,16 @@
 const { execFileSync } = require('node:child_process');
 
+const { existsSync } = require('node:fs');
+const tools = process.platform === 'win32'
+  ? { git: 'C:/Program Files/Git/cmd/git.exe', gh: 'C:/Program Files/GitHub CLI/gh.exe' }
+  : { git: '/usr/bin/git', gh: existsSync('/usr/bin/gh') ? '/usr/bin/gh' : '/usr/local/bin/gh' };
+
+function bytes(command, ...args) {
+  return execFileSync(tools[command], args, { maxBuffer: 32 * 1024 * 1024 });
+}
+
 function run(command, ...args) {
-  return execFileSync(command, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).trim();
+  return bytes(command, ...args).toString('utf8').trim();
 }
 
 function api(path) {
@@ -31,4 +40,4 @@ function successfulBuild(branch) {
   return api(query + encodeURIComponent(branch)).workflow_runs[0];
 }
 
-module.exports = { run, api, pages, mergedNotes, successfulBuild, escapeTitle };
+module.exports = { bytes, run, api, pages, mergedNotes, successfulBuild, escapeTitle };

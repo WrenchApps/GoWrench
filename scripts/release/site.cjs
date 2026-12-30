@@ -1,7 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { run, pages, mergedNotes, successfulBuild } = require('./common.cjs');
+const { bytes, run, pages, mergedNotes, successfulBuild } = require('./common.cjs');
 
 const publicRoot = 'https://wrenchapps.github.io/GoWrench/';
 const output = '_site';
@@ -34,7 +33,7 @@ function copyDocs(sha, dir) {
     if (!/^docs\/[a-zA-Z0-9_./-]+$/.test(file) || file.includes('..')) throw new Error('Unexpected docs path');
     const dest = path.join(dir, file.slice(5));
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, execFileSync('git', ['show', sha + ':' + file], { maxBuffer: 16 * 1024 * 1024 }));
+    fs.writeFileSync(dest, bytes('git', 'show', sha + ':' + file));
   }
   return files.map(f => f.slice(5));
 }
@@ -57,7 +56,7 @@ function rewrite(text, version) {
     .replaceAll('GoWrench latest', 'GoWrench ' + version.name)
     .replaceAll('**Main documentation · latest**', '**Documentation · ' + version.name + '**')
     .replaceAll('**Documentação da main · latest**', '**Documentação · ' + version.name + '**')
-    .replaceAll('latest ·', version.name + ' ·');
+    .replaceAll('[latest ·', '[' + version.name + ' ·');
 }
 
 function notesPage(text, version, catalog, pt) {

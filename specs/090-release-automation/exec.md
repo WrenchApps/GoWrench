@@ -4,3 +4,4 @@
 - O comparador inicialmente não incluía storage no arquivo de compilação. Incluído o pacote e reexecutado tests/versions/compare.ps1 com -OriginalExamples. Oito respostas iguais na base.
 - node --test tests/docs/*.test.cjs passou em cinco casos (incluindo portal montado com três versões simuladas). Cinco TestDocs passaram em Go 1.26 Docker.
 - Limites — a prévia da RC fica como artefato até a promoção à main. Pages está em main/docs. Migrar para Actions após promoção. Produção exige revisores em production, ambiente ainda ausente. Nenhuma publicação oficial, aprovação ou troca de configuração externa nesta execução.
+- Commit eda3f7d comparado com bcd0e28. Oito respostas iguais localmente e na CI, mas o PowerShell no Linux falhou ao remover binários do Docker. Usar File.Delete na pasta privada. Sonar pediu permissões por job e caminhos fixos para ferramentas. Actionlint e testes Node passaram após ajustes.

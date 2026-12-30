@@ -16,10 +16,7 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-  actions: read
-  pull-requests: read
+permissions: {}
 
 concurrency:
   group: official-release
@@ -27,6 +24,10 @@ concurrency:
 
 jobs:
   verify:
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:

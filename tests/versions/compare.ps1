@@ -32,7 +32,8 @@ try {
 } finally {
     foreach ($file in 'Baseline','Candidate','Baseline.tar','Candidate.tar','hello.yaml','flow.yaml') {
         $path = Join-Path $tmp.FullName $file
-        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+        # Unlink inside our private directory without changing Docker-owned file attributes.
+        [IO.File]::Delete($path)
     }
     [IO.Directory]::Delete($tmp.FullName)
 }
