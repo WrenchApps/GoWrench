@@ -12,6 +12,24 @@ permissions:
   contents: read
 
 jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the portal and release rules
+        run: node --test tests/docs/*.test.cjs
+      - name: Compare baseline HTTP contracts
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          $base = $env:BASE_SHA
+          if (!$base -or $base -match '^0+$') { $base = 'origin/main' }
+          ./tests/versions/compare.ps1 -Baseline $base -Candidate HEAD -OriginalExamples
+
   test:
     runs-on: ubuntu-latest
 

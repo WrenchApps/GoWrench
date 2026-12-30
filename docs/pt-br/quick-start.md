@@ -29,7 +29,7 @@ actions:
 
 ## 2. Execute a imagem pública
 
-No Bash ou PowerShell, use a [imagem do Docker Hub](https://hub.docker.com/r/wrenchapps/wrench/tags). A tag `latest` acompanha a `main`. Veja [versões e notas](releases.md).
+No Bash ou PowerShell, use a [imagem do Docker Hub](https://hub.docker.com/r/wrenchapps/wrench/tags). O comando usa a imagem deste guia. Veja [versões e notas](releases.md).
 
 ```bash
 docker pull wrenchapps/wrench:latest

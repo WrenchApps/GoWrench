@@ -68,6 +68,7 @@ Isso inclui alterações de comportamento, valores padrão, validações, erros 
   Depois da promoção, sincronize a nova base estável com as RCs posteriores.
 - Use apenas major.minor, sem releases de patch. Para urgências, prepare a próxima
   minor a partir da estável e propague a correção às RCs aplicáveis.
+- Cada RC mantém suas próprias notas PT-BR e EN. Use títulos de PR descritivos. Registre migrações e incompatibilidades nos guias da RC no mesmo PR. O Pages agrega apenas PRs incorporados à revisão publicada.
 - Mantenha as notas em `docs/releases.md` e `docs/pt-br/releases.md`. Ao versionar os guias, substitua `latest` pela tag Docker da versão documentada nos exemplos e no `llms.txt`. Na promoção,
   registre data, tag, imagem e links para a documentação da versão.
 - Publique uma versão oficial somente com autorização explícita do mantenedor.
@@ -77,7 +78,7 @@ Isso inclui alterações de comportamento, valores padrão, validações, erros 
 
 Em branches com o workflow atualizado, pushes para `rc/*` publicam somente
 `wrenchapps/wrench:X.Y-rc.N` para `rc/X.Y`, com N igual ao número da execução.
-A `main` mantém `latest` nos exemplos e na imagem, além da tag numérica. A tag Git `vX.Y` publica a imagem `X.Y`.
+A `main` mantém `latest` nos exemplos e na imagem, além da tag numérica. O fluxo `Publish approved release` promove a imagem testada para `X.Y` e cria a tag `vX.Y`. Não publique tags manualmente.
 Antes de criar uma RC, confira o workflow da base. Versões anteriores ainda publicam
 `latest` em pushes de RC.
 

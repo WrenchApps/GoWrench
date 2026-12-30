@@ -1,7 +1,5 @@
-// Add a published portal with its URL and supported Docsify paths.
-const docVersions = [
-  { name: 'latest', root: './' },
-];
+// The Pages builder prepends the published catalog to each portal.
+const docVersions = window.gowrenchVersions || [{ name: 'latest', root: './' }];
 
 function versionTarget(version, route, hash) {
   const home = route.startsWith('/pt-br/') ? '/pt-br/' : '/';
@@ -42,7 +40,8 @@ window.$docsify = {
         label.textContent = pt ? 'Versão' : 'Version';
         const select = document.createElement('select');
         for (const version of docVersions) {
-          select.add(new Option(version.name, version.name));
+          const current = version.root === './';
+          select.add(new Option(version.name, version.name, current, current));
         }
         select.addEventListener('change', function () {
           const version = docVersions[select.selectedIndex];

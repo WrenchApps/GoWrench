@@ -1,0 +1,84 @@
+name: Publish approved release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Official tag (vX.Y)
+        required: true
+        type: string
+      promotion:
+        description: Merged rc/X.Y to main PR number
+        required: true
+        type: string
+      confirm_sha:
+        description: Approve publication by entering the full main SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: official-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.prepare.outputs.build }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PROMOTION: ${{ inputs.promotion }}
+          CONFIRM_SHA: ${{ inputs.confirm_sha }}
+        run: node scripts/release/publish.cjs
+      - name: Compare against the previous stable revision
+        shell: pwsh
+        run: ./tests/versions/compare.ps1 -Baseline HEAD^1 -Candidate HEAD -OriginalExamples
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck promotion after approval
+        env:
+          PROMOTION: ${{ inputs.promotion }}
+          CONFIRM_SHA: ${{ inputs.confirm_sha }}
+        run: node scripts/release/publish.cjs
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+      - name: Promote the tested image and publish the GitHub release
+        env:
+          BUILD: ${{ needs.verify.outputs.build }}
+        run: |
+          set -euo pipefail
+          image=wrenchapps/wrench
+          docker pull "$image:$BUILD"
+          docker tag "$image:$BUILD" "$image:${TAG#v}"
+          docker push "$image:${TAG#v}"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release.md
