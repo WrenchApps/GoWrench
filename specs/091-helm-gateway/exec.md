@@ -18,3 +18,4 @@ Base origin/rc/1.2 f212400, feature/helm-gateway. No Go contract changes.
 - git diff origin/rc/1.2 --exit-code -- .github/workflows/build-and-deploy.yaml passed. Docker builds no longer publish charts. The first manual dispatch requires helm-rc.yaml on the default branch. Select rc/X.Y after a successful image build for that exact commit.
 - node --test tests/docs/*.test.cjs passed 6/6, including wrong ref, missing or mismatched build, RC version selection and stable pinning. Docker golang:1.26 go test -count=1 -v ./tests/integration -run '^TestDocs' passed including TestDocsAIIndex.
 - No manual dispatch, GHCR publication or promotion performed. PR archive remains available before promotion.
+T009 · Removidos os dois parágrafos em EN e PT-BR. go test -count=1 -v ./tests/integration -run '^TestDocs' em Docker Go 1.26 passou incluindo TestDocsAIIndex. node --test tests/docs/release.test.cjs passou (4/4). Sem alterações operacionais ou testes de cluster.

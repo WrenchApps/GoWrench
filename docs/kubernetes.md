@@ -12,10 +12,6 @@ kubectl -n gw-check port-forward svc/gw-gateway 8080:80
 
 From another terminal run `curl http://localhost:8080/hello` (200, `{"message":"hello"}`). Remove with `helm uninstall gateway -n gw-check`. For your own API add `--set-file manifest=path/to/config.yaml`.
 
-Docker builds do not publish charts. After the workflow reaches main, use Actions → Publish RC Helm chart → Run workflow and select rc/X.Y. Wait for the Docker build at that commit to succeed first. The manual job pairs image X.Y-rc.N with chart X.Y.0-rc.N. Until then, use the PR archive. Only the approved release workflow publishes X.Y.0 with image X.Y. The zero satisfies Helm SemVer. PRs only upload a review archive to Actions. Download and unzip gowrench-chart-review and use the .tgz path instead of the OCI reference and version.
-
-Publishing uses GITHUB_TOKEN with packages: write. For a 403, check organization package creation settings and grant the repository write access in Manage Actions access for existing packages. Package visibility is separate from the public repository. Public packages allow anonymous pulls. For private pulls use helm registry login ghcr.io with a classic token with read:packages via stdin.
-
 ## Local test with two private Services
 
 Run from the repository root with Helm 3, kubectl, a disposable Kubernetes 1.23+ Linux amd64 cluster and cluster DNS. The chart targets RC 1.2. The demo has no authentication. Keep it private.
