@@ -1,0 +1,48 @@
+name: Versioned documentation
+
+on:
+  workflow_run:
+    workflows: [Build and Push Docker Image, Publish approved release]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: versioned-pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  assemble:
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build the complete catalog from published builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/site.cjs
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: _site
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

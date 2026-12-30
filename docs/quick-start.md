@@ -29,7 +29,7 @@ actions:
 
 ## 2. Run the public image
 
-In Bash or PowerShell, use the [Docker Hub image](https://hub.docker.com/r/wrenchapps/wrench/tags). Tag `latest` follows `main`. See [versions and release notes](releases.md).
+In Bash or PowerShell, use the [Docker Hub image](https://hub.docker.com/r/wrenchapps/wrench/tags). The command uses the image for this guide. See [versions and release notes](releases.md).
 
 ```bash
 docker pull wrenchapps/wrench:latest

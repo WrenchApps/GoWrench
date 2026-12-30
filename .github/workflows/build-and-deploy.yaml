@@ -3,7 +3,6 @@ name: Build and Push Docker Image
 on:
   push:
     branches: [main, 'rc/[0-9]+.[0-9]+']
-    tags: ['v[0-9]+.[0-9]+']
 
 permissions:
   contents: read
@@ -25,8 +24,6 @@ jobs:
             tags="$image:latest,$image:$GITHUB_RUN_NUMBER"
           elif [[ "$GITHUB_REF" =~ ^refs/heads/rc/([0-9]+\.[0-9]+)$ ]]; then
             tags="$image:${BASH_REMATCH[1]}-rc.$GITHUB_RUN_NUMBER"
-          elif [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+)$ ]]; then
-            tags="$image:${BASH_REMATCH[1]}"
           else
             exit 1
           fi
@@ -44,3 +41,25 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.image.outputs.tags }}
+
+  preview:
+    if: startsWith(github.ref, 'refs/heads/rc/')
+    needs: build-and-publish-docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assemble RC documentation for acceptance testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/site.cjs --preview
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rc-docs-${{ github.run_number }}
+          path: _site
+          if-no-files-found: error

@@ -3,6 +3,7 @@
 <!-- Indique a versão e confira a base no GitHub. Features e correções comuns vão para rc/x.y. A promoção da RC vai para main. -->
 
 - Versão alvo e branch de destino
+- Nota da RC — use título descritivo e documente migrações e incompatibilidades em PT-BR e EN.
 
 ## Mudança
 
