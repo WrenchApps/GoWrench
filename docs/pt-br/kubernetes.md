@@ -1,8 +1,24 @@
 # Kubernetes · Helm
 
-Execute na raiz do repositório com Helm 3, kubectl, um cluster descartável Kubernetes 1.23+ Linux amd64 e DNS interno. O chart acompanha a RC 1.2. A demonstração não tem autenticação. Mantenha o acesso privado.
+## Instalar pelo GHCR
+
+Use Helm 3.8+ com suporte a OCI. No guia sem versão, defina CHART_VERSION com a versão exata do chart no resumo do job de publicação bem-sucedido. Guias versionados já preenchem esse valor. Use um namespace novo para este teste independente.
+
+```bash
+helm upgrade --install gateway oci://ghcr.io/wrenchapps/charts/gowrench --version "$CHART_VERSION" \
+  --namespace gw-check --create-namespace --wait
+kubectl -n gw-check port-forward svc/gw-gateway 8080:80
+```
+
+Em outro terminal, execute `curl http://localhost:8080/hello` (200, `{"message":"hello"}`). Remova com `helm uninstall gateway -n gw-check`. Para usar sua API, acrescente `--set-file manifest=path/to/config.yaml`.
+
+Cada envio de imagem da RC associa Docker X.Y-rc.N ao chart X.Y.0-rc.N. Só o fluxo aprovado de release publica X.Y.0 com a imagem X.Y. O zero atende ao SemVer do Helm. PRs disponibilizam apenas um arquivo de revisão no Actions. Baixe e descompacte gowrench-chart-review e use o caminho do .tgz no lugar da referência OCI e da versão.
+
+A publicação usa GITHUB_TOKEN com packages: write. Em caso de 403, confira as regras de criação de pacotes da organização e conceda escrita ao repositório em Manage Actions access para pacotes existentes. A visibilidade do pacote independe do repositório público. Pacotes públicos permitem download anônimo. Para pacotes privados use helm registry login ghcr.io com token clássico com read:packages via stdin.
 
 ## Teste local com dois Services privados
+
+Execute na raiz do repositório com Helm 3, kubectl, um cluster descartável Kubernetes 1.23+ Linux amd64 e DNS interno. O chart acompanha a RC 1.2. A demonstração não tem autenticação. Mantenha o acesso privado.
 
 Salve o exemplo como `docs/examples/kubernetes.yaml`. O proxy de pedidos remove o prefixo e preserva o sufixo e a consulta. Uma rota POST explícita atende o caminho exato sem barra final.
 

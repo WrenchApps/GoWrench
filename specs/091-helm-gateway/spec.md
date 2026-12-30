@@ -9,3 +9,6 @@ An operator changes the manifest, rolls pods under traffic and removes the relea
 
 ## Success
 Both routes pass through a single address. No client redirect or cluster API credentials are required. Document provider prerequisites and state limits in both languages. Discovery and live reload are deferred.
+
+## US3 P1 · Distribute the chart
+A reviewer downloads a PR archive without registry credentials. Successful RC image builds publish matching prerelease charts. Only the approved promotion publishes the official chart. Pull the exact OCI version and verify the packaged bytes. Public download depends on package visibility.

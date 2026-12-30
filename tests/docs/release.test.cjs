@@ -40,6 +40,8 @@ test('build isolates RC images and notes while preserving stable history', t => 
     assert.match(read(lang + 'quick-start.md'), /wrenchapps\/wrench:latest/);
     assert.match(read('versions/1.2-rc/' + lang + 'quick-start.md'), /wrenchapps\/wrench:1\.2-rc\.123/);
     assert.match(read('versions/1.2-rc/' + lang + 'releases.md'), /RC-only PR/);
+    assert.match(read('versions/1.2-rc/' + lang + 'kubernetes.md'), /gowrench --version 1\.2\.0-rc\.123/);
+    assert.match(read('versions/1.1/' + lang + 'kubernetes.md'), /gowrench --version 1\.1\.0\b/);
     const official = read('versions/1.1/' + lang + 'releases.md');
     assert.match(official, /Frozen PR/);
     assert.doesNotMatch(official, /RC-only PR/);

@@ -5,3 +5,7 @@ Target rc/1.2 from f212400. Package charts/gowrench with a literal manifest, che
 I–III reuse isProxy unchanged. IV reject missing manifest and gate readiness on /hc. V–VI no shared state changes or embedded credentials. VII run Helm, integration and docs tests. VIII avoid a controller. Reviewed before and after design, no deviations.
 
 Run tests/helm/render.sh and tests/helm/cluster.sh in .github/workflows/ci.yaml. Use a disposable kind cluster with private DNS, two Node echo Pods and a slow request during upgrade. Verify public LoadBalancer separately with a provider.
+
+## OCI delivery · rc/1.2, PR #120
+Reuse the existing image build number and approved release tag in build-and-deploy.yaml and release.yaml. Package from charts/gowrench, set appVersion to the exact Docker tag, add zero only for Helm SemVer. Test both paths and negative inputs in tests/helm, upload a review artifact in ci.yaml. Document installation, permissions and version mapping in both Kubernetes guides, release notes and llms.txt. The gateway manifest stays unchanged.
+Constitution review I, II, VI–VIII: no runtime changes, isolated registry credentials via stdin, package round-trip and no independent release counter.

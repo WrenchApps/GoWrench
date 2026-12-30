@@ -13,6 +13,13 @@ for expected in 'type: LoadBalancer' 'kind: HorizontalPodAutoscaler' 'kind: Ingr
   grep -Fq "$expected" <<< "$custom"
 done
 if grep -q ' replicas:' <<< "$custom"; then exit 1; fi
+out=$(mktemp -d)
+trap 'rm -f "$out/gowrench-1.2.0-rc.42.tgz" "$out/gowrench-1.2.0.tgz"; rmdir "$out"' EXIT
+bash scripts/release/chart.sh 1.2-rc.42 "$out"
+bash scripts/release/chart.sh 1.2 "$out"
+test -s "$out/gowrench-1.2.0-rc.42.tgz"
+test -s "$out/gowrench-1.2.0.tgz"
+if bash scripts/release/chart.sh latest "$out"; then exit 1; fi
 for invalid in ingress.enabled=true service.type=Other manifest=; do
   if helm template demo "$chart" --set "$invalid" >/dev/null 2>&1; then
     echo "Unexpected success for $invalid" >&2

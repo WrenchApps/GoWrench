@@ -42,6 +42,22 @@ jobs:
           push: true
           tags: ${{ steps.image.outputs.tags }}
 
+  publish-rc-chart:
+    if: startsWith(github.ref, 'refs/heads/rc/')
+    needs: build-and-publish-docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Publish the chart for this RC image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/chart.sh "${GITHUB_REF_NAME#rc/}-rc.$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/charts" --publish
+
   preview:
     if: startsWith(github.ref, 'refs/heads/rc/')
     needs: build-and-publish-docker

@@ -89,4 +89,6 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 
 ## Kubernetes · Helm (RC 1.2)
 
+Helm 3.8+ · `helm pull oci://ghcr.io/wrenchapps/charts/gowrench --version "$CHART_VERSION"`. Use the publishing job summary for CHART_VERSION. Chart X.Y.0-rc.N uses image X.Y-rc.N. Check package visibility before assuming anonymous access.
+
 [English](https://wrenchapps.github.io/GoWrench/kubernetes.md) · [Português](https://wrenchapps.github.io/GoWrench/pt-br/kubernetes.md) · [Two internal Services](https://wrenchapps.github.io/GoWrench/examples/kubernetes.yaml)
