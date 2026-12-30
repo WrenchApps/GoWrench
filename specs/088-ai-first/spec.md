@@ -13,3 +13,4 @@ Executar CI e regressão nos pushes rc/* e manter imagens de homologação ident
 Usar a imagem pública sem compilar. Documentar RC e versão major.minor sem patch, histórico e notas bilíngues. Exceção solicitada para PR único na main.
 
 Build final — rc/X.Y gera X.Y-rc.N e a tag autorizada vX.Y gera X.Y. Main mantém latest e número de build.
+A validação do índice e o pipeline devem passar no Sonar sem suprimir alertas.

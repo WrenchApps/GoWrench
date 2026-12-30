@@ -6,9 +6,8 @@ import (
 	"testing"
 )
 
-func TestDocsAIIndex(t *testing.T) {
-	const base = "https://wrenchapps.github.io/GoWrench/"
-	index := readDoc(t, "llms.txt")
+func indexedDocLinks(t *testing.T, index, base string) map[string]bool {
+	t.Helper()
 	links := regexp.MustCompile(`\]\(([^)]+)\)`)
 	listed := make(map[string]bool)
 	for _, match := range links.FindAllStringSubmatch(index, -1) {
@@ -19,6 +18,13 @@ func TestDocsAIIndex(t *testing.T) {
 		readDoc(t, path)
 		listed[path] = true
 	}
+	return listed
+}
+
+func TestDocsAIIndex(t *testing.T) {
+	const base = "https://wrenchapps.github.io/GoWrench/"
+	index := readDoc(t, "llms.txt")
+	listed := indexedDocLinks(t, index, base)
 	for _, file := range docFiles(t, "examples/*.yaml") {
 		if !listed["examples/"+file] {
 			t.Errorf("add %s to llms.txt", file)
