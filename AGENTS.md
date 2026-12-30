@@ -24,11 +24,29 @@ Registre o plano com `$speckit-plan`, gere as tarefas com `$speckit-tasks` e exe
 `exec.md` os comandos, resultados, limitações e pendências. Em caracterização, registre
 as falhas encontradas e reserve correções de comportamento para uma mudança própria.
 
-## AI First
+## Documentação para pessoas
 
-Projete a documentação para que alguém possa indicar apenas `docs/llms.txt` e descrever
-o resultado desejado. O assistente deve conseguir localizar o contrato e um exemplo
-verificado sem executar JavaScript ou acessar o código interno.
+Escreva primeiro para quem vai usar o GoWrench, inclusive quem acabou de chegar.
+Use a linguagem de quem quer resolver uma tarefa. Evite abrir o guia com uma lista de campos ou com instruções para uma IA.
+
+- Comece pelo resultado que a pessoa vai obter. Mostre o caminho mais curto com
+  um exemplo que ela possa copiar, executar e conferir.
+- Antes de cada etapa, explique para que ela serve. Apresente termos e siglas
+  quando aparecerem pela primeira vez. Diga o que é obrigatório, o que é opcional
+  e o que existe só para simular o ambiente do exemplo.
+- Divida scripts longos em etapas. Indique onde executar, o que substituir,
+  quando abrir outro terminal, qual saída esperar e como investigar uma falha comum.
+  Se o exemplo criar recursos, explique como remover apenas os recursos do teste.
+- Comente no YAML as escolhas que afetam o resultado. Separe instruções de uso
+  das rotinas de publicação e administração destinadas a mantenedores.
+- Revise o guia em PT-BR e EN seguindo os passos como uma pessoa sem acesso ao
+  código interno. Ela consegue explicar o resultado e adaptar o exemplo à própria API?
+
+## Manutenção do índice técnico
+
+O documento principal é o guia para pessoas. Atualize `docs/llms.txt` a partir dele.
+O índice é auxiliar. Ele não determina a linguagem, a estrutura, a navegação ou
+a ordem dos exemplos no portal.
 
 - Para cada mudança de uso, atualize no mesmo PR os guias PT-BR e EN, o índice
   `docs/llms.txt` e os exemplos afetados. Use URLs diretas de Markdown e YAML.

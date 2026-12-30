@@ -39,7 +39,7 @@ Cada RC lista os PRs mesclados na sua branch e presentes no commit da imagem. Os
 
 ### latest · Alterações ainda sem versão oficial
 
-Helm · [Instale o chart OCI pelo GHCR](kubernetes.md). A publicação de pacotes da RC é manual e usa o número da imagem. Pacotes oficiais exigem aprovação da versão.
+Helm · [Teste a rota /hello e instale sua API no Kubernetes](kubernetes.md).
 
 RC 1.2 · [Chart Helm para Kubernetes](kubernetes.md) com duas réplicas, Service privado por padrão e opções de LoadBalancer, Ingress e HPA. Sem migração de manifesto.
 

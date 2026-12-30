@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="252" viewBox="0 0 800 252" role="img" aria-labelledby="title">
+  <title id="title">curl → GoWrench → orders / payments</title>
+  <rect width="800" height="252" rx="20" fill="#0c2135"/>
+  <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#abc7d9" d="M126 126h58m-9-8 9 8-9 8"/>
+    <path stroke="#55e3c1" d="M360 126h18q18 0 18-18V85q0-15 15-15h187m-9-8 9 8-9 8"/>
+    <path stroke="#ffc36d" d="M360 126h18q18 0 18 18v23q0 15 15 15h187m-9-8 9 8-9 8"/>
+    <rect x="38" y="89" width="70" height="49" rx="8" stroke="#c6dcec"/>
+    <path d="m53 105 9 9-9 9m18 0h16" stroke="#c6dcec"/>
+  </g>
+  <rect x="196" y="85" width="164" height="82" rx="16" fill="#e0f2ff"/>
+  <rect x="612" y="30" width="164" height="80" rx="15" fill="#123d42" stroke="#55e3c1"/>
+  <rect x="612" y="142" width="164" height="80" rx="15" fill="#40332a" stroke="#ffc36d"/>
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="22">
+    <text x="73" y="166" fill="#e0f2ff">curl</text>
+    <text x="278" y="134" fill="#0c304b" font-size="25">GoWrench</text>
+    <text x="694" y="78" fill="#91f6db">orders</text>
+    <text x="694" y="190" fill="#ffda9d">payments</text>
+    <text x="498" y="54" fill="#55e3c1" font-size="19">GET /orders/42</text>
+    <text x="498" y="166" fill="#ffc36d" font-size="19">POST /payments</text>
+  </g>
+</svg>
