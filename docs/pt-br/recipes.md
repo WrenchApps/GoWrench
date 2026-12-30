@@ -7,7 +7,7 @@ Use a imagem de [Sua primeira API](quick-start.md) e um terminal na raiz do proj
 O [mapa de pedidos](maps.md) renomeia `code`, duplica o ID e remove `internal` antes do eco.
 
 ```bash
-docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/transform.yaml -v "${PWD}/docs/examples/transform.yaml:/transform.yaml:ro" gowrench:local
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/transform.yaml -v "${PWD}/docs/examples/transform.yaml:/transform.yaml:ro" wrenchapps/wrench:latest
 ```
 
 ```bash
@@ -40,7 +40,7 @@ actions:
 ```
 
 ```bash
-docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/encode.yaml -v "${PWD}/docs/examples/encode.yaml:/encode.yaml:ro" gowrench:local
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/encode.yaml -v "${PWD}/docs/examples/encode.yaml:/encode.yaml:ro" wrenchapps/wrench:latest
 ```
 
 ```bash
@@ -82,7 +82,7 @@ actions:
 ```
 
 ```bash
-docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/limits.yaml -v "${PWD}/docs/examples/http-limits.yaml:/limits.yaml:ro" gowrench:local
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/limits.yaml -v "${PWD}/docs/examples/http-limits.yaml:/limits.yaml:ro" wrenchapps/wrench:latest
 ```
 
 ```bash

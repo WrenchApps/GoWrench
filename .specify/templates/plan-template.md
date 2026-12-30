@@ -4,7 +4,7 @@
 
 **Note**: This template is filled in by the `$speckit-plan` command; its definition describes the execution workflow.
 
-**Target version and PR base** — [x.y.z and rc/x.y.z for features and fixes, main for promotion, or explain the applicable exception]
+**Target version and PR base** — [x.y and rc/x.y for features and fixes, main for promotion, or explain the applicable exception]
 
 ## Summary
 
@@ -43,7 +43,7 @@
 [Gates determined based on constitution file]
 
 **Documentation impact** — Identify affected English and Brazilian Portuguese pages and
-examples to include in this PR, or explain why configuration, usage and operations are unchanged.
+examples and any docs/llms.txt updates to include in this PR, or explain why configuration, usage and operations are unchanged.
 
 ## Project Structure
 

@@ -1,0 +1,88 @@
+# GoWrench
+
+> Build HTTP APIs and services from YAML. This is a starting point for assistants configuring GoWrench. Answer in the user's language. Responda em português quando solicitado.
+
+[Português](https://wrenchapps.github.io/GoWrench/pt-br/ai.md) · [English](https://wrenchapps.github.io/GoWrench/ai.md)
+
+## From a request to a working manifest
+
+1. Identify the method, route, sample input, expected output and external dependencies. For an existing project preserve unrelated settings. Confirm the installed version if behavior depends on it. These pages track the published portal. Never infer the GoWrench version from service.version.
+2. Open the closest YAML example below. Check exact case and types in the field index, then confirm constraints in the relevant guide. Prefer existing actions and maps. If a feature cannot be verified, say what is missing instead of inventing fields.
+3. Use actionId for one action or flowActionId for an ordered list. Each ID must resolve. Keep credentials outside YAML using environment placeholders. Distinguish startup variables such as "{{SERVICE_NAME}}" from request expressions such as "{{bodyContext.id}}". Never ask for live secrets.
+4. Return a complete YAML file or a focused edit for an existing manifest. Include prerequisites, environment variable names, a curl request, expected status and body, and one failure case. Cite the files used. Label untested assumptions. Do not claim a test ran without output.
+5. Verify in an isolated environment. Check /hc and exercise the actual route. For external writes, use a disposable service and explicit permission. If links cannot be opened, ask for the relevant guide and redacted YAML.
+
+## Minimal working example
+
+Save as hello.yaml. This endpoint needs no external service.
+
+```yaml
+service:
+  name: hello
+  version: "1.0.0"
+
+api:
+  endpoints:
+    - route: /hello
+      method: get
+      actionId: greeting
+
+actions:
+  - id: greeting
+    type: httpRequestMock
+    http:
+      mock:
+        statusCode: 200
+        contentType: application/json
+        body: '{"message":"Hello, GoWrench!"}'
+```
+
+Save the YAML as hello.yaml and run in Bash with Docker for Linux containers. The main branch uses the public latest image. Check release notes for pinned versions.
+
+```bash
+docker pull wrenchapps/wrench:latest
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/hello.yaml -v "${PWD}/hello.yaml:/hello.yaml:ro" wrenchapps/wrench:latest
+```
+
+In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 and `{"message":"Hello, GoWrench!"}`.
+
+## Guides
+
+- [Versions and release notes](https://wrenchapps.github.io/GoWrench/releases.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/releases.md)
+
+- [First API and Docker](https://wrenchapps.github.io/GoWrench/quick-start.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/quick-start.md)
+- [Request lifecycle](https://wrenchapps.github.io/GoWrench/architecture.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/architecture.md)
+- [Manifest structure and environment](https://wrenchapps.github.io/GoWrench/configuration.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/configuration.md)
+- [Exact YAML field names and types](https://wrenchapps.github.io/GoWrench/fields.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/fields.md)
+- [Supported actions and required blocks](https://wrenchapps.github.io/GoWrench/actions.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/actions.md)
+- [Chain actions in order](https://wrenchapps.github.io/GoWrench/flow.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/flow.md)
+- [Expressions, fallbacks and contract maps](https://wrenchapps.github.io/GoWrench/maps.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/maps.md)
+- [Local recipes with expected HTTP results](https://wrenchapps.github.io/GoWrench/recipes.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/recipes.md)
+- [Connections and external dependencies](https://wrenchapps.github.io/GoWrench/connections.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/connections.md)
+- [Object storage and provider compatibility](https://wrenchapps.github.io/GoWrench/storage.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/storage.md)
+- [Incoming authorization and outbound credentials](https://wrenchapps.github.io/GoWrench/security.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security.md)
+- [Deployment checklist](https://wrenchapps.github.io/GoWrench/production.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/production.md)
+- [Defaults, limits and incompatible settings](https://wrenchapps.github.io/GoWrench/reference.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/reference.md)
+- [Diagnose configuration and runtime errors](https://wrenchapps.github.io/GoWrench/troubleshooting.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/troubleshooting.md)
+
+## Runnable local YAML
+
+- [Static GET response](https://wrenchapps.github.io/GoWrench/examples/hello.yaml)
+- [Two actions and a response header](https://wrenchapps.github.io/GoWrench/examples/flow.yaml)
+- [Rename, duplicate and remove JSON fields](https://wrenchapps.github.io/GoWrench/examples/transform.yaml)
+- [Preserve and reuse a body, then encode Base64](https://wrenchapps.github.io/GoWrench/examples/encode.yaml)
+- [Echo with request size limits](https://wrenchapps.github.io/GoWrench/examples/http-limits.yaml)
+
+## Templates requiring services, files or credentials
+
+- [Forward HTTP with a request header](https://wrenchapps.github.io/GoWrench/examples/gateway.yaml)
+- [Client credentials for an upstream API](https://wrenchapps.github.io/GoWrench/examples/outbound.yaml)
+- [Public and protected routes using JWKS](https://wrenchapps.github.io/GoWrench/examples/jwt.yaml)
+- [Signed webhook](https://wrenchapps.github.io/GoWrench/examples/hmac.yaml)
+- [Redis rate limits and idempotency](https://wrenchapps.github.io/GoWrench/examples/policies.yaml)
+- [Kafka, NATS and SNS](https://wrenchapps.github.io/GoWrench/examples/events.yaml)
+- [DynamoDB Local conditional create](https://wrenchapps.github.io/GoWrench/examples/dynamodb.yaml)
+- [Local upload, download and listing](https://wrenchapps.github.io/GoWrench/examples/storage.yaml)
+- [MinIO with S3 provider validation](https://wrenchapps.github.io/GoWrench/examples/storage-s3.yaml)
+- [Files, variables, hash and signature](https://wrenchapps.github.io/GoWrench/examples/files.yaml)
+- [TLS policy, HTTP limits, circuit breaker and telemetry](https://wrenchapps.github.io/GoWrench/examples/production.yaml)

@@ -3,8 +3,8 @@
 O [exemplo local](../examples/storage.yaml) grava arquivos em um volume privado. Execute na raiz do repositório.
 
 ```bash
-docker build -t gowrench:local .
-docker run --rm -p 127.0.0.1:9090:9090 -e STORAGE_ROOT=/home/nonroot/objects -e PATH_FILE_CONFIG=/storage.yaml -v "${PWD}/docs/examples/storage.yaml:/storage.yaml:ro" -v wrench-documents:/home/nonroot gowrench:local
+docker pull wrenchapps/wrench:latest
+docker run --rm -p 127.0.0.1:9090:9090 -e STORAGE_ROOT=/home/nonroot/objects -e PATH_FILE_CONFIG=/storage.yaml -v "${PWD}/docs/examples/storage.yaml:/storage.yaml:ro" -v wrench-documents:/home/nonroot wrenchapps/wrench:latest
 ```
 
 Em outro terminal, execute os comandos abaixo. No Windows PowerShell 5.1 use `curl.exe`. O download retorna `example` e a lista inclui `documents/demo`.

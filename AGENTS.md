@@ -24,6 +24,22 @@ Registre o plano com `$speckit-plan`, gere as tarefas com `$speckit-tasks` e exe
 `exec.md` os comandos, resultados, limitações e pendências. Em caracterização, registre
 as falhas encontradas e reserve correções de comportamento para uma mudança própria.
 
+## AI First
+
+Projete a documentação para que alguém possa indicar apenas `docs/llms.txt` e descrever
+o resultado desejado. O assistente deve conseguir localizar o contrato e um exemplo
+verificado sem executar JavaScript ou acessar o código interno.
+
+- Para cada mudança de uso, atualize no mesmo PR os guias PT-BR e EN, o índice
+  `docs/llms.txt` e os exemplos afetados. Use URLs diretas de Markdown e YAML.
+- Explique pré-requisitos, campos aceitos, valores padrão, incompatibilidades,
+  entrada e saída esperadas e como testar. Separe exemplos locais de integrações
+  externas. Use dados fictícios e nomes de variáveis em vez de segredos.
+- Ao orientar um consumidor, confira a versão e parta do manifesto validado mais
+  próximo. Identifique o que foi testado e qualquer lacuna na documentação.
+  Não invente campos para preencher lacunas. Execute `TestDocsAIIndex` com os demais
+  testes de documentação.
+
 ## Documentação no mesmo PR
 
 Toda funcionalidade, correção ou ajuste que mude como alguém configura, usa ou opera
@@ -43,24 +59,27 @@ Isso inclui alterações de comportamento, valores padrão, validações, erros 
 
 - `main` representa a última versão estável oficial. Reserve-a para promoções de versão
   e correções urgentes da linha estável.
-- Cada versão em desenvolvimento e homologação tem sua própria `rc/x.y.z`, criada a
+- Cada versão em desenvolvimento e homologação tem sua própria `rc/x.y`, criada a
   partir da base estável. Registre a versão e o destino no plano antes de iniciar.
   Se a versão não estiver definida e houver dúvida, confirme com o mantenedor.
 - Crie `feature/*` e `fix/*` a partir da RC escolhida. Direcione o PR à mesma RC.
-  Exemplo — `feature/azure-storage` para `rc/1.2.0` fica fora da entrega de `rc/1.1.0`.
-- Após homologação, abra um único PR de `rc/x.y.z` para `main` com a entrega completa.
+  Exemplo — `feature/azure-storage` para `rc/1.2` fica fora da entrega de `rc/1.1`.
+- Após homologação, abra um único PR de `rc/x.y` para `main` com a entrega completa.
   Depois da promoção, sincronize a nova base estável com as RCs posteriores.
-- Para uma correção urgente, crie `hotfix/*` a partir da tag estável afetada.
-  Entregue o patch na linha correspondente e propague a correção à `main` e às RCs
-  aplicáveis, sem antecipar funcionalidades de outras versões.
+- Use apenas major.minor, sem releases de patch. Para urgências, prepare a próxima
+  minor a partir da estável e propague a correção às RCs aplicáveis.
+- Mantenha as notas em `docs/releases.md` e `docs/pt-br/releases.md`. Ao versionar os guias, substitua `latest` pela tag Docker da versão documentada nos exemplos e no `llms.txt`. Na promoção,
+  registre data, tag, imagem e links para a documentação da versão.
 - Publique uma versão oficial somente com autorização explícita do mantenedor.
-  A tag Git `vX.Y.Z` identifica o commit publicado e deve permanecer imutável.
+  A tag Git `vX.Y` identifica o commit publicado e deve permanecer imutável.
   Cada versão oficial deve ter imagem Docker, changelog e documentação PT-BR e EN
   correspondentes. Imagens de homologação devem ficar separadas de `latest`.
 
-**Transição** — A automação de releases ainda será implementada. Enquanto o workflow
-`build-and-deploy.yaml` publicar `latest` em pushes para `rc/*`, sinalize esse efeito
-antes de publicar uma RC e não trate `latest` como garantia de versão estável.
+Em branches com o workflow atualizado, pushes para `rc/*` publicam somente
+`wrenchapps/wrench:X.Y-rc.N` para `rc/X.Y`, com N igual ao número da execução.
+A `main` mantém `latest` nos exemplos e na imagem, além da tag numérica. A tag Git `vX.Y` publica a imagem `X.Y`.
+Antes de criar uma RC, confira o workflow da base. Versões anteriores ainda publicam
+`latest` em pushes de RC.
 
 ## Pull requests
 

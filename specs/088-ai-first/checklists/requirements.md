@@ -1,0 +1,1 @@
+- [x] Entrada pública, navegação bilíngue e prevenção de deriva definidas.

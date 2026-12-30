@@ -39,7 +39,7 @@ O primeiro mock define a saudação como corpo atual. O segundo mantém esse cor
 ## Verifique as duas etapas
 
 ```bash
-docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/flow.yaml -v "${PWD}/docs/examples/flow.yaml:/flow.yaml:ro" gowrench:local
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/flow.yaml -v "${PWD}/docs/examples/flow.yaml:/flow.yaml:ro" wrenchapps/wrench:latest
 ```
 
 Em outro terminal, execute `curl -i http://127.0.0.1:9090/hello`. Procure o cabeçalho `X-Flow: complete` e a saudação JSON original.

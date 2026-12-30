@@ -1,5 +1,7 @@
 - **Start here**
   - [Overview](/)
+  - [Versions and release notes](/releases)
+  - [Configure with AI](/ai)
   - [Your first API](/quick-start)
   - [Request lifecycle](/architecture)
   - [Chain two actions](/flow)

@@ -1,9 +1,13 @@
 <div class="gw-hero">
-<span>GoWrench &nbsp; / &nbsp; Guia de configuração</span>
+<span>GoWrench latest &nbsp; / &nbsp; Guia de configuração</span>
 <h1>Sua API em YAML</h1>
 <p>Defina uma rota, conecte um serviço e transforme a resposta. Comece com uma API local que não precisa de credenciais.</p>
 <a href="#/pt-br/quick-start">Criar minha primeira API →</a>
 </div>
+
+**Vai usar uma IA?** [Copie um exemplo de pedido](ai.md) ou envie o [llms.txt](https://wrenchapps.github.io/GoWrench/llms.txt) junto com a sua ideia.
+
+[Imagem pública no Docker Hub](https://hub.docker.com/r/wrenchapps/wrench) · [Testar sem compilar](quick-start.md) · [latest · Versões e notas de versão](releases.md)
 
 ## O que você quer fazer?
 

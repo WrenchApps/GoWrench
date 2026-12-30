@@ -39,7 +39,7 @@ The first mock sets the current body to the greeting. The second keeps it with `
 ## Verify both steps
 
 ```bash
-docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/flow.yaml -v "${PWD}/docs/examples/flow.yaml:/flow.yaml:ro" gowrench:local
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/flow.yaml -v "${PWD}/docs/examples/flow.yaml:/flow.yaml:ro" wrenchapps/wrench:latest
 ```
 
 In another terminal, run `curl -i http://127.0.0.1:9090/hello`. Look for both `X-Flow: complete` and the original JSON greeting.
