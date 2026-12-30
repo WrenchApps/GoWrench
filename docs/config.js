@@ -1,3 +1,15 @@
+// Add a published portal with its URL and supported Docsify paths.
+const docVersions = [
+  { name: 'latest', root: './' },
+];
+
+function versionTarget(version, route, hash) {
+  const home = route.startsWith('/pt-br/') ? '/pt-br/' : '/';
+  const target = new URL(version.root, document.baseURI);
+  target.hash = !version.paths || version.paths.includes(route) ? hash : '#' + home;
+  return target.href;
+}
+
 window.$docsify = {
   name: 'GoWrench',
   repo: 'https://github.com/WrenchApps/GoWrench',
@@ -13,14 +25,36 @@ window.$docsify = {
     depth: 3,
   },
   plugins: [
-    function languageSwitch(hook, vm) {
-      hook.beforeEach(function (markdown) {
+    function documentationSwitches(hook, vm) {
+      hook.doneEach(function () {
         const path = vm.route.path;
         const pt = path.startsWith('/pt-br/');
         document.documentElement.lang = pt ? 'pt-BR' : 'en';
         const target = pt ? path.slice('/pt-br'.length) : '/pt-br' + path;
         const language = pt ? 'English' : 'Português (Brasil)';
-        return '[' + language + '](' + target + ')\n\n' + markdown;
+        const article = document.querySelector('.markdown-section');
+        if (!article || article.querySelector('.gw-switches')) return;
+
+        const bar = document.createElement('nav');
+        bar.className = 'gw-switches';
+        bar.setAttribute('aria-label', pt ? 'Versão e idioma' : 'Version and language');
+        const label = document.createElement('label');
+        label.textContent = pt ? 'Versão' : 'Version';
+        const select = document.createElement('select');
+        for (const version of docVersions) {
+          select.add(new Option(version.name, version.name));
+        }
+        select.addEventListener('change', function () {
+          const version = docVersions[select.selectedIndex];
+          location.assign(versionTarget(version, vm.route.path, location.hash));
+        });
+        const link = document.createElement('a');
+        link.href = '#' + target;
+        link.lang = pt ? 'en' : 'pt-BR';
+        link.textContent = language;
+        label.append(select);
+        bar.append(label, link);
+        article.prepend(bar);
       });
     },
   ],

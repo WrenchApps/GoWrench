@@ -2,6 +2,8 @@
 
 **Documentação da main · latest** · [Imagens Docker](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Releases oficiais](https://github.com/WrenchApps/GoWrench/releases)
 
+Use o seletor **Versão** ao lado do idioma no topo de qualquer guia. Por enquanto, só `latest` está disponível. O menu lista apenas versões com documentação publicada.
+
 ## Qual versão estou usando?
 
 Para [testar a primeira API](quick-start.md), use `docker pull wrenchapps/wrench:latest`. A tag `latest` pode mudar. O campo `service.version` do YAML identifica a sua API.

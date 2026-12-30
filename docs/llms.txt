@@ -37,7 +37,7 @@ actions:
         body: '{"message":"Hello, GoWrench!"}'
 ```
 
-Save the YAML as hello.yaml and run in Bash with Docker for Linux containers. The main branch uses the public latest image. Check release notes for pinned versions.
+Save the YAML as hello.yaml and run in Bash with Docker for Linux containers. The main branch uses the public latest image. Check the Version selector beside the language link for available documentation and release notes for pinned versions.
 
 ```bash
 docker pull wrenchapps/wrench:latest
