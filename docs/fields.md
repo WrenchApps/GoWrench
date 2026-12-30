@@ -176,6 +176,16 @@ Path | Type
 ---|---
 `contract` | object
 `contract.maps[]` | list of object
+`contract.maps[].operations[]` | list of object
+`contract.maps[].operations[].op` | string
+`contract.maps[].operations[].field` | string
+`contract.maps[].operations[].to` | string
+`contract.maps[].operations[].value` | string
+`contract.maps[].operations[].find` | string
+`contract.maps[].operations[].fields[]` | list of string
+`contract.maps[].operations[].key` | string
+`contract.maps[].operations[].each` | string
+`contract.maps[].operations[].whenStatus` | integer
 `contract.maps[].id` | string
 `contract.maps[].rename[]` | list of string
 `contract.maps[].remove[]` | list of string

@@ -25,6 +25,7 @@ api:
   endpoints:
     - route: /hello
       method: get
+      # Connect the route to the action below. / Liga a rota à action abaixo.
       actionId: greeting
 
 actions:
@@ -74,6 +75,9 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Static GET response](https://wrenchapps.github.io/GoWrench/examples/hello.yaml)
 - [Two actions and a response header](https://wrenchapps.github.io/GoWrench/examples/flow.yaml)
 - [Rename, duplicate and remove JSON fields](https://wrenchapps.github.io/GoWrench/examples/transform.yaml)
+- [YAML examples by goal and dependency](https://wrenchapps.github.io/GoWrench/examples.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/examples.md)
+- [Local expressions tutorial · nested JSON, headers, ?? and ???](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml)
+- [1.2 ordered operations, per-item conversion, totals and projection](https://wrenchapps.github.io/GoWrench/examples/operations.yaml)
 - [Preserve and reuse a body, then encode Base64](https://wrenchapps.github.io/GoWrench/examples/encode.yaml)
 - [Echo with request size limits](https://wrenchapps.github.io/GoWrench/examples/http-limits.yaml)
 - [Local API key and security headers](https://wrenchapps.github.io/GoWrench/examples/security-gateway.yaml)

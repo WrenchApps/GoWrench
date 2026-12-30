@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[Contract Maps 1.2](093-contract-map-guides/backlog.md) · [Guia de expressões](093-contract-map-guides/spec.md)
+
 [Integração de Object Storage](084-storage-integration/spec.md) · [Plano](084-storage-integration/plan.md) · [Tarefas](084-storage-integration/tasks.md) · [Evidências](084-storage-integration/exec.md).
 
 [GW-51 a GW-60 · Portal de configuração](083-docs-portal/spec.md) · [Plano](083-docs-portal/plan.md) · [Tarefas](083-docs-portal/tasks.md) · [Evidências](083-docs-portal/exec.md).

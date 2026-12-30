@@ -1,9 +1,12 @@
 # Versions and release notes
 
+**1.2 configuration guide** · [Try expressions and maps locally](maps.md) with JSON, headers and fallbacks. Browse [YAML examples](examples.md) by goal and prerequisite.
+
 ## 1.2 acceptance testing
 
-Review [gateway policies](security-gateway.md), [schemas](security-schemas.md), [outbound HTTP](security-outbound.md) and [identity](security-identity.md). Before upgrading, match the JWT algorithm to the issuer and review whole scopes. Previously accepted mismatched methods or partial scopes will be rejected. Adjust Helm probes including /hc when enabling mTLS. Policies and schemas are optional.
+[Contract maps](maps.md) support optional ordered steps, status conditions, projection, conversions and aggregation. Before upgrading, fix repeated or missing `sequence` entries and missing separators in `parse.whenEquals`. Invalid map bodies and null object entries return 500 without partial output. In `parse.whenEquals`, `"{{bodyContext.status.open:active}}"` now also changes `status` from `open` to `active`. Check previously inactive rules using this prefix.
 
+Review [gateway policies](security-gateway.md), [schemas](security-schemas.md), [outbound HTTP](security-outbound.md) and [identity](security-identity.md). Before upgrading, match the JWT algorithm to the issuer and review whole scopes. Previously accepted mismatched methods or partial scopes will be rejected. Adjust Helm probes including /hc when enabling mTLS. Policies and schemas are optional.
 
 **Main documentation · latest** · [Docker images](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Official releases](https://github.com/WrenchApps/GoWrench/releases)
 

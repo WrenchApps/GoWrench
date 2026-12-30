@@ -3,6 +3,7 @@
   - [Versões e notas de versão](/pt-br/releases)
   - [Configurar com IA](/pt-br/ai)
   - [Sua primeira API](/pt-br/quick-start)
+  - [Exemplos YAML](/pt-br/examples)
   - [Ciclo da requisição](/pt-br/architecture)
   - [Encadear duas actions](/pt-br/flow)
   - [Receitas executáveis](/pt-br/recipes)

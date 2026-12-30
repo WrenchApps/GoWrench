@@ -163,3 +163,37 @@ func fieldLabel(text translation, key string, v reflect.Type) string {
 
 	return label
 }
+
+func TestDocsExpressions(t *testing.T) {
+	h := router(t, loadExample(t, "expressions"))
+	for _, tc := range []struct {
+		input, channel, want string
+	}{
+		{`{"user":{"name":"","points":0,"active":false}}`, "app", `{"active":false,"channel":"app","display":"guest","points":0,"raw":""}`},
+		{`{"user":{}}`, "", `{"active":"unknown","channel":"web","display":"guest","points":"unknown","raw":"guest"}`},
+		{`{"user":{"name":null}}`, "", `{"active":"unknown","channel":"web","display":"guest","points":"unknown","raw":"guest"}`},
+	} {
+		r := httptest.NewRequest("POST", "/profile", strings.NewReader(tc.input))
+		r.Header.Set("Content-Type", "application/json")
+		if tc.channel != "" {
+			r.Header.Set("X-Channel", tc.channel)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 || w.Body.String() != tc.want {
+			t.Errorf("%s got %d %s, want 200 %s", tc.input, w.Code, w.Body, tc.want)
+		}
+	}
+}
+
+func TestDocsExampleCatalog(t *testing.T) {
+	for _, lang := range []string{"", "pt-br/"} {
+		page := lang + "examples.md"
+		links := readDoc(t, page)
+		for _, file := range docFiles(t, "examples/*.yaml") {
+			if !strings.Contains(links, "](https://wrenchapps.github.io/GoWrench/examples/"+file+")") {
+				t.Errorf("%s is missing %s", page, file)
+			}
+		}
+	}
+}

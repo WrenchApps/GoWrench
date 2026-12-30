@@ -1,0 +1,26 @@
+service: {name: orders, version: "1"}
+api:
+  endpoints:
+    - {route: /summary, method: post, actionId: echo}
+actions:
+  - id: echo
+    type: httpRequestMock
+    http:
+      mock: {mirrorBody: true, statusCode: 200, contentType: application/json}
+    trigger:
+      after: {contractMapId: summary}
+contract:
+  maps:
+    - id: summary
+      operations:
+        - {op: rename, field: code, to: id}
+        - {op: trim, field: id}
+        - {op: uppercase, field: id}
+        - {op: new, field: reference, value: "{{current.id}}", whenStatus: 200}
+        # One price per item. / Converta cada preço antes de somar.
+        - {op: convert, each: items, field: price, value: decimal}
+        - {op: sum, field: items, key: price, to: total}
+        - {op: avg, field: items, key: price, to: average}
+        - {op: count, field: items, to: count}
+        # Expose only these fields. / Retorne apenas estes campos.
+        - {op: select, fields: [reference, total, average, count]}

@@ -1,0 +1,22 @@
+service: {name: profiles, version: "1"}
+api:
+  endpoints:
+    - {route: /profile, method: post, actionId: echo}
+actions:
+  - id: echo
+    type: httpRequestMock
+    trigger:
+      before: {contractMapId: profile}
+    http:
+      mock: {mirrorBody: true, statusCode: 200, contentType: application/json}
+contract:
+  maps:
+    - id: profile
+      new:
+        # ??? skips empty text. / ?? preserva texto vazio na linha raw.
+        - "display:{{bodyContext.user.name}}???guest"
+        - "raw:{{user.name}}??guest"
+        - "channel:{{wrenchContext.request.headers.X-Channel}}???web"
+        - "points:{{user.points}}???unknown"
+        - "active:{{user.active}}???unknown"
+      remove: [user]

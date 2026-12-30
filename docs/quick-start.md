@@ -15,6 +15,7 @@ api:
   endpoints:
     - route: /hello
       method: get
+      # Connect the route to the action below. / Liga a rota à action abaixo.
       actionId: greeting
 
 actions:

@@ -176,6 +176,16 @@ Caminho | Tipo
 ---|---
 `contract` | objeto
 `contract.maps[]` | lista de objeto
+`contract.maps[].operations[]` | lista de objeto
+`contract.maps[].operations[].op` | texto
+`contract.maps[].operations[].field` | texto
+`contract.maps[].operations[].to` | texto
+`contract.maps[].operations[].value` | texto
+`contract.maps[].operations[].find` | texto
+`contract.maps[].operations[].fields[]` | lista de texto
+`contract.maps[].operations[].key` | texto
+`contract.maps[].operations[].each` | texto
+`contract.maps[].operations[].whenStatus` | inteiro
 `contract.maps[].id` | texto
 `contract.maps[].rename[]` | lista de texto
 `contract.maps[].remove[]` | lista de texto

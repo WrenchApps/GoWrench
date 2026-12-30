@@ -13,6 +13,7 @@ api:
   endpoints:
     - route: /hello
       method: get
+      # Run left to right. / A segunda action recebe a resposta da primeira.
       flowActionId: [greeting, mark_response]
 
 actions:

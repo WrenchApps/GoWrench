@@ -31,6 +31,7 @@ actions:
       concatenate: ["id-", "{{bodyContext.currentBody}}"]
   - id: encode
     type: funcGeneral
+    # Encode the saved label. / Codifica o resultado salvo, por exemplo id-42.
     body: {use: "{{bodyContext.actions.label}}"}
     func: {command: "{{func.base64(encode)}}"}
   - id: respond
@@ -70,6 +71,7 @@ api:
     - route: /echo
       method: post
       http:
+        # Route limit overrides 10MB. / Esta rota usa 1MiB em vez do limite geral.
         maxRequestBodySize: 1MiB
       actionId: echo
 actions:

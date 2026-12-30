@@ -17,7 +17,7 @@ func (setting *ContractSetting) GetContractById(contractMapId string) *maps.Cont
 	var contractMap *maps.ContractMapSetting = nil
 
 	for _, contract := range setting.Maps {
-		if contract.Id == contractMapId {
+		if contract != nil && contract.Id == contractMapId {
 			contractMap = contract
 			break
 		}
@@ -31,6 +31,10 @@ func (setting *ContractSetting) Valid() validation.ValidateResult {
 
 	if len(setting.Maps) > 0 {
 		for _, mapSetting := range setting.Maps {
+			if mapSetting == nil {
+				result.AddError("contract.maps requires non-null entries")
+				continue
+			}
 			result.AppendValidable(mapSetting)
 		}
 	}

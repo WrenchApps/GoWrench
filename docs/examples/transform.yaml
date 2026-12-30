@@ -12,6 +12,7 @@ actions:
 contract:
   maps:
     - id: public
+      # Copy id before cleanup. / O duplicate usa o id criado pelo rename.
       sequence: [rename, duplicate, remove]
       rename: ["code:id"]
       duplicate: ["id:reference"]
