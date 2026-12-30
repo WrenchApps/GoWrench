@@ -1,0 +1,1 @@
+- [x] Cenário observável de sucesso, compatibilidade, falhas e limite de exposição.

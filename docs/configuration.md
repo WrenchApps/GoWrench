@@ -11,7 +11,9 @@ Field | Type | Usage and default
 `method` | string | Use `get`, `post`, `put`, `patch` or `delete`. Omit this field for `isProxy: true`.
 `actionId` | string | One operation. Must exist in `actions[].id`.
 `flowActionId` | string[] | Alternative to `actionId`. Ordered list of IDs.
-`flow` | list | Ordered steps with decisions. See [flows and decisions](flow.md). Use instead of `actionId` or `flowActionId`.
+`flow` | list | Ordered steps with decisions and parallel groups. See [flows and decisions](flow.md). Use instead of `actionId` or `flowActionId`.
+| `responseSchemaId` | Optional [response schema](security-schemas.md) ID. |
+| `projectResponse` | Drop extra fields before validation. Requires `responseSchemaId`. Default `false`. |
 `enableAnonymous` | bool | Defaults to false. True bypasses API authorization on this route.
 `idempId`, `rateLimitId` | string | Optional. Reference `idemps` and `rateLimits`.
 `isProxy`, `streamResponse` | bool | Both default to false. See the streaming restrictions in the reference.

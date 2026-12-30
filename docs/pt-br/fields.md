@@ -105,7 +105,10 @@ Caminho | Tipo
 `api.mtls.tlsId` | texto
 `api.defaultSecurityPolicyId` | texto
 `api.endpoints[]` | lista de objeto
+`api.endpoints[].responseSchemaId` | texto
+`api.endpoints[].projectResponse` | bool
 `api.endpoints[].flow[]` | lista de objeto
+`api.endpoints[].flow[].parallel[]` | lista de texto
 `api.endpoints[].flow[].actionId` | texto
 `api.endpoints[].flow[].if` | texto
 `api.endpoints[].flow[].equals` | texto

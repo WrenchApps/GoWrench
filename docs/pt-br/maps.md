@@ -221,3 +221,9 @@ Experimente `{"code":"a","items":[]}` no corpo JSON. A soma e a contagem retorna
 Troque um preço por `"abc"`. A resposta será HTTP 500 com `Failed to apply contract map.`. O mesmo ocorre com um item nulo onde se espera um objeto, tipo incompatível ou campo obrigatório ausente. Nenhuma parte da lista transformada é devolvida. Confira no log o ID do mapa, a etapa, o campo e os índices a partir de zero.
 
 Pode manter o formato anterior. Se usar `sequence`, enumere cada operação configurada uma vez. Listas vazias, repetições, omissões e operações sem configuração impedem a inicialização. Em `parse.whenEquals`, use `"{{status.open:active}}"`. Para migrar, substitua os blocos antigos e `sequence` por uma lista não vazia de `operations` no mesmo mapa. Misturar os dois formatos é inválido. Em `parse.whenEquals`, `"{{bodyContext.status.open:active}}"` agora também troca `open` por `active` no campo `status`. Revise regras com esse prefixo que antes não tinham efeito.
+
+## Limpe e converta um valor
+
+No [exemplo de estoque](flow.md), `{{bodyContext.actions.product.name | trim | uppercase}}` transforma `"  Café  "` em `"CAFÉ"`. Cada função recebe o resultado da anterior. Use também `lowercase`, `base64`, `base64url` (sem preenchimento) ou `urlquery` em texto. `length` conta caracteres Unicode, itens ou chaves.
+
+Converta valores simples com `string`, `integer`, `decimal` ou `boolean`. Se faltar o valor ou a conversão falhar, use as alternativas `??` ou `???` fora das chaves, como `{{bodyContext.name | trim}}???visitante`. Em `if`, `switch` e `funcGeneral`, use apenas uma expressão, sem alternativas.

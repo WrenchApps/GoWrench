@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	contexts "wrench/app/contexts"
 	settings "wrench/app/manifest/action_settings"
@@ -35,7 +36,7 @@ func (handler *FileReaderHandler) Do(ctx context.Context, wrenchContext *context
 			if handler.ActionSettings.File.Response != nil {
 				bodyContext.ContentType = handler.ActionSettings.File.Response.ContentType
 				bodyContext.HttpStatusCode = handler.ActionSettings.File.Response.StatusCode
-				bodyContext.Headers = handler.ActionSettings.File.Response.Headers
+				bodyContext.Headers = maps.Clone(handler.ActionSettings.File.Response.Headers)
 			}
 		}
 	}

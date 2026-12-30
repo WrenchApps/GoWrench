@@ -60,6 +60,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	if result := applicationSetting.ValidateActionExpressions(); result.HasError() {
+		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+		os.Exit(1)
+	}
 	if result := applicationSetting.ValidateFlows(); result.HasError() {
 		fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
 		os.Exit(1)

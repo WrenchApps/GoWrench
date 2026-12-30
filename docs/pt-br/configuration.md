@@ -11,7 +11,9 @@ Campo | Tipo | Uso e padrão
 `method` | string | Use `get`, `post`, `put`, `patch` ou `delete`. Omita o campo em rotas com `isProxy: true`.
 `actionId` | string | Uma operação. Deve existir em `actions[].id`.
 `flowActionId` | string[] | Alternativa a `actionId`. Lista ordenada de IDs.
-`flow` | lista | Lista de passos com decisões. Veja [fluxos e decisões](flow.md). Use no lugar de `actionId` ou `flowActionId`.
+`flow` | lista | Lista de passos com decisões e grupos paralelos. Veja [fluxos e decisões](flow.md). Use no lugar de `actionId` ou `flowActionId`.
+| `responseSchemaId` | ID do [schema de resposta](security-schemas.md) opcional. |
+| `projectResponse` | Remove campos extras antes de validar. Exige `responseSchemaId`. Padrão `false`. |
 `enableAnonymous` | bool | Padrão false. Se true, ignora autorização da API nesta rota.
 `idempId`, `rateLimitId` | string | Opcionais. Referenciam `idemps` e `rateLimits`.
 `isProxy`, `streamResponse` | bool | Ambos começam desativados. Veja as restrições de streaming na referência.

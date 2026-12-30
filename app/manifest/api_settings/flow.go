@@ -3,6 +3,7 @@ package api_settings
 import (
 	"fmt"
 	"strings"
+	"wrench/app/manifest/expressions"
 
 	"gopkg.in/yaml.v3"
 	"wrench/app/manifest/validation"
@@ -10,6 +11,7 @@ import (
 
 // FlowStep either invokes one action or chooses one ordered list of action IDs.
 type FlowStep struct {
+	Parallel []string            `yaml:"parallel"`
 	ActionID string              `yaml:"actionId"`
 	If       string              `yaml:"if"`
 	Equals   *string             `yaml:"equals"`
@@ -32,7 +34,7 @@ func (s *FlowStep) UnmarshalYAML(n *yaml.Node) error {
 			if strings.TrimSpace(v.Value) == "" {
 				return fmt.Errorf("api.endpoints.flow.%s cannot be empty", k)
 			}
-		case "equals", "then", "else", "cases", "default":
+		case "parallel", "equals", "then", "else", "cases", "default":
 		default:
 			return fmt.Errorf("unknown api.endpoints.flow field %q", k)
 		}
@@ -45,6 +47,13 @@ func (s *FlowStep) UnmarshalYAML(n *yaml.Node) error {
 
 // Conditions read one request or body value. Function calls require an action context.
 func validSelector(expr string) bool {
+	if strings.Contains(expr, "|") {
+		source, _, err := expressions.Parse(expr)
+		if err != nil {
+			return false
+		}
+		expr = source
+	}
 	path, ok := strings.CutPrefix(expr, "{{")
 	if !ok {
 		return false
@@ -73,6 +82,18 @@ func (ep EndpointSettings) ValidateFlow() validation.ValidateResult {
 		hasIf := s.If != "" || s.Then != nil || s.Else != nil || s.Equals != nil
 		hasSwitch := s.Switch != "" || s.Cases != nil || s.Default != nil
 		switch {
+		case s.Parallel != nil:
+			if s.ActionID != "" || hasIf || hasSwitch || len(s.Parallel) < 2 || len(s.Parallel) > 8 {
+				result.AddError(field + ".parallel must be a standalone list of 2 to 8 distinct action IDs")
+			}
+			seen := map[string]bool{}
+			for _, id := range s.Parallel {
+				if id == "" || seen[id] {
+					result.AddError(field + ".parallel requires distinct non-empty action IDs")
+					break
+				}
+				seen[id] = true
+			}
 		case s.ActionID != "" && !hasIf && !hasSwitch:
 		case s.ActionID == "" && hasIf && !hasSwitch:
 			if !validSelector(s.If) || len(s.Then) == 0 || s.Else != nil && len(s.Else) == 0 {
@@ -89,7 +110,7 @@ func (ep EndpointSettings) ValidateFlow() validation.ValidateResult {
 				}
 			}
 		default:
-			result.AddError(field + " requires exactly one of actionId, if or switch")
+			result.AddError(field + " requires exactly one of actionId, parallel, if or switch")
 		}
 	}
 	return result

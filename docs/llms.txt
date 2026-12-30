@@ -65,7 +65,7 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Incoming authorization and outbound credentials](https://wrenchapps.github.io/GoWrench/security.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security.md)
 - [Gateway policies](https://wrenchapps.github.io/GoWrench/security-gateway.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-gateway.md)
 - [JWT and mutual TLS](https://wrenchapps.github.io/GoWrench/security-identity.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-identity.md)
-- [Request schemas](https://wrenchapps.github.io/GoWrench/security-schemas.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-schemas.md)
+- [Request and response schemas](https://wrenchapps.github.io/GoWrench/security-schemas.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-schemas.md)
 - [Outbound restrictions](https://wrenchapps.github.io/GoWrench/security-outbound.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-outbound.md)
 - [Deployment checklist](https://wrenchapps.github.io/GoWrench/production.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/production.md)
 - [Defaults, limits and incompatible settings](https://wrenchapps.github.io/GoWrench/reference.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/reference.md)
@@ -76,6 +76,7 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Static GET response](https://wrenchapps.github.io/GoWrench/examples/hello.yaml)
 - [Two actions and a response header](https://wrenchapps.github.io/GoWrench/examples/flow.yaml)
 - [Local conditional routing by body and header](https://wrenchapps.github.io/GoWrench/examples/decisions.yaml)
+- [Local parallel offer](https://wrenchapps.github.io/GoWrench/examples/composition.yaml) GET /offer returns CAFÉ and 7 units. Use flow.parallel with 2–8 distinct action IDs, then read {{bodyContext.actions.stock.units | integer}}. responseSchemaId checks successful JSON responses except 204/205 (502 on failure). Optional projectResponse removes undeclared fields before validation. Streaming is incompatible.
 - [Rename, duplicate and remove JSON fields](https://wrenchapps.github.io/GoWrench/examples/transform.yaml)
 - [YAML examples by goal and dependency](https://wrenchapps.github.io/GoWrench/examples.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/examples.md)
 - [Local expressions tutorial · nested JSON, headers, ?? and ???](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml)

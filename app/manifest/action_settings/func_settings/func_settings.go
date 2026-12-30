@@ -1,6 +1,8 @@
 package func_settings
 
 import (
+	"strings"
+
 	"wrench/app/manifest/validation"
 )
 
@@ -31,7 +33,7 @@ func (setting FuncSettings) Valid() validation.ValidateResult {
 		result.AppendValidable(setting.Sign)
 	}
 
-	if len(setting.Command) > 0 {
+	if len(setting.Command) > 0 && !strings.Contains(string(setting.Command), "|") {
 		if !(string(setting.Command) == "{{"+string(FuncTypeTimestampMilli)+"}}" ||
 			string(setting.Command) == "{{"+string(FuncTypeBase64Encode)+"}}" ||
 			string(setting.Command) == "{{"+string(FuncTypeBase64UrlEncode)+"}}") {

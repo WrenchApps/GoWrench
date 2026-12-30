@@ -14,7 +14,7 @@ Tipo | Configuração mínima | Efeito normal | Exemplo
 `dynamodb` | `dynamodb.tableId`, `command` | Criação retorna 201 ou 409 se já existe | [orders](connections.md)
 `funcVarContext` | `func.vars` | Avalia um mapa de expressões | files
 `funcStringConcatenate` | `func.concatenate` | Une valores na ordem declarada | [encode](recipes.md)
-`funcGeneral` | `func.command` | Timestamp ou Base64 | [encode](recipes.md)
+`funcGeneral` | `func.command` | Expressões, timestamp ou Base64 | [encode](recipes.md)
 `funcHash` | `func.hash.alg`, `key` | Calcula HMAC do corpo | files
 `funcSignature` | `func.sign.keyId`, `algorithm` | Assina o corpo com RSA e SHA-256 | files
 
@@ -68,7 +68,7 @@ actions:
     func: {command: "{{func.base64(encode)}}"}
 ```
 
-Comandos de `funcGeneral` aceitos — `{{func.timestamp(milli)}}`, `{{func.base64(encode)}}`, `{{func.base64Url(encode)}}`.
+Comandos de `funcGeneral` aceitos — `{{func.timestamp(milli)}}`, `{{func.base64(encode)}}`, `{{func.base64Url(encode)}}`. Também pode usar `func.command: "{{bodyContext.name | trim | uppercase}}"`. Veja [funções encadeadas](maps.md). Se a expressão não produzir valor, a action retorna 500.
 
 ```bash
 curl -i http://127.0.0.1:9090/info

@@ -36,6 +36,12 @@ func buildFlow(tail Handler, steps []api_settings.FlowStep, cfg *application_set
 		return last
 	}
 	for _, step := range steps {
+		if step.Parallel != nil {
+			group := newParallelGroup(step.Parallel, cfg, breakers)
+			tail.SetNext(group)
+			tail = group
+			continue
+		}
 		if step.ActionID != "" {
 			tail = appendActions(tail, []string{step.ActionID})
 			continue

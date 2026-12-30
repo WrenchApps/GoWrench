@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"wrench/app/manifest/expressions"
 	"wrench/app/manifest/validation"
 )
 
@@ -50,11 +51,24 @@ func (m ContractMapSetting) Valid() validation.ValidateResult {
 			fail("operations must be non-empty and cannot be combined with legacy steps or sequence")
 		}
 		for i, op := range m.Operations {
+			if op.Value != nil && (op.Op == "new" || op.Op == "concatenate") {
+				if err := expressions.Validate(*op.Value); err != nil {
+					fail(fmt.Sprintf("operations[%d].value: %v", i, err))
+				}
+			}
 			if err := op.validate(); err != nil {
 				fail(fmt.Sprintf("operations[%d]: %v", i, err))
 			}
 		}
 		return result
+	}
+	for _, fields := range [][]string{m.New, m.Concatenate} {
+		for _, entry := range fields {
+			_, value, _ := strings.Cut(entry, ":")
+			if err := expressions.Validate(value); err != nil {
+				fail(err.Error())
+			}
+		}
 	}
 	for _, group := range []struct {
 		name   string

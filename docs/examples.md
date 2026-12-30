@@ -27,6 +27,7 @@ Goal | File | Route and body | Check
 [Return JSON](quick-start.md) | [hello.yaml](https://wrenchapps.github.io/GoWrench/examples/hello.yaml) | `GET /hello` | `{"message":"Hello, GoWrench!"}`
 [Chain two actions](flow.md) | [flow.yaml](https://wrenchapps.github.io/GoWrench/examples/flow.yaml) | `GET /hello` | `X-Flow: complete`
 [Choose delivery by order](flow.md) | [decisions.yaml](https://wrenchapps.github.io/GoWrench/examples/decisions.yaml) | `POST /shipping · {"express":true}` | `express`
+[Look up price and stock in parallel](flow.md) | [composition.yaml](https://wrenchapps.github.io/GoWrench/examples/composition.yaml) | `GET /offer` | `{"name":"CAFÉ","price":12.5,"units":7}`
 [Drop an internal field](maps.md) | [transform.yaml](https://wrenchapps.github.io/GoWrench/examples/transform.yaml) | `POST /orders · {"code":"A1","internal":true}` | `{"id":"A1","reference":"A1"}`
 [Choose a default name](maps.md) | [expressions.yaml](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml) | `POST /profile · {"user":{}}` | `display = "guest"`
 [Sum prices](maps.md) | [operations.yaml](https://wrenchapps.github.io/GoWrench/examples/operations.yaml) | `POST /summary · {"code":"a","items":[]}` | `total = 0`

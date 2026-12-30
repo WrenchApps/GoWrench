@@ -1,4 +1,4 @@
-# Recuse pedidos inválidos antes de executar as actions
+# Valide pedidos e respostas JSON
 
 Aceite pedidos com valor de pelo menos 0,01 e um e-mail do cliente. O exemplo simula a resposta para você conferir o resultado localmente sem banco de dados.
 
@@ -69,3 +69,11 @@ As regras seguem este subconjunto do JSON Schema 2020-12. Use `type` para especi
 - `allOf`, `anyOf`, `oneOf`, `not`, `schemaId`
 
 Depois da autorização e do limite de requisições, o gateway verifica o corpo JSON antes da idempotência e das actions. Uma resposta 400 inclui até 32 erros com `field` (caminho JSON Pointer, vazio para a raiz) e `message`. Envie um único valor JSON em UTF-8 com chaves únicas por objeto. Os limites são 128 níveis de objetos e listas, 1024 caracteres por número e expoente entre −1024 e 1024. Corpos acima do tamanho configurado retornam 413 antes da validação.
+
+## Controle o que chega ao cliente
+
+Na [oferta](flow.md), remova `projectResponse: true` e mantenha `responseSchemaId: offer`. A resposta inclui `supplier`, proibido por `additionalProperties: false`, e a rota devolve 502. Por padrão, a validação mantém intacto o JSON aprovado. Sem `responseSchemaId`, a resposta segue sem essa verificação.
+
+Ative `projectResponse: true` para remover campos extras antes de validar. Declare tipos explícitos, `properties` nos objetos e `items` nas listas, inclusive nos níveis internos. Pode reutilizar `schemaId`. A filtragem não aceita `anyOf`, `oneOf`, `allOf` ou `not`.
+
+A verificação exige a resposta completa e não aceita `streamResponse: true`. Vale para 2xx, exceto 204 e 205. JSON inválido, chaves duplicadas ou violação do schema retornam HTTP 502 com `{"message":"Response validation failed"}`.

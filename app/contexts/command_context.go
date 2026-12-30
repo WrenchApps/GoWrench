@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 	auth_jwt "wrench/app/auth/jwt"
+	"wrench/app/manifest/expressions"
 
 	"wrench/app/json_map"
 	settings "wrench/app/manifest/action_settings"
@@ -104,6 +105,9 @@ func GetTokenClaims(wrenchContext *WrenchContext, claimName string) string {
 	tokenString = strings.Replace(tokenString, "Bearer ", "", 1)
 
 	tokenSplitted := strings.Split(tokenString, ".")
+	if len(tokenSplitted) < 2 {
+		return ""
+	}
 	tokenPayload := tokenSplitted[1]
 
 	tokenPayloadMap := auth_jwt.ConvertJwtPayloadBase64ToJwtPaylodData(tokenPayload)
@@ -200,6 +204,13 @@ func calculatedValue(command string, wrenchContext *WrenchContext, bodyContext *
 	}
 
 	if IsCalculatedValue(command) {
+		if strings.Contains(command, "|") {
+			source, steps, err := expressions.Parse(command)
+			if err != nil {
+				return nil
+			}
+			return applyFunctions(calculatedValue(source, wrenchContext, bodyContext, action, scope), steps)
+		}
 		command = ReplaceCalculatedValue(command)
 		if scope != nil {
 			if value, ok := scope.resolve(command); ok {

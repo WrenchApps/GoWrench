@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strconv"
 	contexts "wrench/app/contexts"
 	settings "wrench/app/manifest/action_settings"
@@ -38,7 +39,7 @@ func (handler *HttpRequestClientMockHandler) Do(ctx context.Context, wrenchConte
 			wrenchContext.SetHasError3(span, "Invalid mock status code", err, 500, bodyContext)
 		} else {
 			bodyContext.HttpStatusCode = httpStatusCode
-			bodyContext.Headers = handler.ActionSettings.Http.Mock.Headers
+			bodyContext.Headers = maps.Clone(handler.ActionSettings.Http.Mock.Headers)
 		}
 	}
 
