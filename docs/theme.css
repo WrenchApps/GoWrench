@@ -26,7 +26,16 @@ body { color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
 .markdown-section th { text-align: left; background: #edf7f5; }
 .markdown-section td { font-size: .93rem; }
 .markdown-section td code { overflow-wrap:anywhere; white-space:normal; }
-.markdown-section > p:first-child { font-size: .88rem; text-align: right; }
+.gw-switches {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+  gap: .5rem 1rem; margin: 0 2rem 1.25rem 0; font-size: .88rem;
+}
+.gw-switches label { display: inline-flex; align-items: center; gap: .5rem; }
+.gw-switches select {
+  font: inherit; font-weight: 600; color: var(--theme-color); background: #f1faf8;
+  border: 1px solid #8dbfb8; border-radius: 6px; padding: .45rem .5rem; cursor: pointer;
+}
+.gw-switches select:focus-visible { outline: 2px solid var(--theme-color); outline-offset: 2px; }
 .gw-hero {
   background: radial-gradient(circle at 95% 5%, #146965, transparent 60%), #102f41;
   color: white; border-radius: 18px; padding: clamp(24px, 5vw, 52px);
