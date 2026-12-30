@@ -1,5 +1,7 @@
 # Versões e notas de versão
 
+**Guia de configuração 1.2** · [Teste expressões e mapas localmente](maps.md) com JSON, headers e valores alternativos. Sem mudança de comportamento.
+
 **Documentação da main · latest** · [Imagens Docker](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Releases oficiais](https://github.com/WrenchApps/GoWrench/releases)
 
 Use o seletor **Versão** ao lado do idioma no topo de qualquer guia. O menu lista apenas versões com documentação publicada.

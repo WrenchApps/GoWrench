@@ -1,5 +1,7 @@
 # Versions and release notes
 
+**1.2 configuration guide** · [Try expressions and maps locally](maps.md) with JSON, headers and fallbacks. Runtime behavior is unchanged.
+
 **Main documentation · latest** · [Docker images](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Official releases](https://github.com/WrenchApps/GoWrench/releases)
 
 Use **Version** beside the language link at the top of any guide. The menu lists published documentation only.

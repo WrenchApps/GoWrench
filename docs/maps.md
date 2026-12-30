@@ -1,5 +1,87 @@
 # Expressions and maps
 
+## Build your first map with expressions
+
+Return a display name and client channel from a POST. You need Docker and curl. No credentials or external services are required. Save the following as [expressions.yaml](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml).
+
+```yaml
+service: {name: profiles, version: "1"}
+api:
+  endpoints:
+    - {route: /profile, method: post, actionId: echo}
+actions:
+  - id: echo
+    type: httpRequestMock
+    trigger:
+      before: {contractMapId: profile}
+    http:
+      mock: {mirrorBody: true, statusCode: 200, contentType: application/json}
+contract:
+  maps:
+    - id: profile
+      new:
+        - "display:{{bodyContext.user.name}}???guest"
+        - "raw:{{user.name}}??guest"
+        - "channel:{{wrenchContext.request.headers.X-Channel}}???web"
+        - "points:{{user.points}}???unknown"
+        - "active:{{user.active}}???unknown"
+      remove: [user]
+```
+
+Each `new` entry puts the output field to the left of the first `:` and the value to its right. `display` reads `user.name` from JSON and uses `guest` when no name is available. `raw` keeps an empty string. By default, `new` runs before `remove`, so the map reads `user` before dropping it. Other root fields remain in the response.
+
+Run this in Bash from the file’s directory. Restart the container after editing the YAML.
+
+```bash
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/expressions.yaml -v "${PWD}/expressions.yaml:/expressions.yaml:ro" wrenchapps/wrench:latest
+```
+
+In a second terminal, send an empty name with the channel set to `app`.
+
+```bash
+curl -i http://127.0.0.1:9090/profile -H 'Content-Type: application/json' -H 'X-Channel: app' -d '{"user":{"name":"","points":0,"active":false}}'
+```
+
+Expected response · HTTP 200
+
+```json
+{"active":false,"channel":"app","display":"guest","points":0,"raw":""}
+```
+
+Now omit the header and the fields inside `user`. Repeat with `{"user":{"name":null}}` for the same result.
+
+```bash
+curl -i http://127.0.0.1:9090/profile -H 'Content-Type: application/json' -d '{"user":{}}'
+```
+
+Expected response · HTTP 200
+
+```json
+{"active":"unknown","channel":"web","display":"guest","points":"unknown","raw":"guest"}
+```
+
+Watch the types. The literal `unknown` is text. Avoid that fallback for `points` and `active` if the consumer always expects a number or a boolean.
+
+## Where does the value come from?
+
+At startup, an existing environment variable named `SERVICE_NAME` replaces `{{SERVICE_NAME}}` before YAML parsing. Avoid name collisions with request expressions. During a request, use expressions in fields that support them, such as `new` values. Quote the entire YAML string and keep paths free of spaces inside the braces.
+
+Source | Expression | Example or requirement
+---|---|---
+JSON | `{{user.name}}` | Short for `{{bodyContext.user.name}}`
+Route | `{{wrenchContext.request.uri.params.id}}` | `/orders/{id}/items` → `/orders/42/items` → `"42"`
+URI | `{{wrenchContext.request.uri}}` | `/orders/42/items?limit=3`
+Header | `{{wrenchContext.request.headers.X-Channel}}` | Missing headers return an empty string. Use `???web`.
+Status | `{{wrenchContext.response.httpStatusCode}}` | Text, for example `"203"`
+Previous result | `{{bodyContext.actions.lookup.id}}` | Requires a preserved result from `lookup`
+UUID | `{{uuid}}` | Generated on each evaluation
+Date | `{{time 2006-01-02}}` | Process-local date in year-month-day format
+
+## Choosing a fallback
+
+Read alternatives left to right. `{{nickname}}???{{user.name}}???guest` tries the nickname, then the name, then the literal `guest`. Use `??` to keep empty strings. `???` also skips `""` but accepts whitespace, zero and `false`. End with an explicit value and avoid mixing operators in one chain.
+
+
 Quote YAML expressions. Compare the results for `{"order":{"id":"A1"},"empty":"","flag":false}`.
 
 Expression | Result
@@ -44,3 +126,5 @@ contract:
 Without `sequence`, the order is `rename → new → duplicate → remove → parse → format → math → concatenate`.
 
 Use `new` to create fields, `parse` for conversions, `format.date` for dates and `math` for calculations. When setting `sequence`, include all desired operations in execution order. Maps also process arrays of objects. See precision and time zone examples in the [reference](reference.md).
+
+**Why is `copy` null?** If the input only contains `old`, after `rename: ["old:id"]` the expression in `new: ["copy:{{id}}"]` still reads the map input. Use `duplicate: ["id:copy"]` to copy the renamed value. For arrays, operations visit each object while expressions still read the whole body. Avoid `null` items and list each configured operation exactly once in `sequence`, especially `remove`.

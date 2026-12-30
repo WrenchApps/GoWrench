@@ -1,0 +1,1 @@
+- [x] Cenários observáveis, limites, públicos e critérios definidos.

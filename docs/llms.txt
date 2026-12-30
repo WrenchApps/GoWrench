@@ -70,6 +70,7 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Static GET response](https://wrenchapps.github.io/GoWrench/examples/hello.yaml)
 - [Two actions and a response header](https://wrenchapps.github.io/GoWrench/examples/flow.yaml)
 - [Rename, duplicate and remove JSON fields](https://wrenchapps.github.io/GoWrench/examples/transform.yaml)
+- [Local expressions tutorial · nested JSON, headers, ?? and ???](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml)
 - [Preserve and reuse a body, then encode Base64](https://wrenchapps.github.io/GoWrench/examples/encode.yaml)
 - [Echo with request size limits](https://wrenchapps.github.io/GoWrench/examples/http-limits.yaml)
 
