@@ -13,3 +13,6 @@ Both routes pass through a single address. No client redirect or cluster API cre
 ## US3 P1 · Distribute the chart
 A reviewer downloads a PR archive without registry credentials. RC image builds never publish charts. A maintainer can manually publish the chart for a successful image build at the selected RC commit. Only the approved promotion publishes the official chart. Pull the exact OCI version and verify the packaged bytes. Public download depends on package visibility.
 US4 · O leitor passa da instalação pelo GHCR ao teste local sem instruções de publicação ou permissões administrativas nos dois idiomas.
+
+## US5 · Orientação para guias futuros
+Quem escreve um guia encontra em AGENTS.md critérios para ensinar uma pessoa a executar e conferir o exemplo. Manter a demonstração Helm e registrar sua revisão didática como pendência.
