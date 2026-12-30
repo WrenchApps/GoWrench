@@ -1,0 +1,4 @@
+- [x] T001 US1 Validar grupo, executar em paralelo e testar isolamento.
+- [x] T002 US2 Encadear funções, testar tipos, fallback e validação.
+- [x] T003 US3 Validar e projetar respostas, cobrir erros e limites.
+- [x] T004 Integrar exemplo, documentação, testes e PR.

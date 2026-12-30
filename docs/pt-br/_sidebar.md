@@ -20,7 +20,7 @@
   - [Autenticação e acesso](/pt-br/security)
   - [Políticas do gateway](/pt-br/security-gateway)
   - [JWT e TLS mútuo](/pt-br/security-identity)
-  - [Schemas de entrada](/pt-br/security-schemas)
+  - [Schemas de entrada e saída](/pt-br/security-schemas)
   - [Restrições de saída](/pt-br/security-outbound)
 
 - **Opere**

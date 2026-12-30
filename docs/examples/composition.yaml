@@ -1,0 +1,44 @@
+service: {name: catalog, version: "1"}
+api:
+  endpoints:
+    - route: /offer
+      method: get
+      flow:
+        # Independent lookups. / As consultas são independentes.
+        - parallel: [product, stock]
+        - actionId: assemble
+      responseSchemaId: offer
+      projectResponse: true
+actions:
+  - id: product
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, body: '{"name":"  Café  ","price":12.5,"supplier":"demo"}'}
+  - id: stock
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, body: '{"units":"7"}'}
+  - id: assemble
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: application/json, body: '{}'}
+    trigger:
+      after: {contractMapId: combine}
+contract:
+  maps:
+    - id: combine
+      operations:
+        - {op: new, field: supplier, value: "{{bodyContext.actions.product.supplier}}"}
+        - {op: new, field: name, value: "{{bodyContext.actions.product.name | trim | uppercase}}"}
+        - {op: new, field: price, value: "{{bodyContext.actions.product.price}}"}
+        - {op: new, field: units, value: "{{bodyContext.actions.stock.units | integer}}"}
+schemas:
+  # Only these fields leave the API. / Só estes campos saem da API.
+  - id: offer
+    type: object
+    additionalProperties: false
+    required: [name, price, units]
+    properties:
+      name: {type: string, minLength: 1}
+      price: {type: number, minimum: 0}
+      units: {type: integer, minimum: 0}

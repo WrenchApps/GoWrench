@@ -66,6 +66,7 @@ func (settings *ApplicationSettings) Valid() validation.ValidateResult {
 	result.Append(settings.ValidateTLSVerification())
 	result.Append(settings.ValidateStreaming())
 	result.Append(settings.validateFlowReferences())
+	result.Append(settings.ValidateActionExpressions())
 	if _, err := settings.compileSecurity(); err != nil {
 		result.AddError(err.Error())
 	}

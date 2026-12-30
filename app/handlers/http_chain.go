@@ -90,7 +90,7 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			}
 			currentHandler = buildChainToAction(currentHandler, settings, action, breakers)
 			if h, ok := currentHandler.(*ObjectStorageHandler); ok && endpoint.IdempId == "" {
-				h.directDownload = true
+				h.directDownload = endpoint.ResponseSchemaID == ""
 				// Authorization and rate limit expressions can depend on the original body.
 				if schema == nil && rule == nil && action.Trigger == nil && action.Body == nil && !hasAuthorization && endpoint.RateLimitId == "" && action.ObjectStorage.DirectUpload() {
 					firstHandler.StreamUpload = true
@@ -109,6 +109,11 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			}
 		}
 
+		if schema := gateway.Schemas[endpoint.ResponseSchemaID]; schema != nil {
+			guard := &responseSchemaHandler{schema: schema, project: endpoint.ProjectResponse}
+			currentHandler.SetNext(guard)
+			currentHandler = guard
+		}
 		currentHandler.SetNext(new(HttpLastHandler))
 		chainKey := chain.GetChainKey(string(endpoint.Method), endpoint.Route)
 		chain.MapHandle[chainKey] = firstHandler

@@ -221,3 +221,9 @@ Try an empty `items` array. Sum and count return zero and average returns `null`
 Change a price to `"abc"`. Expect HTTP 500 with `Failed to apply contract map.`. A null item where an object is required, incompatible type or missing required field also fails. No partially transformed list is returned. Check the log for the map ID, step, field and zero-based indexes.
 
 You can keep the legacy format. If using `sequence`, list each configured operation once. Empty sequences, repeated, missing or unconfigured steps prevent startup. For `parse.whenEquals`, use `"{{status.open:active}}"`. To migrate, replace legacy blocks and `sequence` with a non-empty `operations` list in that map. Mixing both formats is invalid. In `parse.whenEquals`, `"{{bodyContext.status.open:active}}"` now also changes `status` from `open` to `active`. Check previously inactive rules using this prefix.
+
+## Clean and convert a value
+
+In the [stock example](flow.md), `{{bodyContext.actions.product.name | trim | uppercase}}` turns `"  Café  "` into `"CAFÉ"`. Each function receives the previous result. Text also accepts `lowercase`, `base64`, `base64url` (unpadded) and `urlquery`. Use `length` to count Unicode code points, items or keys.
+
+Convert scalars with `string`, `integer`, `decimal` or `boolean`. For missing values or failed conversions, put `??` or `???` outside the braces, e.g. `{{bodyContext.name | trim}}???guest`. In `if`, `switch` and `funcGeneral`, use one expression without alternatives.

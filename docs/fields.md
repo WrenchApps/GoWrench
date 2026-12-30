@@ -105,7 +105,10 @@ Path | Type
 `api.mtls.tlsId` | string
 `api.defaultSecurityPolicyId` | string
 `api.endpoints[]` | list of object
+`api.endpoints[].responseSchemaId` | string
+`api.endpoints[].projectResponse` | bool
 `api.endpoints[].flow[]` | list of object
+`api.endpoints[].flow[].parallel[]` | list of string
 `api.endpoints[].flow[].actionId` | string
 `api.endpoints[].flow[].if` | string
 `api.endpoints[].flow[].equals` | string

@@ -8,6 +8,8 @@ import (
 )
 
 type EndpointSettings struct {
+	ResponseSchemaID string                       `yaml:"responseSchemaId,omitempty"`
+	ProjectResponse  bool                         `yaml:"projectResponse,omitempty"`
 	Flow             []FlowStep                   `yaml:"flow,omitempty"`
 	SchemaID         string                       `yaml:"schemaId"`
 	SecurityPolicyID string                       `yaml:"securityPolicyId"`

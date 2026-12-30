@@ -9,6 +9,7 @@ Use o seletor **Versão** para consultar a entrega que você usa. O sufixo `-rc`
 ## 1.2 · Novidades
 
 - **Fluxos condicionais.** Escolha a próxima action pelo corpo, cabeçalho ou resultado anterior. [Teste entrega expressa e retirada na loja](flow.md).
+- **Composição de respostas.** [Consulte serviços em paralelo](flow.md), [encadeie funções](maps.md) e [valide ou filtre o JSON de saída](security-schemas.md). Os três recursos são opcionais e dispensam migração.
 - **Mapas de contrato.** Transforme os itens de um pedido, some preços e escolha os campos de saída com [operações ordenadas](maps.md).
 - **Gateway.** Configure [políticas de acesso](security-gateway.md), [validação de JSON](security-schemas.md), [destinos permitidos](security-outbound.md) e [identidade](security-identity.md).
 

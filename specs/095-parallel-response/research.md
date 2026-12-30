@@ -1,0 +1,1 @@
+flowActionId só executa em série. bodyContext.actions já armazena resultados por ID. O schema atual valida entrada. select nos mapas só projeta um nível por vez. Reutilizar o schema de saída para filtrar objetos e listas.

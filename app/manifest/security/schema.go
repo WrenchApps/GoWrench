@@ -98,11 +98,19 @@ func schemaDocument(value any, resolve func(string) (string, error)) (any, error
 	return doc, nil
 }
 
-func (s *Schema) Validate(body []byte) []FieldError {
+func decodeSchemaJSON(body []byte) (any, error) {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 	value, err := schemaValue(decoder, 0)
 	if _, end := decoder.Token(); err != nil || end != io.EOF || !utf8.Valid(body) {
+		return nil, errors.New("invalid JSON body")
+	}
+	return value, nil
+}
+
+func (s *Schema) Validate(body []byte) []FieldError {
+	value, err := decodeSchemaJSON(body)
+	if err != nil {
 		return []FieldError{{Message: "Invalid JSON body"}}
 	}
 	if err := s.compiled.Validate(value); err != nil {
@@ -130,7 +138,7 @@ func schemaValue(dec *json.Decoder, depth int) (any, error) {
 		if t == '{' {
 			return schemaObject(dec, depth)
 		}
-		var array []any
+		array := []any{}
 		for dec.More() {
 			child, err := schemaValue(dec, depth+1)
 			if err != nil {

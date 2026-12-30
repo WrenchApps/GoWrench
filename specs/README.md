@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[Paralelismo, expressões e respostas](095-parallel-response/spec.md) · [Evidências](095-parallel-response/exec.md)
+
 [Notas de versão, exemplos e fluxos condicionais](094-conditional-flows/spec.md) · [Evidências](094-conditional-flows/exec.md)
 
 [Contract Maps 1.2](093-contract-map-guides/backlog.md) · [Guia de expressões](093-contract-map-guides/spec.md)

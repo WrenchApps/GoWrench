@@ -9,6 +9,7 @@ Choose your release in the **Version** menu. The `-rc` suffix indicates a test b
 ## 1.2 · New features
 
 - **Conditional flows.** Choose the next action using the body, a header or an earlier result. [Try express shipping and store pickup](flow.md).
+- **Response composition.** [Run parallel lookups](flow.md), [chain functions](maps.md) and [validate or filter JSON responses](security-schemas.md). All three features are optional and require no migration.
 - **Contract maps.** Transform order items, sum prices and select response fields with [ordered operations](maps.md).
 - **Gateway.** Configure [access policies](security-gateway.md), [JSON validation](security-schemas.md), [allowed destinations](security-outbound.md) and [identity](security-identity.md).
 

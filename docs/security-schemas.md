@@ -1,4 +1,4 @@
-# Reject invalid orders before running actions
+# Validate JSON requests and responses
 
 Use one reusable rule to accept orders with a positive amount of at least 0.01 and a customer email. This demo uses a mock response so you can check the result locally without a database.
 
@@ -69,3 +69,11 @@ Rules follow this subset of JSON Schema 2020-12. Use `type` to specify which val
 - `allOf`, `anyOf`, `oneOf`, `not`, `schemaId`
 
 After authorization and rate limiting, validation checks the JSON body before idempotency and actions. A 400 response contains up to 32 errors with `field` (a JSON Pointer, empty for the root) and `message`. Use one UTF-8 JSON value with unique object keys. Limits are 128 nested containers, 1024 characters per number and an absolute exponent of 1024. Requests above the configured body limit return 413 before validation.
+
+## Control what reaches the client
+
+In the [offer example](flow.md), remove `projectResponse: true` and keep `responseSchemaId: offer`. The response includes `supplier`, forbidden by `additionalProperties: false`, so the route returns 502. By default, validation preserves valid JSON unchanged. Omit `responseSchemaId` to skip this check.
+
+Enable `projectResponse: true` to drop extra fields before validation. Set explicit types, `properties` for objects and `items` for arrays at every level. You can reuse `schemaId`. Filtering excludes schemas with `anyOf`, `oneOf`, `allOf` or `not`.
+
+Validation requires a complete response and cannot use `streamResponse: true`. It covers 2xx except 204 and 205. Invalid JSON, duplicate keys or a schema mismatch return HTTP 502 with `{"message":"Response validation failed"}`.

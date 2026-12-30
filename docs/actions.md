@@ -14,7 +14,7 @@ Type | Minimum configuration | Normal effect | Example
 `dynamodb` | `dynamodb.tableId`, `command` | Create returns 201 or 409 if present | [orders](connections.md)
 `funcVarContext` | `func.vars` | Evaluates an expression map | files
 `funcStringConcatenate` | `func.concatenate` | Joins values in order | [encode](recipes.md)
-`funcGeneral` | `func.command` | Timestamp or Base64 | [encode](recipes.md)
+`funcGeneral` | `func.command` | Expressions, timestamp or Base64 | [encode](recipes.md)
 `funcHash` | `func.hash.alg`, `key` | Computes a body HMAC | files
 `funcSignature` | `func.sign.keyId`, `algorithm` | Signs the body with RSA and SHA-256 | files
 
@@ -68,7 +68,7 @@ actions:
     func: {command: "{{func.base64(encode)}}"}
 ```
 
-Accepted `funcGeneral` commands — `{{func.timestamp(milli)}}`, `{{func.base64(encode)}}`, `{{func.base64Url(encode)}}`.
+Accepted `funcGeneral` commands — `{{func.timestamp(milli)}}`, `{{func.base64(encode)}}`, `{{func.base64Url(encode)}}`. You can also set `func.command: "{{bodyContext.name | trim | uppercase}}"`. See [chained functions](maps.md). A missing result returns 500.
 
 ```bash
 curl -i http://127.0.0.1:9090/info

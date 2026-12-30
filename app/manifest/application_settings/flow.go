@@ -41,6 +41,7 @@ func (s *ApplicationSettings) validateFlowReferences() validation.ValidateResult
 			if step.ActionID != "" {
 				check([]string{step.ActionID})
 			}
+			check(step.Parallel)
 			check(step.Then)
 			check(step.Else)
 			check(step.Default)

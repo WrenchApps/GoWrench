@@ -22,7 +22,11 @@ func (handler *FuncGeneralHandler) Do(ctx context.Context, wrenchContext *contex
 		defer span.End()
 
 		result := contexts.GetCalculatedValue(string(handler.ActionSettings.Func.Command), wrenchContext, bodyContext, handler.ActionSettings)
-		bodyContext.SetBodyAction(handler.ActionSettings, []byte(fmt.Sprint(result)))
+		if result == nil {
+			wrenchContext.SetHasError3(span, "Failed to evaluate expression.", nil, 500, bodyContext)
+		} else {
+			bodyContext.SetBodyAction(handler.ActionSettings, []byte(fmt.Sprint(result)))
+		}
 	}
 
 	if handler.Next != nil {

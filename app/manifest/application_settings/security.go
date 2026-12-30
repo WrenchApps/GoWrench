@@ -71,6 +71,23 @@ func (s *ApplicationSettings) validateGatewayRefs(g *Gateway) error {
 		if id := ep.SecurityPolicyID; id != "" && g.Rules[id] == nil {
 			return fmt.Errorf("route %s unknown securityPolicyId %q", ep.Route, id)
 		}
+		if ep.ProjectResponse && ep.ResponseSchemaID == "" {
+			return fmt.Errorf("route %s projectResponse requires responseSchemaId", ep.Route)
+		}
+		if id := ep.ResponseSchemaID; id != "" {
+			schema := g.Schemas[id]
+			if schema == nil {
+				return fmt.Errorf("route %s unknown responseSchemaId %q", ep.Route, id)
+			}
+			if ep.StreamResponse {
+				return fmt.Errorf("route %s responseSchemaId incompatible with streamResponse", ep.Route)
+			}
+			if ep.ProjectResponse {
+				if err := schema.CheckProjection(); err != nil {
+					return fmt.Errorf("route %s projectResponse: %w", ep.Route, err)
+				}
+			}
+		}
 		if id := ep.SchemaID; id != "" && g.Schemas[id] == nil {
 			return fmt.Errorf("route %s unknown schemaId %q", ep.Route, id)
 		}
