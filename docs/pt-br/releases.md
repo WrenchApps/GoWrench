@@ -15,6 +15,7 @@ Use o seletor **Versão** para consultar a entrega que você usa. O sufixo `-rc`
 
 ### Melhorias e exemplos
 
+- Abra **Buscar** com `/` ou pelo topo da página, inclusive no celular. Use os atalhos para exemplos, campos, mapas e actions.
 - Encontre um [exemplo YAML por objetivo](examples.md). Os 17 arquivos `configApp*.yaml` da raiz mantêm seus caminhos e passam pela validação automática.
 - Teste [GoWrench no Kubernetes](kubernetes.md) com a rota `/hello` antes de configurar serviços próprios.
 

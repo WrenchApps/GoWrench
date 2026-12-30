@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[Busca no portal](096-docs-search/spec.md) · [Evidências](096-docs-search/exec.md)
+
 [Paralelismo, expressões e respostas](095-parallel-response/spec.md) · [Evidências](095-parallel-response/exec.md)
 
 [Notas de versão, exemplos e fluxos condicionais](094-conditional-flows/spec.md) · [Evidências](094-conditional-flows/exec.md)
