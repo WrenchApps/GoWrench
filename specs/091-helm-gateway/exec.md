@@ -24,3 +24,4 @@ T010 · A orientação final estabelece que o índice técnico deriva dos guias 
 
 T011 · Guias PT-BR e EN revisados no PR 122. Helm 3.18.6 lint --strict charts/gowrench passou. helm template gateway ./charts/gowrench -n gw-check confirmou gw-gateway e /hello. helm template demo ./charts/gowrench -n gw-demo --set-file manifest=docs/examples/kubernetes.yaml confirmou gw-demo e os dois destinos.
 Servidores Node extraídos dos dois guias, comparados e exercitados em loopback com portas temporárias. HTTP 200, X-Backend, método, caminho, consulta e corpo conferidos. go test -count=1 -v ./tests/integration -run '^TestDocs' passou em Docker Go 1.26, incluindo TestDocsAIIndex. node --test tests/docs/release.test.cjs passou 4/4. kubectl config get-contexts -o name sem contextos. Sem instalação em cluster ou download OCI.
+T012 · SVG lido como XML, viewBox 0 0 800 252. go test -count=1 -v ./tests/integration -run ^TestDocs passou em Docker Go 1.26 incluindo navegação e índice.

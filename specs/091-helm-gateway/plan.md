@@ -15,3 +15,4 @@ Supersedes automatic RC publishing. Restore the Docker workflow, use a manual-on
 US4 · RC 1.2, destino rc/1.2 (b16adda). Remover apenas os dois parágrafos em docs/kubernetes.md e docs/pt-br/kubernetes.md. Constitution Check sem alteração de contrato, exemplos, workflows ou comandos. Validar portal e versões.
 US5 · Na mesma RC 1.2, registrar orientação editorial em AGENTS.md e tarefa futura no backlog da spec. Mudança interna sem alteração do portal, do contrato ou dos exemplos nesta etapa.
 US6 · RC 1.2 PR 122. Reescrever docs/{,pt-br/}kubernetes.md, simplificar llms.txt e atualizar notas. Manter o YAML verificado e a substituição de versão OCI. Validar renderização e portal sem modificar o cluster do usuário.
+US7 · PR 122, rc/1.2. Inserir diagrama SVG compartilhado em docs/assets, com texto alternativo localizado em ambos os guias. Sem mudança de uso.

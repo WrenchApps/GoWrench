@@ -105,6 +105,8 @@ actions:
 
 ### Simule os dois serviços
 
+![O GoWrench encaminha GET /orders/42 para orders e POST /payments para payments.](../assets/helm-services.svg)
+
 Use um namespace novo, `gw-demo`. O script cria dois servidores temporários que devolvem o nome do serviço, método, caminho e corpo recebidos. Apenas esses servidores usam a imagem pública do Node. Mantenha o teste privado, pois ele não exige autenticação.
 
 ```bash

@@ -11,3 +11,4 @@
 - [x] T010 [US5] Registrar critérios de escrita e priorizar revisão futura do exemplo Helm.
 Histórico de US5 em [backlog.md](backlog.md).
 - [x] T011 [US6] Simplificar caminho principal, separar simulação, conferir Helm e portais.
+- [x] T012 [US7] Ilustrar as duas rotas e validar links e SVG.

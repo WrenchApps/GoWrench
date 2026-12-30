@@ -105,6 +105,8 @@ actions:
 
 ### Simulate both services
 
+![GoWrench routes GET /orders/42 to orders and POST /payments to payments.](assets/helm-services.svg)
+
 Use a fresh namespace, `gw-demo`. This script creates two temporary servers that echo their name, method, path and request body. Only these servers use the public Node image. Keep this unauthenticated demo private.
 
 ```bash
