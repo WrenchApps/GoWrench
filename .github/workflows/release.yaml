@@ -55,6 +55,7 @@ jobs:
     permissions:
       actions: read
       contents: write
+      packages: write
       pull-requests: read
     env:
       TAG: ${{ inputs.tag }}
@@ -73,7 +74,7 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
-      - name: Promote the tested image and publish the GitHub release
+      - name: Promote the tested image
         env:
           BUILD: ${{ needs.verify.outputs.build }}
         run: |
@@ -82,4 +83,7 @@ jobs:
           docker pull "$image:$BUILD"
           docker tag "$image:$BUILD" "$image:${TAG#v}"
           docker push "$image:${TAG#v}"
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release.md
+      - name: Publish the approved Helm chart
+        run: bash scripts/release/chart.sh "${TAG#v}" "$RUNNER_TEMP/charts" --publish
+      - name: Publish the GitHub release
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release.md

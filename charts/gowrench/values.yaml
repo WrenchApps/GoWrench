@@ -1,0 +1,47 @@
+replicaCount: 2
+image:
+  repository: wrenchapps/wrench
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Supply the complete YAML as text with --set-file manifest=...
+manifest: |
+  service:
+    name: gateway
+    version: 1.0.0
+  api:
+    endpoints:
+      - {route: /hello, method: get, actionId: hello}
+  actions:
+    - id: hello
+      type: httpRequestMock
+      http:
+        mock:
+          statusCode: 200
+          body: '{"message":"hello"}'
+
+existingSecret: ""
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 75
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tlsSecret: ""

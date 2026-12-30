@@ -12,6 +12,27 @@ permissions:
   contents: read
 
 jobs:
+  helm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate chart defaults and overrides
+        run: bash tests/helm/render.sh
+      - name: Package the review chart with its default image
+        if: github.event_name == 'pull_request'
+        run: helm package charts/gowrench --destination "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: gowrench-chart-review
+          path: ${{ runner.temp }}/review/*.tgz
+          if-no-files-found: error
+      - name: Check gateway routing and rolling upgrades in kind
+        run: bash tests/helm/cluster.sh
+
   compatibility:
     runs-on: ubuntu-latest
     steps:

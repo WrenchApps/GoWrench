@@ -1,0 +1,1 @@
+- [x] Observable inputs, responses, operational limits and acceptance scenarios reviewed.

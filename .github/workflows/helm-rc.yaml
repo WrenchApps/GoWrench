@@ -1,0 +1,22 @@
+name: Publish RC Helm chart
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  actions: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Publish the chart for the selected RC image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image=$(node -p "require('./scripts/release/common.cjs').rcChartImage(process.env.GITHUB_REF, process.env.GITHUB_SHA)")
+          bash scripts/release/chart.sh "$image" "$RUNNER_TEMP/charts" --publish

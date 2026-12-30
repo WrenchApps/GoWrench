@@ -1,0 +1,8 @@
+apiVersion: v2
+name: gowrench
+annotations:
+  org.opencontainers.image.source: https://github.com/WrenchApps/GoWrench
+description: Route HTTP requests to internal Services with GoWrench
+version: 1.2.0-review.1
+appVersion: "1.2-rc.124"
+kubeVersion: ">=1.23.0-0"
