@@ -238,9 +238,11 @@ do antigo e só retire o antigo após atualizar a regra.
 
 ## Qualidade contínua
 
-Em PRs, pushes na main e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Qualquer diagnóstico de `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` reprova o CI.
+Em PRs, pushes na `main` e em `rc/*` e segundas às 04h17 UTC, `test` roda a suíte Go, govulncheck e Staticcheck. `local` roda `go test -race -shuffle=on -count=3 ./...` e fuzz. As integrações externas ficam na matriz Docker. Qualquer diagnóstico de `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 "-checks=inherit,SA9003" ./...` reprova o CI.
 
 DynamoDB e NATS verificam o cancelamento antes de iniciar a operação. O prazo do cliente limita chamadas ao DynamoDB e a espera pela confirmação do JetStream (até cinco segundos). Cancelar não desfaz uma mensagem ou escrita já aceita. O registro de idempotência continua independente da conexão HTTP.
+
+O job `benchmarks` roda apenas em PRs destinados à `main` e em pushes, agendamentos ou execuções manuais na `main`. PRs para `rc/*` e execuções nessas branches mantêm os demais jobs sem rodar benchmarks.
 
 O resumo de `benchmarks` compara cinco amostras por revisão no mesmo runner. A base é o alvo do PR, o SHA anterior do push ou o primeiro pai em execuções agendadas e manuais. Um aumento superior a 10% na mediana de ns/op, B/op ou allocs/op gera aviso. Confira os dados brutos no artefato (até 90 dias) e repita a medição antes de concluir que houve regressão.
 
