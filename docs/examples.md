@@ -28,6 +28,10 @@ Goal | File | Route and body | Check
 [Chain two actions](flow.md) | [flow.yaml](https://wrenchapps.github.io/GoWrench/examples/flow.yaml) | `GET /hello` | `X-Flow: complete`
 [Drop an internal field](maps.md) | [transform.yaml](https://wrenchapps.github.io/GoWrench/examples/transform.yaml) | `POST /orders · {"code":"A1","internal":true}` | `{"id":"A1","reference":"A1"}`
 [Choose a default name](maps.md) | [expressions.yaml](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml) | `POST /profile · {"user":{}}` | `display = "guest"`
+[Sum prices](maps.md) | [operations.yaml](https://wrenchapps.github.io/GoWrench/examples/operations.yaml) | `POST /summary · {"code":"a","items":[]}` | `total = 0`
+[Validate orders](security-schemas.md) | [security-schemas.yaml](https://wrenchapps.github.io/GoWrench/examples/security-schemas.yaml) | `POST /orders · {"amount":1,"customer":{"email":"user@example.com"}}` | `{"accepted":true}`
+[Require an API key](security-gateway.md) | [security-gateway.yaml](https://wrenchapps.github.io/GoWrench/examples/security-gateway.yaml) | `GET /orders · X-API-Key: local-demo-key` | `ok`
+[Restrict destinations](security-outbound.md) | [outbound-security.yaml](https://wrenchapps.github.io/GoWrench/examples/outbound-security.yaml) | `GET /catalog` | `{"items":[]}`
 [Encode as Base64](recipes.md) | [encode.yaml](https://wrenchapps.github.io/GoWrench/examples/encode.yaml) | `POST /encode · 42` | `aWQtNDI=`
 [Limit body size](recipes.md) | [http-limits.yaml](https://wrenchapps.github.io/GoWrench/examples/http-limits.yaml) | `POST /echo · ping` | `ping`
 

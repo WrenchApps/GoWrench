@@ -1,6 +1,7 @@
 package maps
 
 import (
+	"strings"
 	"wrench/app/manifest/validation"
 )
 
@@ -21,5 +22,12 @@ func (setting ParseSettings) Valid() validation.ValidateResult {
 		result.AddError("contract.maps.parse should configure whenEquals, toArray, ToMap or ToDate")
 	}
 
+	for _, expr := range setting.WhenEquals {
+		left, _, found := strings.Cut(strings.TrimSuffix(strings.TrimPrefix(expr, "{{"), "}}"), ":")
+		path := strings.TrimPrefix(left, "bodyContext.")
+		if !found || !strings.HasPrefix(expr, "{{") || !strings.HasSuffix(expr, "}}") || strings.LastIndex(path, ".") <= 0 {
+			result.AddError("contract.maps.parse.whenEquals requires {{field.match:replacement}}")
+		}
+	}
 	return result
 }

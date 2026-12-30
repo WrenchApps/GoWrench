@@ -47,7 +47,7 @@ func SetValue(jsonMap map[string]interface{}, propertyName string, newValue inte
 	current := jsonMap
 	for {
 		field, rest, more := strings.Cut(propertyName, ".")
-		if child, ok := current[field].(map[string]any); ok {
+		if child, ok := current[field].(map[string]any); ok && child != nil {
 			current = child
 		} else if !more {
 			current[field] = newValue
@@ -63,7 +63,7 @@ func CreateProperty(jsonMap map[string]interface{}, propertyName string, value i
 	current := jsonMap
 	for {
 		field, rest, more := strings.Cut(propertyName, ".")
-		if child, ok := current[field].(map[string]any); ok {
+		if child, ok := current[field].(map[string]any); ok && child != nil {
 			current = child
 		} else if more {
 			child = make(map[string]any)

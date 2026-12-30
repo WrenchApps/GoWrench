@@ -175,10 +175,14 @@ func ReplacePrefixBodyContext(command string) string {
 
 func GetCalculatedValue(command string, wrenchContext *WrenchContext, bodyContext *BodyContext, action *settings.ActionSettings) interface{} {
 
+	return calculatedValue(command, wrenchContext, bodyContext, action, nil)
+}
+
+func calculatedValue(command string, wrenchContext *WrenchContext, bodyContext *BodyContext, action *settings.ActionSettings, scope *mapScope) any {
 	if strings.Contains(command, "???") {
 		for commandNullOrEmpty := range strings.SplitSeq(command, "???") {
 
-			value := GetCalculatedValue(commandNullOrEmpty, wrenchContext, bodyContext, action)
+			value := calculatedValue(commandNullOrEmpty, wrenchContext, bodyContext, action, scope)
 			if value != nil && len(fmt.Sprint(value)) > 0 {
 				return value
 			}
@@ -188,7 +192,7 @@ func GetCalculatedValue(command string, wrenchContext *WrenchContext, bodyContex
 	if strings.Contains(command, "??") {
 		for commandNull := range strings.SplitSeq(command, "??") {
 
-			value := GetCalculatedValue(commandNull, wrenchContext, bodyContext, action)
+			value := calculatedValue(commandNull, wrenchContext, bodyContext, action, scope)
 			if value != nil {
 				return value
 			}
@@ -197,6 +201,11 @@ func GetCalculatedValue(command string, wrenchContext *WrenchContext, bodyContex
 
 	if IsCalculatedValue(command) {
 		command = ReplaceCalculatedValue(command)
+		if scope != nil {
+			if value, ok := scope.resolve(command); ok {
+				return value
+			}
+		}
 		if IsBodyContextCommand(command) {
 			return GetValueBodyContext(command, bodyContext)
 		} else if IsWrenchContextCommand(command) {
@@ -286,22 +295,15 @@ func ParseValues(jsonMap map[string]interface{}, parse *maps.ParseSettings) map[
 	if parse.WhenEquals != nil {
 		for _, whenEqual := range parse.WhenEquals {
 			if IsCalculatedValue(whenEqual) {
-				whenEqual = ReplacePrefixBodyContext(whenEqual)
-				rawWhenEqual := ReplaceCalculatedValue(whenEqual)
-
-				whenEqualSplitted := strings.Split(rawWhenEqual, ":")
-				propertyNameWithEqualValue := whenEqualSplitted[0]
-				propertyNameWithEqualValueSplitted := strings.Split(propertyNameWithEqualValue, ".")
-
-				lenWithEqual := len(propertyNameWithEqualValueSplitted)
-
-				valueArray := propertyNameWithEqualValueSplitted[:lenWithEqual-1]
-
-				propertyName := strings.Join(valueArray, ".")
-				equalValue := propertyNameWithEqualValueSplitted[lenWithEqual-1] // value to compare
-
-				parseToValue := whenEqualSplitted[1] // value if equals should be used
-
+				rule := strings.TrimPrefix(ReplaceCalculatedValue(whenEqual), prefixBodyContext)
+				left, replacement, ok := strings.Cut(rule, ":")
+				split := strings.LastIndexByte(left, '.')
+				if !ok || split <= 0 {
+					continue
+				}
+				propertyName, equalValue := left[:split], left[split+1:]
+				// Preserve the original behavior for additional separators.
+				parseToValue, _, _ := strings.Cut(replacement, ":")
 				valueCurrent, _ := json_map.GetValue(jsonMap, propertyName, false)
 
 				if valueCurrent == equalValue {
@@ -520,18 +522,22 @@ func ApplyMathOperations(jsonMap map[string]interface{}, mapSettings *maps.MathS
 		}
 	}
 	for field, v := range values {
-		places, finite := v.FloatPrec()
-		if !finite {
-			places = 16
-		}
-		s := v.FloatString(places)
-		if !finite {
-			s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
-			if s == "-0" {
-				s = "0"
-			}
-		}
-		json_map.SetValue(jsonMap, field, json.Number(s))
+		json_map.SetValue(jsonMap, field, decimalNumber(v))
 	}
 	return jsonMap, nil
+}
+
+func decimalNumber(v *big.Rat) json.Number {
+	places, finite := v.FloatPrec()
+	if !finite {
+		places = 16
+	}
+	s := v.FloatString(places)
+	if !finite {
+		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+		if s == "-0" {
+			s = "0"
+		}
+	}
+	return json.Number(s)
 }

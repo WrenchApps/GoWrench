@@ -1,13 +1,12 @@
 # Versões e notas de versão
 
-
 **Guia de configuração 1.2** · [Teste expressões e mapas localmente](maps.md) com JSON, headers e valores alternativos. Consulte os [exemplos YAML](examples.md) por objetivo e pré-requisito.
 
 ## 1.2 em homologação
 
+[Mapas de contrato](maps.md) ganham operações ordenadas opcionais, filtros por status, projeção, conversões e agregações. Antes de atualizar, remova duplicações e omissões de `sequence` e corrija `parse.whenEquals` sem separador. Corpos inválidos ou itens nulos em mapas retornam 500 sem saída parcial. Em `parse.whenEquals`, `"{{bodyContext.status.open:active}}"` agora também troca `open` por `active` no campo `status`. Revise regras com esse prefixo que antes não tinham efeito.
+
 Confira [políticas do gateway](security-gateway.md), [schemas](security-schemas.md), [saída HTTP](security-outbound.md) e [identidade](security-identity.md). Antes da atualização, alinhe o algoritmo JWT ao emissor e revise scopes completos. Tokens antes aceitos por outro algoritmo ou escopo parcial serão recusados. Ao habilitar mTLS, adapte as sondas do Helm, inclusive /hc. Políticas e schemas são opcionais.
-
-
 
 **Documentação da main · latest** · [Imagens Docker](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Releases oficiais](https://github.com/WrenchApps/GoWrench/releases)
 

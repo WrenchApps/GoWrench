@@ -60,6 +60,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	if contract := applicationSetting.Contract; contract != nil {
+		if result := contract.Valid(); result.HasError() {
+			fmt.Fprintln(os.Stderr, strings.Join(result.GetErrors(), ", "))
+			os.Exit(1)
+		}
+	}
+
 	if err := applicationSetting.PrepareSecurity(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

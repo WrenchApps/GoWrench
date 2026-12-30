@@ -1,0 +1,2 @@
+GetCalculatedValue consulta o corpo corrente, enquanto duplicate lê o objeto intermediário. Usar duplicate após rename e demonstrar a diferença entre header ausente e null.
+A execução antiga não diferenciava item e resultado intermediário. Manter a avaliação global em mapas legados. Em operations, clonar a entrada apenas quando input for usado. Reutilizar decimalOperand e decimalNumber para limitar e arredondar como math. Validar antes de carregar as conexões.

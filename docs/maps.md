@@ -130,3 +130,94 @@ Without `sequence`, the order is `rename → new → duplicate → remove → pa
 Use `new` to create fields, `parse` for conversions, `format.date` for dates and `math` for calculations. When setting `sequence`, include all desired operations in execution order. Maps also process arrays of objects. See precision and time zone examples in the [reference](reference.md).
 
 **Why is `copy` null?** If the input only contains `old`, after `rename: ["old:id"]` the expression in `new: ["copy:{{id}}"]` still reads the map input. Use `duplicate: ["id:copy"]` to copy the renamed value. For arrays, operations visit each object while expressions still read the whole body. Avoid `null` items and list each configured operation exactly once in `sequence`, especially `remove`.
+
+## Summarize an order with ordered operations
+
+Want to return just the order reference, total, average and item count? Save this file as [operations.yaml](https://wrenchapps.github.io/GoWrench/examples/operations.yaml).
+
+```yaml
+service: {name: orders, version: "1"}
+api:
+  endpoints:
+    - {route: /summary, method: post, actionId: echo}
+actions:
+  - id: echo
+    type: httpRequestMock
+    http:
+      mock: {mirrorBody: true, statusCode: 200, contentType: application/json}
+    trigger:
+      after: {contractMapId: summary}
+contract:
+  maps:
+    - id: summary
+      operations:
+        - {op: rename, field: code, to: id}
+        - {op: trim, field: id}
+        - {op: uppercase, field: id}
+        - {op: new, field: reference, value: "{{current.id}}", whenStatus: 200}
+        # One price per item. / Converta cada preço antes de somar.
+        - {op: convert, each: items, field: price, value: decimal}
+        - {op: sum, field: items, key: price, to: total}
+        - {op: avg, field: items, key: price, to: average}
+        - {op: count, field: items, to: count}
+        # Expose only these fields. / Retorne apenas estes campos.
+        - {op: select, fields: [reference, total, average, count]}
+```
+
+From the file directory, start GoWrench with Docker in Bash. Stop the previous example with Ctrl+C to free the port. This example requires 1.2 with `operations`. During testing, replace `latest` with the RC tag containing this change.
+
+```bash
+docker run --rm -p 127.0.0.1:9090:9090 -e PATH_FILE_CONFIG=/operations.yaml -v "${PWD}/operations.yaml:/operations.yaml:ro" wrenchapps/wrench:latest
+```
+
+In another terminal, send two prices as strings and one extra field.
+
+```bash
+curl -i http://localhost:9090/summary -H 'Content-Type: application/json' -d '{"code":" a1 ","items":[{"price":"0.10"},{"price":"0.20"}],"private":1}'
+```
+
+HTTP 200
+
+```json
+{"average":0.15,"count":2,"reference":"A1","total":0.3}
+```
+
+The map renames `code` to `id`, trims whitespace and converts the text to uppercase. `new` copies the result to `reference` on a 200 response. `each` converts the price on every item. Finally, `select` keeps just the four response fields.
+
+### Which value does an expression read?
+
+Use these paths in `new` and `concatenate` with `operations`. For a list of orders, each order has its own context.
+
+Expression | In this example
+---|---
+`{{input.code}}` | Original value `" a1 "`
+`{{current.id}}` | Result of previous steps `"A1"`
+`{{item.price}}` | With `each: items`, the current item’s price. Without `each`, `item` and `current` refer to the same object.
+`{{bodyContext.code}}` | Reads the entire input body as in legacy maps.
+
+For a missing name, try `value: "{{item.name}}???guest"` in `new`. Without a fallback, a missing reference can create a null field.
+
+### Customize the steps
+
+Start each entry with `op`. Steps run in the order written and can repeat. `field` names a path such as `customer.name`. The `to` destination can create intermediate objects. Separate names with dots, without indexes or spaces.
+
+Operation | Usage
+---|---
+`rename`, `duplicate` | Move or copy `field` to `to`.
+`new`, `concatenate` | Set `field` to `value` or append the value to existing text.
+`select`, `remove` | Keep or drop direct names in `fields: [id, name]`. Selecting an object includes all its children.
+`trim`, `uppercase`, `lowercase` | Trim outer whitespace or change the case of text in `field`.
+`replace` | Replace all literal occurrences of `find` in `field` with `value`. Use `value: ""` to delete matches.
+`convert` | Convert `field` using `value` of `string`, `integer` (signed 64-bit), `decimal` or `boolean` (`true` or `false`).
+`math`, `format` | For a given `field`, use `value: "*2"` to double a number or `value: "dd/MM/yyyy"` to format a date.
+`sum`, `avg`, `count` | Read the array in `field` and write to `to`. For sums and averages of objects, set `key`. Omit it for numeric arrays. `count` counts every entry.
+
+Every step accepts `each` to traverse an array of objects such as `order.items`, and `whenStatus` to require an exact current HTTP status (100–599). By default the step acts on each root object without filtering by status. Use `trigger.after` to check a response status.
+
+Try an empty `items` array. Sum and count return zero and average returns `null`. Non-terminating averages round to 16 decimal places.
+
+### Errors and migration to 1.2
+
+Change a price to `"abc"`. Expect HTTP 500 with `Failed to apply contract map.`. A null item where an object is required, incompatible type or missing required field also fails. No partially transformed list is returned. Check the log for the map ID, step, field and zero-based indexes.
+
+You can keep the legacy format. If using `sequence`, list each configured operation once. Empty sequences, repeated, missing or unconfigured steps prevent startup. For `parse.whenEquals`, use `"{{status.open:active}}"`. To migrate, replace legacy blocks and `sequence` with a non-empty `operations` list in that map. Mixing both formats is invalid. In `parse.whenEquals`, `"{{bodyContext.status.open:active}}"` now also changes `status` from `open` to `active`. Check previously inactive rules using this prefix.

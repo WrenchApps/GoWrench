@@ -7,9 +7,8 @@ import (
 	"wrench/app/manifest/validation"
 )
 
-var funcValids = []string{"rename", "new", "remove", "duplicate", "parse", "format", "math", "concatenate"}
-
 type ContractMapSetting struct {
+	Operations  []Operation     `yaml:"operations"`
 	Id          string          `yaml:"id"`
 	Rename      []string        `yaml:"rename"`
 	Remove      []string        `yaml:"remove"`
@@ -22,107 +21,76 @@ type ContractMapSetting struct {
 	Concatenate []string        `yaml:"concatenate"`
 }
 
-func (setting ContractMapSetting) Valid() validation.ValidateResult {
-	var result validation.ValidateResult
-	totalMapConfigured := 0
+// Configured lists only enabled legacy steps in their original execution order.
+func (m ContractMapSetting) Configured() []string {
+	var names []string
+	for _, step := range []struct {
+		name    string
+		enabled bool
+	}{
+		{"rename", len(m.Rename) > 0}, {"new", len(m.New) > 0}, {"duplicate", len(m.Duplicate) > 0},
+		{"remove", len(m.Remove) > 0}, {"parse", m.Parse != nil}, {"format", m.Format != nil},
+		{"math", m.Math != nil}, {"concatenate", len(m.Concatenate) > 0},
+	} {
+		if step.enabled {
+			names = append(names, step.name)
+		}
+	}
+	return names
+}
 
-	if len(setting.Id) <= 0 {
+func (m ContractMapSetting) Valid() validation.ValidateResult {
+	var result validation.ValidateResult
+	if m.Id == "" {
 		result.AddError("contract.maps.id is required")
 	}
-
-	if len(setting.Rename) > 0 {
-		totalMapConfigured++
-		errorSplitted := "contract.maps.rename should be configured looks like 'propertySource:propertyDestination' without space"
-		for _, property := range setting.Rename {
-
-			if strings.Contains(property, " ") {
-				result.AddError(errorSplitted)
+	fail := func(msg string) { result.AddError(fmt.Sprintf("contract.maps[%s].%s", m.Id, msg)) }
+	if m.Operations != nil {
+		if len(m.Operations) == 0 || m.Sequence != nil || m.Rename != nil || m.New != nil || m.Duplicate != nil || m.Remove != nil || m.Parse != nil || m.Format != nil || m.Math != nil || m.Concatenate != nil {
+			fail("operations must be non-empty and cannot be combined with legacy steps or sequence")
+		}
+		for i, op := range m.Operations {
+			if err := op.validate(); err != nil {
+				fail(fmt.Sprintf("operations[%d]: %v", i, err))
 			}
-
-			propertySplitted := strings.Split(property, ":")
-			if len(propertySplitted) != 2 {
-				result.AddError(errorSplitted)
+		}
+		return result
+	}
+	for _, group := range []struct {
+		name   string
+		fields []string
+	}{{"rename", m.Rename}, {"duplicate", m.Duplicate}} {
+		for _, p := range group.fields {
+			src, dst, ok := strings.Cut(p, ":")
+			if !ok || src == "" || dst == "" || strings.ContainsAny(p, " \t") || strings.Contains(dst, ":") {
+				fail(group.name + " requires source:destination without spaces")
 			}
 		}
 	}
-
-	if len(setting.Duplicate) > 0 {
-		totalMapConfigured++
-		errorSplitted := "contract.maps.duplicate should be configured looks like 'propertySource:propertyDestination' without space"
-		for _, property := range setting.Duplicate {
-
-			if strings.Contains(property, " ") {
-				result.AddError(errorSplitted)
-			}
-
-			propertySplitted := strings.Split(property, ":")
-			if len(propertySplitted) != 2 {
-				result.AddError(errorSplitted)
+	for _, p := range m.Remove {
+		if p == "" || strings.ContainsAny(p, " \t") {
+			fail("remove requires a field without spaces")
+		}
+	}
+	if m.Parse != nil {
+		result.AppendValidable(m.Parse)
+	}
+	if m.Format != nil {
+		result.AppendValidable(m.Format)
+	}
+	if m.Math != nil {
+		result.AppendValidable(m.Math)
+	}
+	if m.Sequence != nil {
+		configured := m.Configured()
+		if len(m.Sequence) == 0 || len(configured) != len(m.Sequence) {
+			fail("sequence must include every configured operation once")
+		}
+		for i, name := range m.Sequence {
+			if !slices.Contains(configured, name) || slices.Contains(m.Sequence[:i], name) {
+				fail("sequence contains an unconfigured or repeated operation: " + name)
 			}
 		}
 	}
-
-	if len(setting.Remove) > 0 {
-		totalMapConfigured++
-		for _, remove := range setting.Remove {
-
-			if strings.Contains(remove, " ") {
-				result.AddError("contract.maps.remove can't contain space")
-			}
-		}
-	}
-
-	if len(setting.New) > 0 {
-		totalMapConfigured++
-	}
-
-	if setting.Parse != nil {
-		totalMapConfigured++
-		result.AppendValidable(setting.Parse)
-	}
-
-	if setting.Format != nil {
-		totalMapConfigured++
-		result.AppendValidable(setting.Format)
-	}
-
-	if setting.Math != nil {
-		totalMapConfigured++
-		result.AppendValidable(setting.Math)
-	}
-
-	if len(setting.Concatenate) > 0 {
-		totalMapConfigured++
-	}
-
-	if len(setting.Sequence) > 0 {
-
-		if totalMapConfigured != len(setting.Sequence) {
-			result.AddError("When sequence is configured should be informed all maps configured")
-		}
-
-		for _, s := range setting.Sequence {
-			if !slices.Contains(funcValids, s) {
-				result.AddError(fmt.Sprintf("contract.maps.sequence should contain valid values. The value %s is not valid", s))
-			}
-
-			if s == "rename" && setting.Rename == nil {
-				result.AddError("contract.maps.sequence rename not configured")
-			} else if s == "new" && setting.New == nil {
-				result.AddError("contract.maps.new rename not configured")
-			} else if s == "remove" && setting.Remove == nil {
-				result.AddError("contract.maps.sequence remove not configured")
-			} else if s == "parse" && setting.Parse == nil {
-				result.AddError("contract.maps.sequence parse not configured")
-			} else if s == "format" && setting.Format == nil {
-				result.AddError("contract.maps.sequence format not configured")
-			} else if s == "math" && setting.Math == nil {
-				result.AddError("contract.maps.sequence math not configured")
-			} else if s == "concatenate" && setting.Concatenate == nil {
-				result.AddError("contract.maps.sequence concatenate not configured")
-			}
-		}
-	}
-
 	return result
 }
