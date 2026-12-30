@@ -1,3 +1,9 @@
+## Entrega
+
+<!-- Indique a versão e confira a base no GitHub. Features e correções comuns vão para rc/x.y.z. A promoção da RC vai para main. -->
+
+- Versão alvo e branch de destino
+
 ## Mudança
 
 <!-- Descreva o que mudou e como validar. -->

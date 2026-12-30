@@ -39,13 +39,37 @@ Isso inclui alterações de comportamento, valores padrão, validações, erros 
 - Se a mudança for interna e não afetar o uso do produto, registre isso no PR.
   Nesse caso, não é necessário editar o portal.
 
+## Entregas por versão
+
+- `main` representa a última versão estável oficial. Reserve-a para promoções de versão
+  e correções urgentes da linha estável.
+- Cada versão em desenvolvimento e homologação tem sua própria `rc/x.y.z`, criada a
+  partir da base estável. Registre a versão e o destino no plano antes de iniciar.
+  Se a versão não estiver definida e houver dúvida, confirme com o mantenedor.
+- Crie `feature/*` e `fix/*` a partir da RC escolhida. Direcione o PR à mesma RC.
+  Exemplo — `feature/azure-storage` para `rc/1.2.0` fica fora da entrega de `rc/1.1.0`.
+- Após homologação, abra um único PR de `rc/x.y.z` para `main` com a entrega completa.
+  Depois da promoção, sincronize a nova base estável com as RCs posteriores.
+- Para uma correção urgente, crie `hotfix/*` a partir da tag estável afetada.
+  Entregue o patch na linha correspondente e propague a correção à `main` e às RCs
+  aplicáveis, sem antecipar funcionalidades de outras versões.
+- Publique uma versão oficial somente com autorização explícita do mantenedor.
+  A tag Git `vX.Y.Z` identifica o commit publicado e deve permanecer imutável.
+  Cada versão oficial deve ter imagem Docker, changelog e documentação PT-BR e EN
+  correspondentes. Imagens de homologação devem ficar separadas de `latest`.
+
+**Transição** — A automação de releases ainda será implementada. Enquanto o workflow
+`build-and-deploy.yaml` publicar `latest` em pushes para `rc/*`, sinalize esse efeito
+antes de publicar uma RC e não trate `latest` como garantia de versão estável.
+
 ## Pull requests
 
 Abra os PRs do GoWrench prontos para revisão por padrão. Use rascunho (draft) somente quando o usuário pedir explicitamente.
 
-Agrupe mudanças relacionadas, testes e documentação em um único PR para `main`.
-Não encadeie PRs entre branches de trabalho. Use outro destino ou separe os PRs somente
-quando o usuário pedir explicitamente. Confirme o destino e a inclusão de todas as etapas.
+Agrupe mudanças relacionadas, testes, documentação e notas de versão aplicáveis
+em um único PR para a RC correspondente. Não encadeie PRs entre branches de features.
+Confirme a versão, o destino e a inclusão de todas as etapas. Respeite instruções
+explícitas do usuário sobre agrupamento ou destino.
 
 Ao concluir uma tarefa com alterações no repositório, faça commit apenas das mudanças da tarefa
 e publique a branch. Se já houver um PR aberto para esse trabalho, atualize-o. Caso contrário,
