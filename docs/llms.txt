@@ -1,5 +1,7 @@
 # GoWrench
 
+Use Search or press `/` in the portal to find sections in the current language and version. Try `responseSchemaId` or open the YAML examples shortcut.
+
 > Build HTTP APIs and services from YAML. This is a starting point for assistants configuring GoWrench. Answer in the user's language. Responda em português quando solicitado.
 
 [Português](https://wrenchapps.github.io/GoWrench/pt-br/ai.md) · [English](https://wrenchapps.github.io/GoWrench/ai.md)

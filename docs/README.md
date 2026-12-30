@@ -5,6 +5,8 @@
 <a href="#/quick-start">Build my first API →</a>
 </div>
 
+Choose **Search** at the top of the page or press `/`. Type a YAML field name or choose a shortcut. Select a result to jump to that section or press Esc to return.
+
 **[Release notes](releases.md)** · [Choose an example](examples.md) · [Try conditional flows](flow.md)
 
 **Using an AI assistant?** [Copy a starter prompt](ai.md) or share [llms.txt](https://wrenchapps.github.io/GoWrench/llms.txt) with your request.

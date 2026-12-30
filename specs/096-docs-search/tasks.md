@@ -1,0 +1,3 @@
+- [x] T001 US1 Cabeçalho, teclado e isolamento do cache.
+- [x] T002 US2 Acessos rápidos e textos nos dois idiomas.
+- [x] T003 Testar portal, navegação e publicação.

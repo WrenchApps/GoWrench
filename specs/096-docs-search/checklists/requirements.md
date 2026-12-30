@@ -1,0 +1,1 @@
+- [x] Escopo do portal, critérios verificáveis por idioma, sem novas opções YAML.

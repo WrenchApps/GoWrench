@@ -15,6 +15,7 @@ Choose your release in the **Version** menu. The `-rc` suffix indicates a test b
 
 ### Improvements and examples
 
+- Open **Search** with `/` or from the page header, including on mobile. Jump to examples, fields, maps and actions.
 - Find a [YAML example by goal](examples.md). All 17 root `configApp*.yaml` files retain their paths and have automated checks.
 - Try [GoWrench on Kubernetes](kubernetes.md) with `/hello` before connecting your own services.
 

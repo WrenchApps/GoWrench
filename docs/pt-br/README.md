@@ -5,6 +5,8 @@
 <a href="#/pt-br/quick-start">Criar minha primeira API →</a>
 </div>
 
+Use **Buscar** no topo da página ou pressione `/`. Digite o nome de um campo do YAML ou escolha um atalho. Clique no resultado para ir à seção ou pressione Esc para voltar.
+
 **[Notas de versão](releases.md)** · [Escolha um exemplo](examples.md) · [Experimente fluxos condicionais](flow.md)
 
 **Vai usar uma IA?** [Copie um exemplo de pedido](ai.md) ou envie o [llms.txt](https://wrenchapps.github.io/GoWrench/llms.txt) junto com a sua ideia.
