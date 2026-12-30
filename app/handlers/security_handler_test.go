@@ -53,38 +53,7 @@ func TestGatewayReplay(t *testing.T) {
 
 func TestGatewayExternal(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" {
-			t.Error("wrong method")
-		}
-		switch r.URL.Path {
-		case "/token":
-			user, pass, ok := r.BasicAuth()
-			if !ok || user != "demo" || pass != "secret" || r.FormValue("token") != "opaque" {
-				t.Error("invalid introspection request")
-			}
-			fmt.Fprint(w, `{"active":true,"scope":"read write","sub":"demo"}`)
-		case "/inactive":
-			fmt.Fprint(w, `{"active":false}`)
-		case "/allow", "/inspect":
-			var payload struct{ Input map[string]any }
-			if json.NewDecoder(r.Body).Decode(&payload) != nil || payload.Input["subject"] != "demo" || r.Header.Get("Authorization") != "" {
-				t.Error("decision input")
-			}
-			if r.URL.Path == "/inspect" {
-				if payload.Input["bodyBase64"] != "Ym9keQ==" {
-					t.Error("inspection body")
-				}
-			} else if payload.Input["bodyBase64"] != nil {
-				t.Error("unexpected body")
-			}
-			fmt.Fprint(w, `{"result":true}`)
-		case "/deny":
-			fmt.Fprint(w, `{"result":false}`)
-		case "/redirect":
-			http.Redirect(w, r, "/allow", 302)
-		default:
-			fmt.Fprint(w, "{}")
-		}
+		serveTestDecision(t, w, r)
 	}))
 	defer srv.Close()
 	w := &contexts.WrenchContext{Request: httptest.NewRequest("POST", "/orders", nil)}
@@ -109,5 +78,41 @@ func TestGatewayExternal(t *testing.T) {
 		if code := checkServices(client, p, w, b); code != c.status {
 			t.Fatal(c, code)
 		}
+	}
+}
+
+func serveTestDecision(t *testing.T, w http.ResponseWriter, r *http.Request) {
+	t.Helper()
+	if r.Method != "POST" {
+		t.Error("wrong method")
+	}
+	switch r.URL.Path {
+	case "/token":
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != "demo" || pass != "secret" || r.FormValue("token") != "opaque" {
+			t.Error("invalid introspection request")
+		}
+		fmt.Fprint(w, `{"active":true,"scope":"read write","sub":"demo"}`)
+	case "/inactive":
+		fmt.Fprint(w, `{"active":false}`)
+	case "/allow", "/inspect":
+		var payload struct{ Input map[string]any }
+		if json.NewDecoder(r.Body).Decode(&payload) != nil || payload.Input["subject"] != "demo" || r.Header.Get("Authorization") != "" {
+			t.Error("decision input")
+		}
+		if r.URL.Path == "/inspect" {
+			if payload.Input["bodyBase64"] != "Ym9keQ==" {
+				t.Error("inspection body")
+			}
+		} else if payload.Input["bodyBase64"] != nil {
+			t.Error("unexpected body")
+		}
+		fmt.Fprint(w, `{"result":true}`)
+	case "/deny":
+		fmt.Fprint(w, `{"result":false}`)
+	case "/redirect":
+		http.Redirect(w, r, "/allow", http.StatusFound)
+	default:
+		fmt.Fprint(w, "{}")
 	}
 }

@@ -6,6 +6,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -40,16 +41,10 @@ func TestDocsGatewaySecurity(t *testing.T) {
 		if w.Code != c.status || w.Header().Get("X-Frame-Options") != "DENY" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
 			t.Fatal(w)
 		}
-		for _, key := range []string{"X-API-Key", "X-User-Id", "X-GoWrench-X-User-Id", "X-GoWrench-Authorization"} {
-			if req.Header.Get(key) != "" {
-				t.Errorf("leaked %s", key)
-			}
-		}
-		if req.Header.Get("X-GoWrench-X-Request-Id") != "untrusted" || req.Header.Get("X-Forwarded-For") != "192.0.2.1" {
-			t.Fatal(req.Header)
-		}
+		verifyGatewayHeaders(t, req)
 	}
 }
+
 func TestGatewayNetworks(t *testing.T) {
 	cfg := loadExample(t, "security-gateway")
 	cfg.SecurityPolicies = append(cfg.SecurityPolicies, security.Policy{ID: "office", TrustedProxies: []string{"10.0.0.0/8"}, Allow: []string{"192.0.2.0/24"}, Deny: []string{"192.0.2.8/32"}, Countries: []string{"BR"}})
@@ -76,6 +71,7 @@ func TestGatewayNetworks(t *testing.T) {
 		}
 	}
 }
+
 func TestGatewayMerge(t *testing.T) {
 	const api = "api: {defaultSecurityPolicyId: office}"
 	const policies = "securityPolicies: [{id: office, allow: [192.0.2.0/24]}]"
@@ -93,6 +89,7 @@ func TestGatewayMerge(t *testing.T) {
 		}
 	}
 }
+
 func TestGatewayKeyRules(t *testing.T) {
 	cfg := loadExample(t, "security-gateway")
 	k := &cfg.APIKeys[0]
@@ -135,4 +132,16 @@ func TestGatewayAuditAndMask(t *testing.T) {
 		}
 	}
 	t.Fatal("trace not masked")
+}
+
+func verifyGatewayHeaders(t *testing.T, req *http.Request) {
+	t.Helper()
+	for _, key := range []string{"X-API-Key", "X-User-Id", "X-GoWrench-X-User-Id", "X-GoWrench-Authorization"} {
+		if req.Header.Get(key) != "" {
+			t.Errorf("leaked %s", key)
+		}
+	}
+	if req.Header.Get("X-GoWrench-X-Request-Id") != "untrusted" || req.Header.Get("X-Forwarded-For") != "192.0.2.1" {
+		t.Fatal(req.Header)
+	}
 }

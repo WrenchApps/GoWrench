@@ -34,3 +34,23 @@ func TestOutboundIP(t *testing.T) {
 		}
 	}
 }
+
+func TestOutboundRegistry(t *testing.T) {
+	if len(outboundPrivate) != 6 || len(outboundReserved) != 13 || outboundIPv6Global.String() != "2000::/3" {
+		t.Fatal("unexpected outbound network boundaries")
+	}
+	policy := &Outbound{AllowedOrigins: []string{"https://catalog.example.invalid"}}
+	for _, group := range [][]netip.Prefix{outboundPrivate, outboundReserved} {
+		for _, prefix := range group {
+			if policy.AllowsIP(prefix.Addr()) {
+				t.Errorf("allowed %s by default", prefix)
+			}
+			explicit := *policy
+			explicit.AllowedPrivateCIDRs = []string{prefix.String()}
+			private := prefix.Addr().IsPrivate() || prefix.Addr().IsLoopback()
+			if (explicit.Valid() == nil) != private || explicit.AllowsIP(prefix.Addr()) != private {
+				t.Errorf("incorrect exception for %s", prefix)
+			}
+		}
+	}
+}

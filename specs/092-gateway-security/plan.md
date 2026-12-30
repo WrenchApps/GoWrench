@@ -1,1 +1,3 @@
 RC 1.2 → rc/1.2. Go 1.26. Constitution Check I–VIII: opt-in YAML, merge before validation, shared immutable handlers, no credentials in audit, serial integration tests and race when possible. Reuse existing auth, TLS, Redis, HTTP chain. JWT pinning intentional tightening. Publish docs/security-*.md in EN and PT-BR, docs/examples, menus, reference, releases and llms. Recheck after design: no new action needed.
+
+Review follow-up on rc/1.2. Embed a fixed table of classified prefixes, compare all entries with 706134a, test boundaries and split complex helpers. Internal only. No changes to guides or examples.

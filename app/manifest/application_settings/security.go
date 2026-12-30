@@ -18,12 +18,14 @@ func (s *ApplicationSettings) PrepareSecurity() error {
 	}
 	return err
 }
+
 func (s *ApplicationSettings) Gateway() (*Gateway, error) {
 	if s.gateway != nil {
 		return s.gateway, nil
 	}
 	return s.compileSecurity()
 }
+
 func (s *ApplicationSettings) compileSecurity() (*Gateway, error) {
 	if err := s.Outbound.Valid(); err != nil {
 		return nil, err
@@ -55,20 +57,24 @@ func (s *ApplicationSettings) compileSecurity() (*Gateway, error) {
 	if s.Service != nil {
 		g.Prefix = s.Service.GetConfigHttpHeadersPrefixPropagation()
 	}
+	return g, s.validateGatewayRefs(g)
+}
+
+func (s *ApplicationSettings) validateGatewayRefs(g *Gateway) error {
 	if s.Api == nil {
-		return g, nil
+		return nil
 	}
-	if id := s.Api.DefaultSecurityPolicyID; id != "" && rules[id] == nil {
-		return nil, fmt.Errorf("unknown api.defaultSecurityPolicyId %q", id)
+	if id := s.Api.DefaultSecurityPolicyID; id != "" && g.Rules[id] == nil {
+		return fmt.Errorf("unknown api.defaultSecurityPolicyId %q", id)
 	}
 	for _, ep := range s.Api.Endpoints {
-		if id := ep.SecurityPolicyID; id != "" && rules[id] == nil {
-			return nil, fmt.Errorf("route %s unknown securityPolicyId %q", ep.Route, id)
+		if id := ep.SecurityPolicyID; id != "" && g.Rules[id] == nil {
+			return fmt.Errorf("route %s unknown securityPolicyId %q", ep.Route, id)
 		}
-		if id := ep.SchemaID; id != "" && schemas[id] == nil {
-			return nil, fmt.Errorf("route %s unknown schemaId %q", ep.Route, id)
+		if id := ep.SchemaID; id != "" && g.Schemas[id] == nil {
+			return fmt.Errorf("route %s unknown schemaId %q", ep.Route, id)
 		}
 
 	}
-	return g, nil
+	return nil
 }

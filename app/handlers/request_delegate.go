@@ -53,22 +53,28 @@ func (request *RequestDelegate) HttpHandler(w http.ResponseWriter, r *http.Reque
 	}()
 	handler.Do(ctx, wrenchContext, bodyContext)
 
-	if request.Otel != nil {
-		for key, value := range request.Otel.TraceTags {
-			if sensitiveTraceTag(key) || sensitiveTraceTag(value) {
-				continue
-			}
-			if slices.Contains(wrenchContext.MaskedTraceTags, key) {
-				span.SetAttributes(attribute.String(key, "[REDACTED]"))
-				continue
-			}
-			tagValue := contexts.GetCalculatedValue(value, wrenchContext, bodyContext, nil)
-			switch tagValue.(type) {
-			case string, bool, float64, int, int64:
-				value := fmt.Sprint(tagValue)
-				if len(value) > 0 && !sensitiveTraceTag(value) {
-					span.SetAttributes(attribute.String(key, value))
-				}
+	request.setTraceTags(span, wrenchContext, bodyContext)
+}
+
+func (request *RequestDelegate) setTraceTags(span trace.Span, wrenchContext *contexts.WrenchContext, bodyContext *contexts.BodyContext) {
+	if request.Otel == nil {
+		return
+	}
+
+	for key, value := range request.Otel.TraceTags {
+		if sensitiveTraceTag(key) || sensitiveTraceTag(value) {
+			continue
+		}
+		if slices.Contains(wrenchContext.MaskedTraceTags, key) {
+			span.SetAttributes(attribute.String(key, "[REDACTED]"))
+			continue
+		}
+		tagValue := contexts.GetCalculatedValue(value, wrenchContext, bodyContext, nil)
+		switch tagValue.(type) {
+		case string, bool, float64, int, int64:
+			value := fmt.Sprint(tagValue)
+			if len(value) > 0 && !sensitiveTraceTag(value) {
+				span.SetAttributes(attribute.String(key, value))
 			}
 		}
 	}

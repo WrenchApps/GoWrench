@@ -1,6 +1,7 @@
 package security
 
 import (
+	_ "embed"
 	"errors"
 	"net/netip"
 	"net/url"
@@ -23,14 +24,8 @@ func (o *Outbound) Valid() error {
 		return errors.New("outbound.allowedOrigins must not be empty")
 	}
 	for _, origin := range o.AllowedOrigins {
-		u, err := url.Parse(origin)
-		if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || origin != u.Scheme+"://"+u.Host || strings.ContainsAny(u.Host, "*%") || strings.HasSuffix(u.Host, ":") {
-			return errors.New("outbound.allowedOrigins requires exact HTTP(S) origins without credentials, paths, queries or fragments")
-		}
-		if p := u.Port(); p != "" {
-			if n, err := strconv.ParseUint(p, 10, 16); err != nil || n == 0 {
-				return errors.New("outbound.allowedOrigins contains an invalid port")
-			}
+		if err := validateOrigin(origin); err != nil {
+			return err
 		}
 	}
 	for _, entry := range o.AllowedPrivateCIDRs {
@@ -48,23 +43,37 @@ func (o *Outbound) AllowsOrigin(u *url.URL) bool {
 	return u.User == nil && slices.Contains(o.AllowedOrigins, u.Scheme+"://"+u.Host)
 }
 
-var outboundPrivate = []netip.Prefix{
-	netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"),
-	netip.MustParsePrefix("192.168.0.0/16"), netip.MustParsePrefix("fc00::/7"),
-	netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128"),
-}
+// These are classification boundaries, never connection targets. The conservative
+// ranges include special-use blocks even where IANA lists individual exceptions.
+// https://www.iana.org/assignments/iana-ipv4-special-registry/
+// https://www.iana.org/assignments/iana-ipv6-special-registry/
+// https://www.iana.org/assignments/ipv6-address-space/
+//
+//go:embed outbound-prefixes.txt
+var outboundPrefixes string
 
-// IsGlobalUnicast includes private and special-use networks.
-var outboundReserved = []netip.Prefix{
-	netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"),
-	netip.MustParsePrefix("192.0.0.0/24"), netip.MustParsePrefix("192.0.2.0/24"),
-	netip.MustParsePrefix("192.88.99.0/24"), netip.MustParsePrefix("198.18.0.0/15"),
-	netip.MustParsePrefix("198.51.100.0/24"), netip.MustParsePrefix("203.0.113.0/24"),
-	netip.MustParsePrefix("240.0.0.0/4"), netip.MustParsePrefix("2001::/23"),
-	netip.MustParsePrefix("2001:db8::/32"), netip.MustParsePrefix("2002::/16"),
-	netip.MustParsePrefix("3fff::/20"),
+var outboundPrivate, outboundReserved, outboundIPv6Global = loadOutboundPrefixes()
+
+func loadOutboundPrefixes() (private, reserved []netip.Prefix, global6 netip.Prefix) {
+	for line := range strings.Lines(outboundPrefixes) {
+		class, cidr, _ := strings.Cut(strings.TrimSpace(line), " ")
+		prefix := netip.MustParsePrefix(cidr)
+		switch class {
+		case "private":
+			private = append(private, prefix)
+		case "reserved":
+			reserved = append(reserved, prefix)
+		case "global6":
+			global6 = prefix
+		default:
+			panic("unknown outbound prefix class")
+		}
+	}
+	if len(private) == 0 || len(reserved) == 0 || !global6.IsValid() {
+		panic("incomplete outbound prefix table")
+	}
+	return
 }
-var outboundIPv6Global = netip.MustParsePrefix("2000::/3")
 
 func (o *Outbound) AllowsIP(ip netip.Addr) bool {
 	ip = ip.Unmap()
@@ -80,4 +89,17 @@ func (o *Outbound) AllowsIP(ip netip.Addr) bool {
 		return false
 	}
 	return !slices.ContainsFunc(outboundReserved, func(p netip.Prefix) bool { return p.Contains(ip) })
+}
+
+func validateOrigin(origin string) error {
+	u, err := url.Parse(origin)
+	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || origin != u.Scheme+"://"+u.Host || strings.ContainsAny(u.Host, "*%") || strings.HasSuffix(u.Host, ":") {
+		return errors.New("outbound.allowedOrigins requires exact HTTP(S) origins without credentials, paths, queries or fragments")
+	}
+	if p := u.Port(); p != "" {
+		if n, err := strconv.ParseUint(p, 10, 16); err != nil || n == 0 {
+			return errors.New("outbound.allowedOrigins contains an invalid port")
+		}
+	}
+	return nil
 }

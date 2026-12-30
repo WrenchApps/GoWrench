@@ -76,20 +76,7 @@ func CompileSchemas(definitions []map[string]any) (map[string]*Schema, error) {
 		registered[id] = urls[id]
 		return urls[id], nil
 	}
-	compiled := make(map[string]*Schema)
-	for _, def := range definitions {
-		id := def["id"].(string)
-		url, err := register(id)
-		if err != nil {
-			return nil, err
-		}
-		schema, err := compiler.Compile(url)
-		if err != nil {
-			return nil, fmt.Errorf("schema %q: %w", id, err)
-		}
-		compiled[id] = &Schema{compiled: schema}
-	}
-	return compiled, nil
+	return compileRegisteredSchemas(definitions, compiler, register)
 }
 
 // Walk only schema positions. Property names and literal enum values can
@@ -104,64 +91,8 @@ func schemaDocument(value any, resolve func(string) (string, error)) (any, error
 	}
 	doc := make(map[string]any, len(obj))
 	for k, v := range obj {
-		switch k {
-		case "schemaId":
-			id, ok := v.(string)
-			if !ok || strings.TrimSpace(id) == "" {
-				return nil, errors.New("schemaId must be a nonempty string")
-			}
-			ref, err := resolve(id)
-			if err != nil {
-				return nil, err
-			}
-			doc["$ref"] = ref
-		case "properties":
-			props, ok := v.(map[string]any)
-			if !ok {
-				return nil, errors.New("properties must be an object")
-			}
-			translated := make(map[string]any, len(props))
-			for name, child := range props {
-				sub, err := schemaDocument(child, resolve)
-				if err != nil {
-					return nil, fmt.Errorf("properties.%s: %w", name, err)
-				}
-				translated[name] = sub
-			}
-			doc[k] = translated
-		case "items", "additionalProperties", "not":
-			sub, err := schemaDocument(v, resolve)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", k, err)
-			}
-			doc[k] = sub
-		case "anyOf", "allOf", "oneOf":
-			list, ok := v.([]any)
-			if !ok {
-				return nil, fmt.Errorf("%s must be an array", k)
-			}
-			translated := make([]any, len(list))
-			for i, child := range list {
-				sub, err := schemaDocument(child, resolve)
-				if err != nil {
-					return nil, fmt.Errorf("%s[%d]: %w", k, i, err)
-				}
-				translated[i] = sub
-			}
-			doc[k] = translated
-		case "format":
-			switch v {
-			case "uuid", "email", "date", "date-time", "time", "ipv4", "ipv6", "uri", "hostname":
-				doc[k] = v
-			default:
-				return nil, errors.New("unsupported format")
-			}
-		case "type", "title", "description", "enum", "const", "required", "maxProperties", "minProperties",
-			"minLength", "maxLength", "pattern", "minimum", "maximum", "multipleOf", "exclusiveMinimum", "exclusiveMaximum",
-			"minItems", "maxItems", "uniqueItems":
-			doc[k] = v
-		default:
-			return nil, fmt.Errorf("unsupported schema keyword %q", k)
+		if err := translateKeyword(doc, k, v, resolve); err != nil {
+			return nil, err
 		}
 	}
 	return doc, nil
@@ -197,23 +128,7 @@ func schemaValue(dec *json.Decoder, depth int) (any, error) {
 			return nil, errors.New("excessive nesting")
 		}
 		if t == '{' {
-			obj := make(map[string]any)
-			for dec.More() {
-				key, err := dec.Token()
-				if err != nil {
-					return nil, err
-				}
-				name, ok := key.(string)
-				if _, seen := obj[name]; !ok || seen {
-					return nil, errors.New("invalid object key")
-				}
-				obj[name], err = schemaValue(dec, depth+1)
-				if err != nil {
-					return nil, err
-				}
-			}
-			_, err = dec.Token()
-			return obj, err
+			return schemaObject(dec, depth)
 		}
 		var array []any
 		for dec.More() {
@@ -273,4 +188,120 @@ func schemaErrors(out []FieldError, e *jsonschema.ValidationError) []FieldError 
 		message = "Failed " + keyword[0] + " validation"
 	}
 	return append(out, FieldError{field.String(), message})
+}
+
+func schemaObject(dec *json.Decoder, depth int) (any, error) {
+	obj := make(map[string]any)
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		name, ok := key.(string)
+		if _, seen := obj[name]; !ok || seen {
+			return nil, errors.New("invalid object key")
+		}
+		obj[name], err = schemaValue(dec, depth+1)
+		if err != nil {
+			return nil, err
+		}
+	}
+	_, err := dec.Token()
+	return obj, err
+}
+
+func schemaProperties(v any, resolve func(string) (string, error)) (any, error) {
+	props, ok := v.(map[string]any)
+	if !ok {
+		return nil, errors.New("properties must be an object")
+	}
+	translated := make(map[string]any, len(props))
+	for name, child := range props {
+		sub, err := schemaDocument(child, resolve)
+		if err != nil {
+			return nil, fmt.Errorf("properties.%s: %w", name, err)
+		}
+		translated[name] = sub
+	}
+	return translated, nil
+}
+
+func schemaAlternatives(k string, v any, resolve func(string) (string, error)) (any, error) {
+	list, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("%s must be an array", k)
+	}
+	translated := make([]any, len(list))
+	for i, child := range list {
+		sub, err := schemaDocument(child, resolve)
+		if err != nil {
+			return nil, fmt.Errorf("%s[%d]: %w", k, i, err)
+		}
+		translated[i] = sub
+	}
+	return translated, nil
+}
+
+func compileRegisteredSchemas(definitions []map[string]any, compiler *jsonschema.Compiler, register func(string) (string, error)) (map[string]*Schema, error) {
+	compiled := make(map[string]*Schema)
+	for _, def := range definitions {
+		id := def["id"].(string)
+		url, err := register(id)
+		if err != nil {
+			return nil, err
+		}
+		schema, err := compiler.Compile(url)
+		if err != nil {
+			return nil, fmt.Errorf("schema %q: %w", id, err)
+		}
+		compiled[id] = &Schema{compiled: schema}
+	}
+	return compiled, nil
+}
+
+func translateKeyword(doc map[string]any, k string, v any, resolve func(string) (string, error)) error {
+	switch k {
+	case "schemaId":
+		id, ok := v.(string)
+		if !ok || strings.TrimSpace(id) == "" {
+			return errors.New("schemaId must be a nonempty string")
+		}
+		ref, err := resolve(id)
+		if err != nil {
+			return err
+		}
+		doc["$ref"] = ref
+	case "properties":
+		translated, err := schemaProperties(v, resolve)
+		if err != nil {
+			return err
+		}
+		doc[k] = translated
+	case "items", "additionalProperties", "not":
+		sub, err := schemaDocument(v, resolve)
+		if err != nil {
+			return fmt.Errorf("%s: %w", k, err)
+		}
+		doc[k] = sub
+	case "anyOf", "allOf", "oneOf":
+		translated, err := schemaAlternatives(k, v, resolve)
+		if err != nil {
+			return err
+		}
+		doc[k] = translated
+	case "format":
+		switch v {
+		case "uuid", "email", "date", "date-time", "time", "ipv4", "ipv6", "uri", "hostname":
+			doc[k] = v
+		default:
+			return errors.New("unsupported format")
+		}
+	case "type", "title", "description", "enum", "const", "required", "maxProperties", "minProperties",
+		"minLength", "maxLength", "pattern", "minimum", "maximum", "multipleOf", "exclusiveMinimum", "exclusiveMaximum",
+		"minItems", "maxItems", "uniqueItems":
+		doc[k] = v
+	default:
+		return fmt.Errorf("unsupported schema keyword %q", k)
+	}
+	return nil
 }

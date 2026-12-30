@@ -12,6 +12,8 @@ import (
 	"wrench/app/manifest/security"
 )
 
+const forwardedForHeader = "X-Forwarded-For"
+
 type boundaryHandler struct {
 	next          Handler
 	rule          *security.Rule
@@ -19,6 +21,7 @@ type boundaryHandler struct {
 }
 
 func (h *boundaryHandler) SetNext(n Handler) { h.next = n }
+
 func (h *boundaryHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) {
 	p := h.rule
 	w.SecurityHeaders = p.Headers
@@ -30,7 +33,7 @@ func (h *boundaryHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *
 	}
 	req := w.Request
 	hdr := req.Header
-	client, allowed := p.Client(req.RemoteAddr, strings.Join(hdr.Values("X-Forwarded-For"), ","), singleHeader(hdr, "X-Country-Code"))
+	client, allowed := p.Client(req.RemoteAddr, strings.Join(hdr.Values(forwardedForHeader), ","), singleHeader(hdr, "X-Country-Code"))
 	if !allowed {
 		denyGateway(ctx, w, b, 403)
 		return
@@ -53,12 +56,13 @@ func (h *boundaryHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *
 	hdr.Del("X-Country-Code")
 	hdr.Del("Forwarded")
 	hdr.Del("X-Real-IP")
-	hdr.Del("X-Forwarded-For")
+	hdr.Del(forwardedForHeader)
 	if client != "" {
-		hdr.Set("X-Forwarded-For", client)
+		hdr.Set(forwardedForHeader, client)
 	}
 	h.next.Do(ctx, w, b)
 }
+
 func singleHeader(h http.Header, key string) string {
 	v := h.Values(key)
 	if len(v) != 1 {
@@ -66,6 +70,7 @@ func singleHeader(h http.Header, key string) string {
 	}
 	return v[0]
 }
+
 func denyGateway(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext, status int) {
 	w.SetUnauthorized()
 	rejectBody(ctx, w, b, status)
@@ -77,6 +82,7 @@ type policyHandler struct {
 }
 
 func (h *policyHandler) SetNext(n Handler) { h.next = n }
+
 func (h *policyHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) {
 	if w.HasError || w.Unauthorized {
 		new(HttpLastHandler).Do(ctx, w, b)
@@ -88,6 +94,7 @@ func (h *policyHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *co
 	}
 	h.next.Do(ctx, w, b)
 }
+
 func (h *policyHandler) check(w *contexts.WrenchContext, b *contexts.BodyContext) int {
 	p := h.rule
 	r := w.Request
@@ -113,6 +120,7 @@ type schemaHandler struct {
 }
 
 func (h *schemaHandler) SetNext(n Handler) { h.next = n }
+
 func (h *schemaHandler) Do(ctx context.Context, w *contexts.WrenchContext, b *contexts.BodyContext) {
 	if w.HasError || w.Unauthorized {
 		new(HttpLastHandler).Do(ctx, w, b)

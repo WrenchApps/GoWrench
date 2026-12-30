@@ -12,7 +12,7 @@ func TestOutboundPolicy(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/redirect" {
-			http.Redirect(w, r, "/target", 302)
+			http.Redirect(w, r, "/target", http.StatusFound)
 			return
 		}
 		calls.Add(1)

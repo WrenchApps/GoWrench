@@ -68,14 +68,8 @@ func (s *ApplicationSettings) ClientCAPool() (*x509.CertPool, error) {
 	if result := selected.Valid(); result.HasError() {
 		return nil, fmt.Errorf("api.mtls: %s", strings.Join(result.GetErrors(), ", "))
 	}
-	keyCount := 0
-	for _, key := range s.Keys {
-		if key != nil && key.Id == selected.KeyId {
-			keyCount++
-		}
-	}
-	if keyCount != 1 {
-		return nil, fmt.Errorf("tls[%s].keyId must reference exactly one key", id)
+	if err := s.validateClientKey(selected.KeyId, id); err != nil {
+		return nil, err
 	}
 	ca, err := base64.StdEncoding.DecodeString(selected.CaBase64)
 	pool := x509.NewCertPool()
@@ -83,4 +77,17 @@ func (s *ApplicationSettings) ClientCAPool() (*x509.CertPool, error) {
 		return nil, fmt.Errorf("tls[%s].caBase64 must contain a base64-encoded PEM client CA bundle", id)
 	}
 	return pool, nil
+}
+
+func (s *ApplicationSettings) validateClientKey(keyID, id string) error {
+	keyCount := 0
+	for _, key := range s.Keys {
+		if key != nil && key.Id == keyID {
+			keyCount++
+		}
+	}
+	if keyCount != 1 {
+		return fmt.Errorf("tls[%s].keyId must reference exactly one key", id)
+	}
+	return nil
 }

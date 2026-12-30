@@ -68,10 +68,12 @@ func strictSecurity(n *yaml.Node, v any) error {
 	}
 	return nil
 }
+
 func (p *Policy) UnmarshalYAML(n *yaml.Node) error {
 	type raw Policy
 	return strictSecurity(n, (*raw)(p))
 }
+
 func (k *Key) UnmarshalYAML(n *yaml.Node) error { type raw Key; return strictSecurity(n, (*raw)(k)) }
 
 type Rule struct {
@@ -121,59 +123,24 @@ func CompilePolicies(policies []Policy, keys []Key, redis map[string]bool) (map[
 	}
 	return rules, nil
 }
+
 func (r *Rule) compile(known map[string]credential, redis map[string]bool) error {
-	for _, group := range []struct {
-		name string
-		raw  []string
-		dst  *[]netip.Prefix
-	}{
-		{"trustedProxies", r.TrustedProxies, &r.trusted}, {"allow", r.Allow, &r.allow}, {"deny", r.Deny, &r.deny}} {
-		for _, s := range group.raw {
-			prefix, err := netip.ParsePrefix(s)
-			if err != nil || prefix.Addr().Is4In6() {
-				return fmt.Errorf("invalid %s CIDR", group.name)
-			}
-			*group.dst = append(*group.dst, prefix)
-		}
+	if err := r.compileNetworks(); err != nil {
+		return err
 	}
-	for _, cc := range r.Countries {
-		if len(r.trusted) == 0 || len(cc) != 2 || cc[0] < 'A' || cc[0] > 'Z' || cc[1] < 'A' || cc[1] > 'Z' {
-			return errors.New("allowedCountries requires trustedProxies and uppercase two-letter codes")
-		}
+	if err := r.validateCountries(); err != nil {
+		return err
 	}
-	for _, h := range slices.Concat(r.Remove, r.Propagate) {
-		if !httpguts.ValidHeaderFieldName(h) {
-			return errors.New("invalid request header name")
-		}
+	if err := r.validateHeaders(); err != nil {
+		return err
 	}
-	seenHeaders := map[string]bool{}
-	for h, v := range r.Headers {
-		name := strings.ToLower(h)
-		if seenHeaders[name] {
-			return fmt.Errorf("duplicate responseHeaders name %q", h)
-		}
-		seenHeaders[name] = true
-		switch strings.ToLower(h) {
-		case "strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy", "cross-origin-opener-policy", "cross-origin-resource-policy", "cache-control":
-		default:
-			return fmt.Errorf("unsupported responseHeaders name %q", h)
-		}
-		if v == "" || !httpguts.ValidHeaderFieldValue(v) {
-			return errors.New("invalid responseHeaders value")
-		}
+	if err := r.compileKeys(known); err != nil {
+		return err
 	}
-	if a := r.APIKey; a != nil {
-		if len(a.IDs) == 0 {
-			return errors.New("apiKey.ids required")
-		}
-		for _, id := range a.IDs {
-			c, ok := known[id]
-			if !ok {
-				return fmt.Errorf("unknown apiKey id %q", id)
-			}
-			r.keys = append(r.keys, c)
-		}
-	}
+	return r.validateServices(redis)
+}
+
+func (r *Rule) validateServices(redis map[string]bool) error {
 	if a := r.Replay; a != nil {
 		if !redis[a.RedisID] || a.RedisID == "" || len(a.Key) < 32 || strings.Contains(a.Key, "{{") || a.Window < 1 || a.Window > 3600 {
 			return errors.New("antiReplay requires redisConnectionId, key of at least 32 bytes and windowSeconds 1..3600")
@@ -222,6 +189,7 @@ func (r *Rule) Client(peer, forwarded, country string) (string, bool) {
 	}
 	return ip.String(), !containsIP(r.deny, ip) && (len(r.allow) == 0 || containsIP(r.allow, ip))
 }
+
 func HasScopes(scopes, required []string) bool {
 	for _, s := range required {
 		if s == "" || !slices.Contains(scopes, s) {
@@ -230,6 +198,7 @@ func HasScopes(scopes, required []string) bool {
 	}
 	return true
 }
+
 func (r *Rule) Authenticate(value string, now time.Time) (string, int) {
 	sum := sha256.Sum256([]byte(value))
 	for _, k := range r.keys {
@@ -241,4 +210,72 @@ func (r *Rule) Authenticate(value string, now time.Time) (string, int) {
 		}
 	}
 	return "", 401
+}
+
+func (r *Rule) compileNetworks() error {
+	for _, group := range []struct {
+		name string
+		raw  []string
+		dst  *[]netip.Prefix
+	}{
+		{"trustedProxies", r.TrustedProxies, &r.trusted}, {"allow", r.Allow, &r.allow}, {"deny", r.Deny, &r.deny}} {
+		for _, s := range group.raw {
+			prefix, err := netip.ParsePrefix(s)
+			if err != nil || prefix.Addr().Is4In6() {
+				return fmt.Errorf("invalid %s CIDR", group.name)
+			}
+			*group.dst = append(*group.dst, prefix)
+		}
+	}
+	return nil
+}
+
+func (r *Rule) validateCountries() error {
+	for _, cc := range r.Countries {
+		if len(r.trusted) == 0 || len(cc) != 2 || cc[0] < 'A' || cc[0] > 'Z' || cc[1] < 'A' || cc[1] > 'Z' {
+			return errors.New("allowedCountries requires trustedProxies and uppercase two-letter codes")
+		}
+	}
+	return nil
+}
+
+func (r *Rule) validateHeaders() error {
+	for _, h := range slices.Concat(r.Remove, r.Propagate) {
+		if !httpguts.ValidHeaderFieldName(h) {
+			return errors.New("invalid request header name")
+		}
+	}
+	seenHeaders := map[string]bool{}
+	for h, v := range r.Headers {
+		name := strings.ToLower(h)
+		if seenHeaders[name] {
+			return fmt.Errorf("duplicate responseHeaders name %q", h)
+		}
+		seenHeaders[name] = true
+		switch strings.ToLower(h) {
+		case "strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy", "cross-origin-opener-policy", "cross-origin-resource-policy", "cache-control":
+		default:
+			return fmt.Errorf("unsupported responseHeaders name %q", h)
+		}
+		if v == "" || !httpguts.ValidHeaderFieldValue(v) {
+			return errors.New("invalid responseHeaders value")
+		}
+	}
+	return nil
+}
+
+func (r *Rule) compileKeys(known map[string]credential) error {
+	if a := r.APIKey; a != nil {
+		if len(a.IDs) == 0 {
+			return errors.New("apiKey.ids required")
+		}
+		for _, id := range a.IDs {
+			c, ok := known[id]
+			if !ok {
+				return fmt.Errorf("unknown apiKey id %q", id)
+			}
+			r.keys = append(r.keys, c)
+		}
+	}
+	return nil
 }
