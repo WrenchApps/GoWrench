@@ -121,3 +121,20 @@ func GetTlsConfigById(tlsId string) (*tls.Config, error) {
 	}
 	return tlsConfig, nil
 }
+
+func ServerConfig(s *application_settings.ApplicationSettings) (*tls.Config, error) {
+	pool, err := s.ClientCAPool()
+	if err != nil || pool == nil {
+		return nil, err
+	}
+	loaded, err := GetTlsConfigById(s.Api.MTLS.TLSID)
+	if err != nil {
+		return nil, fmt.Errorf("api.mtls: %w", err)
+	}
+	return &tls.Config{
+		MinVersion:   tls.VersionTLS12,
+		Certificates: loaded.Certificates,
+		ClientCAs:    pool,
+		ClientAuth:   tls.RequireAndVerifyClientCert,
+	}, nil
+}

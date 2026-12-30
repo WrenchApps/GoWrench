@@ -1,6 +1,13 @@
 # Versions and release notes
 
+
 **1.2 configuration guide** · [Try expressions and maps locally](maps.md) with JSON, headers and fallbacks. Browse [YAML examples](examples.md) by goal and prerequisite.
+
+## 1.2 acceptance testing
+
+Review [gateway policies](security-gateway.md), [schemas](security-schemas.md), [outbound HTTP](security-outbound.md) and [identity](security-identity.md). Before upgrading, match the JWT algorithm to the issuer and review whole scopes. Previously accepted mismatched methods or partial scopes will be rejected. Adjust Helm probes including /hc when enabling mTLS. Policies and schemas are optional.
+
+
 
 **Main documentation · latest** · [Docker images](https://hub.docker.com/r/wrenchapps/wrench/tags) · [Official releases](https://github.com/WrenchApps/GoWrench/releases)
 
@@ -41,7 +48,7 @@ Each RC lists PRs merged into its branch and included in the image commit. Title
 
 ### latest · Unreleased changes
 
-Helm · [Install the OCI chart from GHCR](kubernetes.md). RC packages are published manually with the image build number. Official packages require release approval.
+Helm · [Test /hello and deploy your own API on Kubernetes](kubernetes.md).
 
 RC 1.2 · [Kubernetes Helm chart](kubernetes.md) with two replicas, a private Service by default and optional LoadBalancer, Ingress and HPA. No manifest migration.
 

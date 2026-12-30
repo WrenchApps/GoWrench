@@ -8,19 +8,21 @@ import (
 )
 
 type EndpointSettings struct {
-	StreamResponse  bool                         `yaml:"streamResponse,omitempty"`
-	HTTP            *service_settings.BodyLimits `yaml:"http,omitempty"`
-	Route           string                       `yaml:"route"`
-	Method          types.HttpMethod             `yaml:"method"`
-	ActionID        string                       `yaml:"actionId"`
-	FlowActionID    []string                     `yaml:"flowActionId"`
-	EnableAnonymous bool                         `yaml:"enableAnonymous"`
-	Roles           []string                     `yaml:"roles"`
-	Scopes          []string                     `yaml:"scopes"`
-	Claims          []string                     `yaml:"claims"`
-	IsProxy         bool                         `yaml:"isProxy"`
-	IdempId         string                       `yaml:"idempId"`
-	RateLimitId     string                       `yaml:"rateLimitId"`
+	SchemaID         string                       `yaml:"schemaId"`
+	SecurityPolicyID string                       `yaml:"securityPolicyId"`
+	StreamResponse   bool                         `yaml:"streamResponse,omitempty"`
+	HTTP             *service_settings.BodyLimits `yaml:"http,omitempty"`
+	Route            string                       `yaml:"route"`
+	Method           types.HttpMethod             `yaml:"method"`
+	ActionID         string                       `yaml:"actionId"`
+	FlowActionID     []string                     `yaml:"flowActionId"`
+	EnableAnonymous  bool                         `yaml:"enableAnonymous"`
+	Roles            []string                     `yaml:"roles"`
+	Scopes           []string                     `yaml:"scopes"`
+	Claims           []string                     `yaml:"claims"`
+	IsProxy          bool                         `yaml:"isProxy"`
+	IdempId          string                       `yaml:"idempId"`
+	RateLimitId      string                       `yaml:"rateLimitId"`
 }
 
 func (setting EndpointSettings) ShouldConfigureAuthorization(apiHasAuthorization bool) bool {

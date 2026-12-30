@@ -2,6 +2,60 @@
 
 Os caminhos começam na raiz do manifesto. Cada [] indica um item de lista. Os tipos descrevem a leitura do YAML. Consulte [configuração](configuration.md) para combinações obrigatórias e padrões.
 
+## securityPolicies
+
+Caminho | Tipo
+---|---
+`securityPolicies[]` | lista de objeto
+`securityPolicies[].id` | texto
+`securityPolicies[].trustedProxies[]` | lista de texto
+`securityPolicies[].allow[]` | lista de texto
+`securityPolicies[].deny[]` | lista de texto
+`securityPolicies[].allowedCountries[]` | lista de texto
+`securityPolicies[].removeHeaders[]` | lista de texto
+`securityPolicies[].allowedPropagation[]` | lista de texto
+`securityPolicies[].responseHeaders` | mapa
+`securityPolicies[].apiKey` | objeto
+`securityPolicies[].apiKey.ids[]` | lista de texto
+`securityPolicies[].apiKey.requiredScopes[]` | lista de texto
+`securityPolicies[].antiReplay` | objeto
+`securityPolicies[].antiReplay.redisConnectionId` | texto
+`securityPolicies[].antiReplay.key` | texto
+`securityPolicies[].antiReplay.windowSeconds` | inteiro
+`securityPolicies[].introspection` | objeto
+`securityPolicies[].introspection.url` | texto
+`securityPolicies[].introspection.clientId` | texto
+`securityPolicies[].introspection.clientSecret` | texto
+`securityPolicies[].introspection.requiredScopes[]` | lista de texto
+`securityPolicies[].authorizationUrl` | texto
+`securityPolicies[].wafUrl` | texto
+`securityPolicies[].audit` | bool
+`securityPolicies[].maskTraceTags[]` | lista de texto
+
+## apiKeys
+
+Caminho | Tipo
+---|---
+`apiKeys[]` | lista de objeto
+`apiKeys[].id` | texto
+`apiKeys[].keyHash` | texto
+`apiKeys[].scopes[]` | lista de texto
+`apiKeys[].expiresAt` | texto
+
+## schemas
+
+Caminho | Tipo
+---|---
+`schemas[]` | lista de mapa
+
+## outbound
+
+Caminho | Tipo
+---|---
+`outbound` | objeto
+`outbound.allowedOrigins[]` | lista de texto
+`outbound.allowedPrivateCIDRs[]` | lista de texto
+
 ## connections
 
 Caminho | Tipo
@@ -47,7 +101,12 @@ Caminho | Tipo
 Caminho | Tipo
 ---|---
 `api` | objeto
+`api.mtls` | objeto
+`api.mtls.tlsId` | texto
+`api.defaultSecurityPolicyId` | texto
 `api.endpoints[]` | lista de objeto
+`api.endpoints[].schemaId` | texto
+`api.endpoints[].securityPolicyId` | texto
 `api.endpoints[].streamResponse` | bool
 `api.endpoints[].http` | objeto
 `api.endpoints[].http.maxRequestBodySize` | tamanho
@@ -64,6 +123,10 @@ Caminho | Tipo
 `api.endpoints[].idempId` | texto
 `api.endpoints[].rateLimitId` | texto
 `api.authorization` | objeto
+`api.authorization.issuer` | texto
+`api.authorization.audiences[]` | lista de texto
+`api.authorization.requireExpiration` | bool
+`api.authorization.clockSkewInSeconds` | inteiro
 `api.authorization.type` | texto
 `api.authorization.jwksUrl` | texto
 `api.authorization.jwksRefreshIntervalInSeconds` | inteiro

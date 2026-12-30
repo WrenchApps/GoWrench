@@ -1,0 +1,5 @@
+- [x] T001 [US1] Wire app/handlers/http_chain.go and app/manifest/security policies and test decisions.
+- [x] T002 [US2] Implement and test app/auth, app/cmd and app/clients/http restrictions.
+- [x] T003 [US3] Compile app/manifest/security/schema.go and test app/handlers validation.
+- [x] T004 Publish docs/llms.txt, bilingual guides, examples and verify tests.
+- [x] T005 [US2] Review SonarCloud findings in app/manifest/security/outbound.go and related gateway code. Verify prefix parity and rerun tests.

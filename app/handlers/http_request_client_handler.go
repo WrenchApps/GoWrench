@@ -14,6 +14,7 @@ import (
 	client "wrench/app/clients/http"
 	"wrench/app/contexts"
 	settings "wrench/app/manifest/action_settings"
+	"wrench/app/manifest/security"
 	"wrench/app/manifest/service_settings"
 	"wrench/app/startup/token_credentials"
 
@@ -23,6 +24,7 @@ import (
 )
 
 type HttpRequestClientHandler struct {
+	Outbound       *security.Outbound
 	breaker        *circuitBreaker
 	Next           Handler
 	ActionSettings *settings.ActionSettings
@@ -45,6 +47,7 @@ func (handler *HttpRequestClientHandler) Do(ctx context.Context, wrenchContext *
 		} else {
 
 			request := new(client.HttpClientRequestData)
+			request.Outbound = handler.Outbound
 			var local *service_settings.BodyLimits
 			if wrenchContext.Endpoint != nil {
 				local = wrenchContext.Endpoint.HTTP

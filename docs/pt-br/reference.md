@@ -1,5 +1,10 @@
 # YAML e ambiente
 
+## 1.2 em homologação
+
+Confira [políticas do gateway](security-gateway.md), [schemas](security-schemas.md), [saída HTTP](security-outbound.md) e [identidade](security-identity.md). Antes da atualização, alinhe o algoritmo JWT ao emissor e revise scopes completos. Tokens antes aceitos por outro algoritmo ou escopo parcial serão recusados. Ao habilitar mTLS, adapte as sondas do Helm, inclusive /hc. Políticas e schemas são opcionais.
+
+
 Esta referência cobre endpoints HTTP e respostas simuladas. Veja o [exemplo completo](quick-start.md).
 
 ## Serviço e roteamento

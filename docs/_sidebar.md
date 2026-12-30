@@ -16,6 +16,10 @@
   - [Storage · Local, S3, Memory](/storage)
   - [Integrations](/connections)
   - [Authentication and access](/security)
+  - [Gateway policies](/security-gateway)
+  - [JWT and mutual TLS](/security-identity)
+  - [Request schemas](/security-schemas)
+  - [Outbound restrictions](/security-outbound)
 
 - **Operate**
   - [Production guide](/production)

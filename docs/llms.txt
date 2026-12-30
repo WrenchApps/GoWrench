@@ -62,6 +62,10 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Connections and external dependencies](https://wrenchapps.github.io/GoWrench/connections.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/connections.md)
 - [Object storage and provider compatibility](https://wrenchapps.github.io/GoWrench/storage.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/storage.md)
 - [Incoming authorization and outbound credentials](https://wrenchapps.github.io/GoWrench/security.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security.md)
+- [Gateway policies](https://wrenchapps.github.io/GoWrench/security-gateway.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-gateway.md)
+- [JWT and mutual TLS](https://wrenchapps.github.io/GoWrench/security-identity.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-identity.md)
+- [Request schemas](https://wrenchapps.github.io/GoWrench/security-schemas.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-schemas.md)
+- [Outbound restrictions](https://wrenchapps.github.io/GoWrench/security-outbound.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/security-outbound.md)
 - [Deployment checklist](https://wrenchapps.github.io/GoWrench/production.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/production.md)
 - [Defaults, limits and incompatible settings](https://wrenchapps.github.io/GoWrench/reference.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/reference.md)
 - [Diagnose configuration and runtime errors](https://wrenchapps.github.io/GoWrench/troubleshooting.md) · [PT-BR](https://wrenchapps.github.io/GoWrench/pt-br/troubleshooting.md)
@@ -75,6 +79,9 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [Local expressions tutorial · nested JSON, headers, ?? and ???](https://wrenchapps.github.io/GoWrench/examples/expressions.yaml)
 - [Preserve and reuse a body, then encode Base64](https://wrenchapps.github.io/GoWrench/examples/encode.yaml)
 - [Echo with request size limits](https://wrenchapps.github.io/GoWrench/examples/http-limits.yaml)
+- [Local API key and security headers](https://wrenchapps.github.io/GoWrench/examples/security-gateway.yaml)
+- [Nested JSON request validation](https://wrenchapps.github.io/GoWrench/examples/security-schemas.yaml)
+- [Local constrained HTTP proxy](https://wrenchapps.github.io/GoWrench/examples/outbound-security.yaml)
 
 ## Templates requiring services, files or credentials
 
@@ -92,6 +99,6 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 
 ## Kubernetes · Helm (RC 1.2)
 
-Helm 3.8+ · `helm pull oci://ghcr.io/wrenchapps/charts/gowrench --version "$CHART_VERSION"`. Use the publishing job summary for CHART_VERSION. RC publication is manual. Chart X.Y.0-rc.N uses image X.Y-rc.N. A Docker build alone does not publish a chart. Check package visibility before assuming anonymous access.
+Start with the local chart and GET /hello. Use --set-file manifest=... for your own API. The two Node servers are optional test fixtures.
 
 [English](https://wrenchapps.github.io/GoWrench/kubernetes.md) · [Português](https://wrenchapps.github.io/GoWrench/pt-br/kubernetes.md) · [Two internal Services](https://wrenchapps.github.io/GoWrench/examples/kubernetes.yaml)

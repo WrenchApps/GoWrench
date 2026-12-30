@@ -7,3 +7,8 @@
 - [x] T006 [US3] Wire review artifacts, RC and approved publishing in .github/workflows.
 - [x] T007 [US3] Document GHCR in docs and verify portal and PR artifact.
 - [x] T008 [US3] Isolate manual RC publication, check branch/build guards and update bilingual portal tests.
+- [x] T009 [US4] Remover instruções administrativas nos dois guias e validar documentação versionada.
+- [x] T010 [US5] Registrar critérios de escrita e priorizar revisão futura do exemplo Helm.
+Histórico de US5 em [backlog.md](backlog.md).
+- [x] T011 [US6] Simplificar caminho principal, separar simulação, conferir Helm e portais.
+- [x] T012 [US7] Ilustrar as duas rotas e validar links e SVG.

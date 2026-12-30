@@ -4,7 +4,7 @@
 
 ## JWT · jwt.yaml
 
-Aponte `jwksUrl` para o conjunto de chaves do emissor. Com autorização na API, apenas as rotas marcadas `enableAnonymous: true` dispensam essa verificação.
+Proteja `/private` com um JSON Web Token (JWT) assinado. Substitua `jwksUrl` pela URL das chaves públicas do emissor de teste e ajuste `issuer`, `audiences` e `algorithm` aos tokens emitidos. Apenas as rotas marcadas `enableAnonymous: true` dispensam essa verificação.
 
 ```yaml
 service: {name: private, version: "1"}
@@ -13,6 +13,10 @@ api:
     type: jwks
     jwksUrl: https://issuer.example.invalid/keys
     algorithm: RS256
+    issuer: https://issuer.example.invalid
+    audiences: [orders]
+    requireExpiration: true
+    clockSkewInSeconds: 30
   endpoints:
     - {route: /private, method: get, actionId: ok}
     - {route: /public, method: get, actionId: ok, enableAnonymous: true}
@@ -29,7 +33,7 @@ curl -i http://127.0.0.1:9090/private
 curl -i -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/private
 ```
 
-Em Bash, defina `TOKEN` com um token de teste válido para o emissor configurado. Espere 200, 401 e 200. Uma rota com `roles`, `scopes` ou `claims` pode retornar 403 quando o token é válido, mas o acesso é insuficiente. O campo `algorithm` é obrigatório na configuração. A rotina de validação atual não usa esse campo para restringir explicitamente o método do JWT. Confira também os requisitos de emissor e audiência da sua aplicação antes de expor a rota.
+Em Bash, defina `TOKEN` com um token de teste válido para o emissor configurado. Espere 200, 401 e 200. Uma rota com `roles`, `scopes` ou `claims` pode retornar 403 quando o token é válido, mas o acesso é insuficiente. Antes de atualizar, veja [migração de JWT e TLS mútuo](security-identity.md).
 
 ## HMAC · hmac.yaml
 

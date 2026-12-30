@@ -2,7 +2,10 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"wrench/app"
 	auth_jwt "wrench/app/auth/jwt"
@@ -16,6 +19,9 @@ func JwksValidationAuthorization(tokenString string, roles []string, scopes []st
 	var rolesValid, scopesValid, claimsValid bool = true, true, true
 
 	tokenSplitted := strings.Split(tokenString, ".")
+	if len(tokenSplitted) != 3 {
+		return false
+	}
 	tokenPayload := tokenSplitted[1]
 
 	tokenPayloadMap := auth_jwt.ConvertJwtPayloadBase64ToJwtPaylodData(tokenPayload)
@@ -70,9 +76,10 @@ func scopesVadalition(tokenPayloadMap map[string]interface{}, scopes []string) b
 	scopeParsed, ok := tokenPayloadMap["scope"].(string)
 	result := true
 	if ok {
+		granted := strings.Fields(scopeParsed)
 		for _, scope := range scopes {
 
-			if !strings.Contains(scopeParsed, scope) {
+			if !slices.Contains(granted, scope) {
 				result = false
 				app.LogWarning(fmt.Sprintf("scope %s is required", scope))
 				break
@@ -89,14 +96,15 @@ func claimsValidation(tokenPayloadMap map[string]interface{}, claims []string) b
 	result := true
 
 	for _, claim := range claims {
-		claimSplitted := strings.Split(claim, ":")
-		claimName := claimSplitted[0]
-		claimValue := claimSplitted[1]
+		claimName, claimValue, found := strings.Cut(claim, ":")
+		if !found {
+			return false
+		}
 		claimTokenValue, ok := tokenPayloadMap[claimName].(string)
 
 		if !ok || claimTokenValue != claimValue {
 			result = false
-			app.LogWarning(fmt.Sprintf("claim %s with value %s is required", claimName, claimValue))
+			app.LogWarning("Required JWT claim does not match")
 			break
 		}
 	}
@@ -110,12 +118,45 @@ func JwksValidationAuthentication(ctx context.Context, tokenString string, autho
 		return false
 	}
 	verifier := issuerCache(authorizationSettings.JwksUrl)
-	token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
+	claims := &gatewayClaims{settings: authorizationSettings}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (interface{}, error) {
 		return verifier.lookup(ctx, t, refreshInterval(interval))
-	})
+	}, jwt.WithValidMethods([]string{string(authorizationSettings.Algorithm)}))
 	if err != nil {
 		app.LogWarning("JWT validation failed")
 		return false
 	}
 	return token.Valid
+}
+
+// Keep the clock tolerance local to this verifier. jwt.TimeFunc is process-wide.
+type gatewayClaims struct {
+	jwt.MapClaims
+	settings *api_settings.AuthorizationSettings
+}
+
+func (c *gatewayClaims) UnmarshalJSON(data []byte) error {
+	return json.Unmarshal(data, &c.MapClaims)
+}
+
+func (c *gatewayClaims) Valid() error {
+	now := jwt.TimeFunc().Unix()
+	skew := int64(c.settings.ClockSkewInSeconds)
+	_, hasExp := c.MapClaims["exp"]
+	if !c.VerifyExpiresAt(now-skew, hasExp || c.settings.RequireExpiration) ||
+		!c.VerifyNotBefore(now+skew, false) || !c.VerifyIssuedAt(now+skew, false) {
+		return errors.New("invalid JWT time claims")
+	}
+	if c.settings.Issuer != "" && !c.VerifyIssuer(c.settings.Issuer, true) {
+		return errors.New("invalid JWT issuer")
+	}
+	if c.settings.Audiences != nil {
+		for _, audience := range c.settings.Audiences {
+			if c.VerifyAudience(audience, true) {
+				return nil
+			}
+		}
+		return errors.New("invalid JWT audience")
+	}
+	return nil
 }
