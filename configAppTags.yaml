@@ -1,7 +1,6 @@
-version: 1
-
+# Use test data only. / O coletor local recebe tags da requisição.
 service:
-  name: "my-app-otel-test"
+  name: "demotags"
   version: 1.0.0
   otel:
     enable: true
@@ -12,8 +11,7 @@ service:
       fixed: "fixed-value"
       headerkey: "{{wrenchContext.request.headers.x-test}}"
       body: "{{bodyContext.test}}"
-      token: "{{wrenchContext.request.token.claims.partner_key}}"
-    
+
 api:
   endpoints:
     - route: /api/mock

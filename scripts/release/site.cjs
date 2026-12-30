@@ -66,6 +66,12 @@ function notesPage(text, version, catalog, pt) {
   const history = catalog.filter(v => v.date).map(v =>
     '- [' + v.name + '](' + publicRoot + 'versions/' + v.name + '/#/' + (pt ? 'pt-br/' : '') + 'releases) · ' + v.date);
   const heading = pt ? '### Histórico oficial' : '### Official history';
+  const links = catalog.map(v => {
+    const folder = v.name === 'latest' ? '' : 'versions/' + v.name + '/';
+    const url = publicRoot + folder + '#/' + (pt ? 'pt-br/' : '') + 'releases';
+    return v.name === version.name ? '**' + v.name + '**' : '[' + v.name + '](' + url + ')';
+  });
+  text = text.replace('<!-- version-index -->', links.join(' · '));
   const intro = text.split(marker)[0];
   const details = text.split(marker)[1]?.split(heading)[0]?.replace(/^\s*### latest[^\n]*\n/, '') || '';
   const notes = version.notes || (pt ? 'Nenhum PR incorporado.' : 'No merged PRs.');
@@ -87,6 +93,11 @@ function render(catalog, root = output) {
     for (const file of v.files.filter(f => f.endsWith('.md') || f === 'llms.txt')) {
       const dest = path.join(dir, file);
       let text = rewrite(fs.readFileSync(dest, 'utf8'), v);
+      if (file.endsWith('examples.md')) {
+        // Keep repository examples pinned even after the RC branch is retired.
+        text = text.replace(/https:\/\/github\.com\/WrenchApps\/GoWrench\/blob\/rc\/\d+\.\d+\/configApp/g,
+          'https://github.com/WrenchApps/GoWrench/blob/' + v.sha + '/configApp');
+      }
       if (file.endsWith('releases.md')) text = notesPage(text, v, catalog, file.startsWith('pt-br/'));
       fs.writeFileSync(dest, text);
     }

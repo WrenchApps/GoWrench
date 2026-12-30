@@ -1,7 +1,6 @@
-version: 1
-
+# Set UPSTREAM_URL. / O proxy remove /jsons e encaminha o restante do caminho.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 api:
@@ -15,5 +14,4 @@ actions:
     type: httpRequest
     http:
       request:
-        #insecure: true
-        url: 'https://acquirer-jsons.snb.55tech.com.br'
+        url: "{{UPSTREAM_URL}}"

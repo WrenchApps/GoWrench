@@ -1,7 +1,6 @@
-version: 1
-
+# Use a test issuer and API. / Defina HMAC_KEY e as credenciais do ambiente de teste.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 tokenCredentials:
@@ -15,7 +14,7 @@ tokenCredentials:
         Content-Type: application/x-www-form-urlencoded
       requestBody:
         grant_type: "password"
-        client_id: "bwa"
+        client_id: "{{CLIENT_CUSTOM_AUTH_ID}}"
         username: "{{CLIENT_CUSTOM_AUTH_USERNAME}}"
         password: "{{CLIENT_CUSTOM_AUTH_PASSWORD}}"
       configs:
@@ -63,7 +62,7 @@ actions:
       use: "{{bodyContext.actions.func_concate}}"
     func:
       hash:
-        alg: SHA-256  #SHA-1, SHA-512, MD5 ...
+        alg: SHA-256
         key: '{{HMAC_KEY}}'
 
   - id: func_base64
@@ -78,7 +77,7 @@ actions:
     type: httpRequest
     http:
       request:
-        headers: 
+        headers:
           "Message-Signature": "{{bodyContext.actions.func_base64}}"
           "Timestamp": "{{bodyContext.actions.var_context.Timestamp}}"
           "Api-Key": "{{bodyContext.actions.var_context.ApiKey}}"
@@ -86,4 +85,3 @@ actions:
         method: post
         tokenCredentialId: custom_client
         url: '{{CONSULT_PREPAYMENT_URL}}'
-

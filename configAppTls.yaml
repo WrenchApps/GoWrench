@@ -1,37 +1,32 @@
-version: 1
-
+# Use test certificates. / A API e o emissor usam o mesmo certificado de cliente.
 service:
-  name: "my-app-otel-test"
+  name: "demotls"
   version: 1.0.0
-  
-  # configs:
-  #   httpHeadersPrefixPropagation: "x-gowrench-"
 
 keys:
-  - id: antares_key
-    privateRsaKeyDERBase64: '{{App.Ingress.Antares__KEY_BASE64}}'
+  - id: demo_key
+    privateRsaKeyDERBase64: '{{DEMO_KEY_BASE64}}'
 
 tls:
-  - id: antares_tls
+  - id: demo_tls
     type: crt
-    certificateBase64: '{{App.Ingress.Antares__CERT_BASE64_CRT}}'
-    intermediateBase64: '{{App.Ingress.Antares__INTERMEDIATE_BASE64_CRT}}'
-    caBase64: '{{App.Ingress.Antares__CA_BASE64}}'
-    keyId: antares_key
-    
+    certificateBase64: '{{DEMO_CERT_BASE64_CRT}}'
+    intermediateBase64: '{{DEMO_INTERMEDIATE_BASE64_CRT}}'
+    caBase64: '{{DEMO_CA_BASE64}}'
+    keyId: demo_key
+
 tokenCredentials:
-  - id: antares_token_credential
-    #disabled: true
+  - id: demo_token_credential
     type: custom_authentication
-    tlsId: antares_tls
+    tlsId: demo_tls
     insecure: false
-    authEndpoint: "{{ANTARES_BASE_URL}}/soase/antares_facade/oauth/access-token"
+    authEndpoint: "{{DEMO_BASE_URL}}/oauth/token"
     forceReload: 25m
     custom:
       method: post
       requestHeaders:
         Content-Type: application/json
-        Authorization: '{{App.Ingress.Antares__BASIC_AUTH}}'
+        Authorization: '{{DEMO_BASIC_AUTH}}'
       requestBody:
         grant_type: 'client_credentials'
       configs:
@@ -43,15 +38,14 @@ api:
   endpoints:
     - route: /antares
       isProxy: true
-      actionId: antares_http_action
+      actionId: demo_http_action
       enableAnonymous: true
 
 actions:
-  - id: antares_http_action
+  - id: demo_http_action
     type: httpRequest
-    contentType: application/json
     http:
       request:
-        url: '{{ANTARES_BASE_URL}}'
-        tlsId: antares_tls
-        tokenCredentialId: antares_token_credential
+        url: '{{DEMO_BASE_URL}}'
+        tlsId: demo_tls
+        tokenCredentialId: demo_token_credential

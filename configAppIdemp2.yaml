@@ -1,12 +1,11 @@
-version: 1
+# Second Redis example. / Use REDIS_CONNECTION para testar a rota /api/mock2.
+service: {name: replay, version: '1'}
 
 connections:
   redis:
   - id: redis_default2
-    addresses: 
+    addresses:
     - '{{REDIS_CONNECTION}}'
-    #password: 123456
-    #db: 0
 
 idemps:
   - id: idemp_2

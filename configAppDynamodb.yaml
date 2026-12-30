@@ -1,15 +1,14 @@
-version: 1
-
+# Local emulator on port 4566. / Crie a tabela test antes de gravar.
 service:
-  name: "my-app-otel-test"
+  name: "demodynamodb"
   version: 1.0.0
 
 connections:
   dynamodb:
     local: true
     localEndpoint: "http://localhost:4566"
-    localAwsAccessKeyId: dummy
-    localAwsSecretAccessKey: dummy
+    localAwsAccessKeyId: "local-test"
+    localAwsSecretAccessKey: "local-test"
     localAwsRegion: us-east-1
     tables:
     - id: table_1
@@ -45,7 +44,7 @@ actions:
     dynamodb:
       tableId: table_1
       command: create
-     
+
   - id: update_person
     type: dynamodb
     dynamodb:
@@ -56,8 +55,8 @@ actions:
     type: dynamodb
     dynamodb:
       tableId: table_1
-      command: createOrUpdate 
-    
+      command: createOrUpdate
+
   - id: delete_person
     type: dynamodb
     dynamodb:
@@ -75,5 +74,3 @@ actions:
       key:
         partitionKeyValue: "{{wrenchContext.request.uri.params.documentNumber}}"
         sortKeyValue: "{{wrenchContext.request.uri.params.date}}"
-
-    

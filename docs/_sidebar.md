@@ -1,12 +1,14 @@
 - **Start here**
   - [Overview](/)
-  - [Versions and release notes](/releases)
   - [Configure with AI](/ai)
   - [Your first API](/quick-start)
   - [YAML examples](/examples)
   - [Request lifecycle](/architecture)
-  - [Chain two actions](/flow)
+  - [Flows and decisions](/flow)
   - [Runnable recipes](/recipes)
+
+- **Versions**
+  - [Release notes](/releases)
 
 - **Configure**
   - [Build a manifest](/configuration)
@@ -26,3 +28,4 @@
   - [Kubernetes · Helm](/kubernetes)
   - [Technical reference](/reference)
   - [Troubleshooting](/troubleshooting)
+  - [Publishing for maintainers](/maintainers)

@@ -105,6 +105,15 @@ Caminho | Tipo
 `api.mtls.tlsId` | texto
 `api.defaultSecurityPolicyId` | texto
 `api.endpoints[]` | lista de objeto
+`api.endpoints[].flow[]` | lista de objeto
+`api.endpoints[].flow[].actionId` | texto
+`api.endpoints[].flow[].if` | texto
+`api.endpoints[].flow[].equals` | texto
+`api.endpoints[].flow[].then[]` | lista de texto
+`api.endpoints[].flow[].else[]` | lista de texto
+`api.endpoints[].flow[].switch` | texto
+`api.endpoints[].flow[].cases` | mapa
+`api.endpoints[].flow[].default[]` | lista de texto
 `api.endpoints[].schemaId` | texto
 `api.endpoints[].securityPolicyId` | texto
 `api.endpoints[].streamResponse` | bool

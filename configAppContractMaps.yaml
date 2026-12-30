@@ -1,7 +1,6 @@
-version: 1
-
+# POST /api/map transforms input. / GET /api/map transforma a resposta. PORT=9090.
 service:
-  name: "my-app-otel-test"
+  name: "democontractmaps"
   version: 1.0.0
   otel:
     enable: false
@@ -51,9 +50,8 @@ actions:
     http:
       request:
         method: post
-        url: 'http://localhost:{{PORT}}/api/mock'
+        url: 'http://127.0.0.1:{{PORT}}/api/mock'
 
-  
   - id: contract_map2
     type: httpRequest
     trigger:
@@ -62,7 +60,7 @@ actions:
     http:
       request:
         method: get
-        url: 'http://localhost:{{PORT}}/api/mock'
+        url: 'http://127.0.0.1:{{PORT}}/api/mock'
 
 contract:
   maps:

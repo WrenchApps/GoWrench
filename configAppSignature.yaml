@@ -1,7 +1,6 @@
-version: 1
-
+# Use a disposable RSA key. / PRIVATE_KEY_BASE64 recebe a chave DER em Base64.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
 
 keys:
@@ -12,7 +11,7 @@ api:
   endpoints:
     - route: /api/sign_test
       method: post
-      flowActionId: 
+      flowActionId:
         - jwt_header
         - jwt_header_base64
         - body_base64
@@ -47,7 +46,6 @@ actions:
     func:
       command: "{{func.base64Url(encode)}}"
 
-        
   - id: func_concate_header_body
     type: funcStringConcatenate
     body:
@@ -57,7 +55,6 @@ actions:
       - "{{bodyContext.actions.jwt_header_base64}}"
       - "."
       - "{{bodyContext.actions.body_base64}}"
-
 
   - id: func_sign
     type: funcSignature

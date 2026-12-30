@@ -1,0 +1,5 @@
+# Execução da RC 1.2
+- Base 11b1f20. Spec Kit setup-plan, setup-tasks e check-prerequisites concluídos.
+- Auditoria inicial TestRootExamples. Todos os 17 arquivos traziam version na raiz. Também apareceram headers legados, contentType em nível incorreto, limites conflitantes, sequência incompleta e a dependência do registro TLS. Após a revisão, os 17 passaram na leitura estrita, carga e validação. TLS testado com certificado temporário em processo isolado. DynamoDB sem a etapa cruzada que exige a tabela carregada.
+- gofmt nos arquivos tocados e GW_UPDATE_FIELDS=1 go test -count=1 ./tests/integration -run TestDocsFields. Em Docker Go 1.26, go test -v ./... aprovou 135 testes de topo, alguns em cache. TestStorage e TestStorageS3Example ignorados.
+- go build -o /tmp/wrench ./app/cmd e curl dentro de contêiner sem rede externa. POST /shipping com true e false e GET /channel com store, app e sem header deram os cinco resultados esperados. configAppMath e configAppContractMaps retornaram 200, configAppFlowContractMap simulou 400 e configApp devolveu 200 em /api/customer. As demais integrações externas não foram executadas.

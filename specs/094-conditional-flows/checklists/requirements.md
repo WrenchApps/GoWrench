@@ -1,0 +1,1 @@
+- [x] Três resultados verificáveis, limites e compatibilidade descritos.

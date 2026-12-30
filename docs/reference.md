@@ -17,6 +17,7 @@ This reference covers HTTP endpoints and simulated responses. See the [complete 
 | `method` | For regular routes use get, post, put, patch or delete. |
 | `actionId` | ID of one action. |
 | `flowActionId` | Ordered list of IDs instead of actionId. |
+| `flow` | Ordered steps with decisions. See [flows and decisions](flow.md). Use instead of `actionId` or `flowActionId`. |
 | `isProxy` | When true, omit method and point actionId to an httpRequest action. |
 | `actions[].id` | Unique identifier referenced by the endpoint. |
 | `actions[].type` | Use httpRequestMock for a simulated response. |

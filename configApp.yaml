@@ -1,59 +1,14 @@
-version: 1
-
+# GET /api/customer calls the local mock. / O GET consulta o mock local. Use PORT=9090.
 service:
-  name: "{{SERVICE_NAME}}"
+  name: "sample"
   version: 1.0.0
-
-# aws:
-#   region: us-east-1
-#   secret:
-#     secretsName:
-#     - "auth-keycloak"
-    
-# tokenCredentials:
-#   - id: auth_client
-#     type: client_credentials
-#     authEndpoint: "{{KEYCLOCK_AUTH_ENDPOINT}}"
-#     clientCredential:
-#       clientId: "{{KEYCLOCK_AUTH_CLIENT_ID}}"
-#       clientSecret: "{{KEYCLOCK_AUTH_CLIENT_SECRET}}"
-
-# tokenCredentials:
-#   - id: custom_client
-#     type: custom_authentication
-#     authEndpoint: "{{FISER_APPS_URL}}"
-#     forceReload: 10m
-#     custom:
-#       method: post
-#       requestHeaders:
-#         Content-Type: application/json
-#         Api-Key: "{{FISER_API_KEY}}"
-#       requestBody:
-#         application.secretTransferEncoding: "base64"
-#         application.id: "{{FISER_APP_ID}}"
-#         application.secret: "{{FISER_APP_SECRET}}"
-#       configs:
-#         accessTokenPropertyName: "tokens[0].value"
-#         tokenType: "Bearer"
 
 api:
   cors: {}
-    # origins: 
-    #   - "*"
-    # methods:
-    #   - "get"
-    # headers:
-    #   - "Authorization"
-  # authorization:
-  #   algorithm: RS256
-  #   kid: "8GVJUug3bEnolN40OafuqQnhKDwt4BLKPvHQgw7nRLI"
-  #   type: jwks
-  #   jwksUrl: '{{API_SECURITY_KEYCLOAK_JWKS}}'
-
   endpoints:
+    - {route: /api/mock, method: post, actionId: post_customer_mock}
     - route: /api/mock
       method: get
-      # enableAnonymous: true
       actionId: post_customer_mock
 
     - route: /api/customer
@@ -62,7 +17,6 @@ api:
 
     - route: /api/customer
       method: post
-      #enableAnonymous: true
       actionId: post_customer
       roles:
       - write:pix-transaction
@@ -70,7 +24,7 @@ api:
       - write:pix-transaction
       claims:
       - "provider:D3"
-      
+
     - route: /api/hellos
       method: get
       actionId: get_hello
@@ -86,7 +40,7 @@ api:
     - route: /api/json
       method: get
       actionId: read_json_file
-    
+
     - route: /api/json2
       method: get
       actionId: api_json_mapped
@@ -96,57 +50,31 @@ actions:
   - id: read_json_file
     type: fileReader
     file:
-      path: ../.././test.json
-      # response:
-      #   contentType: "application/json"
-      #   statusCode: 201
-      #   headers: 
-      #     "mock1": "value1"
-      #     "mock2": "value2"
-      #     "mock3": "value2"
+      path: ../../test.json
 
   - id: post_customer_mock
     type: httpRequestMock
     http:
       mock:
         statusCode: "{{wrenchContext.response.httpStatusCode}}"
-        body: "{ 'say':'Hello', 'observation': 'Will work' }"
-        #mirrorBody: true
-        # contentType: "application/json"
-        # statusCode: 200
-        # headers: 
-        #   "mock1": "value1"
-        #   "mock2": "value2"
-        #   "mock3": "value2"
-  
-  - id: cerc_register_participant
-    type: httpRequest
-    http:
-      request:
-        insecure: true
-        method: put
-        url: 'https://webhook.site/e08a967f-59ba-463a-8fe2-cf173b493f34'
+        body: '{"say":"Hello"}'
+        contentType: application/json
 
   - id: get_customer
     type: httpRequest
     http:
       request:
-        #insecure: true
         method: post
-        url: 'http://localhost:{{PORT}}/api/mock'
-        mapRequestHeaders:
-          - "mock1"
-          - "mock2:change2"
-        mapFixedHeaders:
-          "req1": "value1"
-          "req2": "value2"
+        url: 'http://127.0.0.1:{{PORT}}/api/mock'
+        headers:
+          mock1: "{{wrenchContext.request.headers.mock1}}"
+          change2: "{{wrenchContext.request.headers.mock2}}"
+          req1: value1
+          req2: value2
       response:
         mapResponseHeaders:
           - "mock1"
           - "mock2:change2"
-        mapFixedHeaders:
-          "resp1": "value1"
-          "resp2": "value2"
 
   - id: post_customer
     type: httpRequest
@@ -158,48 +86,42 @@ actions:
     http:
       request:
         method: post
-        url: 'http://localhost:{{PORT}}/api/mock'
+        url: 'http://127.0.0.1:{{PORT}}/api/mock'
 
   - id: get_hello
     type: httpRequest
     http:
       request:
         method: get
-        # tokenCredentialId: auth_client
         url: 'http://localhost:5250/hello'
-
 
   - id: get_hello2
     type: httpRequest
     http:
       request:
         method: get
-        # tokenCredentialId: auth_client
-        url: 'http://localhost:5250/{{wrenchContext.request.headers.uri}}'
+        url: 'http://localhost:5250/hello/{{wrenchContext.request.uri.params.id}}'
 
+  # Publishes to AWS. / Use um tópico descartável de teste.
   - id: post_sns
     type: snsPublish
     sns:
-      topicArn: 'arn:aws:sns:us-east-1:864899843511:test-sns'
-      filters: 
+      topicArn: "{{SNS_TOPIC_ARN}}"
+      filters:
         - "customerId:{{bodyContext.customerId}}"
         - "partnerKey:{{wrenchContext.request.headers.partner-key}}"
         - "test:tes1"
-      # fifo:
-      #   groupId: "{{wrenchContext.request.headers.partner-key}}"
-      #   dedupId: "{{wrenchContext.request.headers.partner-key}}"
-
 
   - id: api_json_mapped
     type: httpRequest
     http:
       request:
         method: get
-        url: 'http://localhost:{{PORT}}/api/json'
+        url: 'http://127.0.0.1:{{PORT}}/api/json'
     trigger:
       after:
         contractMapId: api_json_mapped_contract_map
-        
+
 contract:
   maps:
   - id: before_customer_create
@@ -219,7 +141,7 @@ contract:
     - "id:newId"
     new:
     - "id:{{uuid}}"
-    - "created:{{time 2006-02-01 15:04:05}}"
+    - "created:{{time 2006-01-02 15:04:05}}"
     - "phone.type:mobile"
     - "partnerKey:{{wrenchContext.request.headers.x-partner-key}}"
     remove:
@@ -227,11 +149,11 @@ contract:
     parse:
       whenEquals:
         - "{{bodyContext.address.type.Mobile:Movel}}"
-    
+
   - id: after_customer_create
     remove:
     - "uncleName"
-  
+
   - id: api_json_mapped_contract_map
     sequence:
     - duplicate
@@ -250,7 +172,6 @@ contract:
       - "payment.authorizer_date:yyyy-MM-ddTHH:mm:ss"
     concatenate:
       - "payment.authorizer_date:-03:00"
-
 
   - id: api_json_mapped_contract_map_analyze
     sequence:

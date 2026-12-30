@@ -51,6 +51,10 @@ test('build isolates RC images and notes while preserving stable history', t => 
   ], target);
   const read = file => fs.readFileSync(path.join(target, file), 'utf8');
   for (const lang of ['', 'pt-br/']) {
+    const home = read(lang + 'releases.md');
+    assert.ok(home.includes('versions/1.2-rc/#/' + lang + 'releases'));
+    assert.doesNotMatch(home, /RC-only PR|version-index|Publish approved release/);
+    assert.match(read(lang + 'examples.md'), /blob\/HEAD\/configAppMath\.yaml/);
     assert.match(read(lang + 'quick-start.md'), /wrenchapps\/wrench:latest/);
     assert.match(read('versions/1.2-rc/' + lang + 'quick-start.md'), /wrenchapps\/wrench:1\.2-rc\.123/);
     assert.match(read('versions/1.2-rc/' + lang + 'releases.md'), /RC-only PR/);

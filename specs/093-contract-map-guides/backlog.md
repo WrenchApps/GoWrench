@@ -1,6 +1,6 @@
 # Contract Maps · 1.2
 
-CM01–CM08 implementadas em conjunto no PR 121 para rc/1.2. A fila de manutenção de exemplos continua separada.
+CM01–CM08 implementadas em conjunto no PR 121 para rc/1.2. Revisão dos 17 exemplos da raiz em [094](../094-conditional-flows/spec.md).
 
 ## 1 · Confiabilidade
 - [x] CM01 Validar sequence na carga. Rejeitar repetição, omissão, operação vazia ou sem configuração, inclusive duplicate. Testar rename repetido com remove omitido e garantir que o campo privado desapareça na sequência válida.
@@ -19,6 +19,6 @@ CM01–CM08 implementadas em conjunto no PR 121 para rc/1.2. A fila de manutenç
 Consulte [os testes e limitações](exec.md) e [o tutorial](../../docs/pt-br/maps.md).
 
 ## Exemplos YAML · próxima rodada de documentação
-- [ ] EX01 Revisar os 17 configApp*.yaml da raiz. Verificar consumidores antes de mover arquivos. Migrar chaves desconhecidas, corrigir as quatro falhas adicionais descritas em exec.md e testar a leitura estrita em CI.
+- [x] EX01 Revisar os 17 configApp*.yaml da raiz. Verificar consumidores antes de mover arquivos. Migrar chaves desconhecidas, corrigir as quatro falhas adicionais descritas em exec.md e testar a leitura estrita em CI.
 - [ ] EX02 Agrupar por objetivo e escolher um exemplo canônico por caso. Priorizar mapas, cálculos e parâmetros de rota. Vincular os equivalentes antigos ao catálogo e manter os caminhos usados pelos testes.
 - [ ] EX03 Comentar os 12 modelos com dependências. Explicar variáveis, campos a trocar e efeitos externos. Incluir comando mínimo, resposta e falha comum nos dois idiomas. Testar com dependências descartáveis antes de marcar como executável.

@@ -1,0 +1,41 @@
+service: {name: delivery, version: "1"}
+api:
+  endpoints:
+    - route: /shipping
+      method: post
+      flow:
+        # Read the JSON flag. / Leia o indicador no JSON.
+        - if: "{{bodyContext.express}}"
+          then: [priority]
+          else: [standard]
+        # Both paths finish here. / Os dois caminhos terminam aqui.
+        - actionId: finish
+    - route: /channel
+      method: get
+      flow:
+        - switch: "{{wrenchContext.request.headers.X-Channel}}"
+          cases:
+            app: [priority]
+            store: [pickup]
+          default: [standard]
+actions:
+  - id: priority
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: text/plain, body: "express"}
+  - id: standard
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: text/plain, body: "standard"}
+  - id: pickup
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: text/plain, body: "pickup"}
+  - id: finish
+    type: httpRequestMock
+    http:
+      mock:
+        statusCode: 200
+        mirrorBody: true
+        contentType: text/plain
+        headers: {X-Flow: complete}

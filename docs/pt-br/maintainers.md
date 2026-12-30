@@ -1,0 +1,22 @@
+# Publicação para mantenedores
+
+## Como uma versão chega à produção
+
+1. Crie a RC a partir da `main`, que representa a base estável. Abra PRs de features e correções para a RC da entrega. Inclua testes, guias e notas nos dois idiomas.
+2. Para homologar, confira a execução concluída de **Build and Push Docker Image** no commit da RC. Com o workflow atualizado, a execução 123 produz `docker pull wrenchapps/wrench:1.2-rc.123`. Apenas a `main` atualiza `latest` e a tag numérica. Branches antigas podem usar o workflow anterior.
+3. Após homologação, promova a RC em um único PR para `main`. Sincronize as RCs posteriores. A publicação oficial requer autorização do mantenedor.
+4. O portal reúne as versões publicadas. A raiz acompanha a `main`. Cada RC tem endereço próprio, por exemplo `/GoWrench/versions/1.2-rc/`, e usa a imagem do último build bem-sucedido. A versão oficial fica em `/GoWrench/versions/1.2/`. Ao trocar de versão, o seletor preserva idioma e página quando disponíveis.
+
+## Operação do portal
+
+Depois da primeira promoção da automação para `main`, configure **Settings → Pages → Source → GitHub Actions** e execute **Versioned documentation** na `main`. O workflow recompõe o portal após cada build Docker bem-sucedido ou publicação oficial. Para remover uma RC encerrada do menu, execute-o novamente após excluir a branch. As versões oficiais continuam acessíveis.
+
+Cada build de RC também inclui o artefato `rc-docs-N`. Sirva a pasta extraída por HTTP e abra `versions/1.2-rc/` no exemplo da versão 1.2. Essa prévia funciona antes da primeira promoção.
+
+Cada RC lista os PRs mesclados na sua branch e presentes no commit da imagem. Os títulos permanecem no idioma original. Registre incompatibilidades e migrações nos dois guias antes da promoção. A publicação oficial salva a lista no GitHub Release.
+
+## Aprovação da versão oficial
+
+1. Configure revisores obrigatórios no ambiente `production` e restrinja-o à `main`. Proteja as tags `v*` contra alterações e exclusão. Configure os segredos Docker Hub usados pelo build.
+2. Promova a RC por PR. Aguarde CI, Regression e Docker na `main`. O comparador verifica oito respostas HTTP com os exemplos anteriores `hello` e `flow`. Teste separadamente suas integrações e manifests.
+3. Em **Actions → Publish approved release → Run workflow**, selecione `main` e confirme a tag `vX.Y`, o número do PR de promoção e o SHA completo da `main`. Aprove o ambiente. O workflow reutiliza a imagem desse commit, publica `X.Y` e cria a tag e o GitHub Release. Não crie a tag manualmente.

@@ -8,6 +8,7 @@ import (
 )
 
 type EndpointSettings struct {
+	Flow             []FlowStep                   `yaml:"flow,omitempty"`
 	SchemaID         string                       `yaml:"schemaId"`
 	SecurityPolicyID string                       `yaml:"securityPolicyId"`
 	StreamResponse   bool                         `yaml:"streamResponse,omitempty"`
@@ -30,21 +31,21 @@ func (setting EndpointSettings) ShouldConfigureAuthorization(apiHasAuthorization
 }
 
 func (setting EndpointSettings) Valid() validation.ValidateResult {
-	var result validation.ValidateResult
+	result := setting.ValidateFlow()
 
 	if len(setting.Route) == 0 {
 		var msg = fmt.Sprintf("api.endpoints[%s].route is required", setting.ActionID)
 		result.AddError(msg)
 	}
 
-	if len(setting.ActionID) == 0 && len(setting.FlowActionID) == 0 {
-		var msg = fmt.Sprintf("Should be informed an api.endpoints[%s].actionId or api.endpoints[%s].flowActionId", setting.Route, setting.ActionID)
+	if len(setting.ActionID) == 0 && len(setting.FlowActionID) == 0 && setting.Flow == nil {
+		var msg = fmt.Sprintf("api.endpoints[%s] requires actionId, flowActionId or flow", setting.Route)
 		result.AddError(msg)
 	}
 
 	if !setting.IsProxy {
 
-		if setting.Route[0] != '/' {
+		if len(setting.Route) > 0 && setting.Route[0] != '/' {
 			var msg = fmt.Sprintf("api.endpoints[%s].route should start with '/' ex: /api/hello", setting.ActionID)
 			result.AddError(msg)
 		}

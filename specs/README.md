@@ -1,5 +1,7 @@
 # Regressão do GoWrench
 
+[Notas de versão, exemplos e fluxos condicionais](094-conditional-flows/spec.md) · [Evidências](094-conditional-flows/exec.md)
+
 [Contract Maps 1.2](093-contract-map-guides/backlog.md) · [Guia de expressões](093-contract-map-guides/spec.md)
 
 [Integração de Object Storage](084-storage-integration/spec.md) · [Plano](084-storage-integration/plan.md) · [Tarefas](084-storage-integration/tasks.md) · [Evidências](084-storage-integration/exec.md).
