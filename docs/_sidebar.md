@@ -18,5 +18,6 @@
 
 - **Operate**
   - [Production guide](/production)
+  - [Kubernetes · Helm](/kubernetes)
   - [Technical reference](/reference)
   - [Troubleshooting](/troubleshooting)

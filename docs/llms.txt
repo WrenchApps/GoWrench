@@ -87,3 +87,9 @@ In a second terminal run `curl -i http://127.0.0.1:9090/hello`. Expect HTTP 200 
 - [MinIO with S3 provider validation](https://wrenchapps.github.io/GoWrench/examples/storage-s3.yaml)
 - [Files, variables, hash and signature](https://wrenchapps.github.io/GoWrench/examples/files.yaml)
 - [TLS policy, HTTP limits, circuit breaker and telemetry](https://wrenchapps.github.io/GoWrench/examples/production.yaml)
+
+## Kubernetes · Helm (RC 1.2)
+
+Helm 3.8+ · `helm pull oci://ghcr.io/wrenchapps/charts/gowrench --version "$CHART_VERSION"`. Use the publishing job summary for CHART_VERSION. RC publication is manual. Chart X.Y.0-rc.N uses image X.Y-rc.N. A Docker build alone does not publish a chart. Check package visibility before assuming anonymous access.
+
+[English](https://wrenchapps.github.io/GoWrench/kubernetes.md) · [Português](https://wrenchapps.github.io/GoWrench/pt-br/kubernetes.md) · [Two internal Services](https://wrenchapps.github.io/GoWrench/examples/kubernetes.yaml)

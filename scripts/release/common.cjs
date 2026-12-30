@@ -40,4 +40,12 @@ function successfulBuild(branch) {
   return api(query + encodeURIComponent(branch)).workflow_runs[0];
 }
 
-module.exports = { bytes, run, api, pages, mergedNotes, successfulBuild, escapeTitle };
+function rcChartImage(ref, sha, lookup = successfulBuild) {
+  const match = /^refs\/heads\/rc\/(\d+\.\d+)$/.exec(ref);
+  if (!match) throw new Error('Select an rc/X.Y branch');
+  const build = lookup('rc/' + match[1]);
+  if (!build || build.head_sha !== sha) throw new Error('Wait for the RC image build for this commit');
+  return match[1] + '-rc.' + build.run_number;
+}
+
+module.exports = { bytes, run, api, pages, mergedNotes, successfulBuild, escapeTitle, rcChartImage };

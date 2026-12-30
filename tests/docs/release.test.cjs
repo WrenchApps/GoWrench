@@ -4,8 +4,22 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { validatePromotion, requireReview } = require('../../scripts/release/publish.cjs');
-const { escapeTitle } = require('../../scripts/release/common.cjs');
+const { escapeTitle, rcChartImage } = require('../../scripts/release/common.cjs');
 const { render } = require('../../scripts/release/site.cjs');
+
+test('manual chart publication requires the matching RC image', () => {
+  const ref = 'refs/heads/rc/1.2';
+  const lookup = branch => {
+    assert.equal(branch, 'rc/1.2');
+    return { head_sha: 'current', run_number: 124 };
+  };
+  assert.equal(rcChartImage(ref, 'current', lookup), '1.2-rc.124');
+  for (const invalid of ['refs/heads/main', 'refs/tags/rc/1.2', 'refs/heads/rc/1.2.3']) {
+    assert.throws(() => rcChartImage(invalid, 'current', lookup), /Select an rc/);
+  }
+  assert.throws(() => rcChartImage(ref, 'other', lookup), /Wait for/);
+  assert.throws(() => rcChartImage(ref, 'current', () => undefined), /Wait for/);
+});
 
 test('approval requires a protected environment and the exact promotion', () => {
   const sha = 'a'.repeat(40);
@@ -40,6 +54,8 @@ test('build isolates RC images and notes while preserving stable history', t => 
     assert.match(read(lang + 'quick-start.md'), /wrenchapps\/wrench:latest/);
     assert.match(read('versions/1.2-rc/' + lang + 'quick-start.md'), /wrenchapps\/wrench:1\.2-rc\.123/);
     assert.match(read('versions/1.2-rc/' + lang + 'releases.md'), /RC-only PR/);
+    assert.match(read('versions/1.2-rc/' + lang + 'kubernetes.md'), /gowrench --version "\$CHART_VERSION"/);
+    assert.match(read('versions/1.1/' + lang + 'kubernetes.md'), /gowrench --version 1\.1\.0\b/);
     const official = read('versions/1.1/' + lang + 'releases.md');
     assert.match(official, /Frozen PR/);
     assert.doesNotMatch(official, /RC-only PR/);

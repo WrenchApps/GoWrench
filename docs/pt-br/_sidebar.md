@@ -18,5 +18,6 @@
 
 - **Opere**
   - [Guia de produção](/pt-br/production)
+  - [Kubernetes · Helm](/pt-br/kubernetes)
   - [Referência técnica](/pt-br/reference)
   - [Solução de problemas](/pt-br/troubleshooting)

@@ -40,6 +40,7 @@ function prepare() {
   const url = 'https://wrenchapps.github.io/GoWrench/versions/' + version + '/#/';
   fs.writeFileSync('release.md', [
     'Docker · wrenchapps/wrench:' + version,
+    'Helm · `helm pull oci://ghcr.io/wrenchapps/charts/gowrench --version ' + version + '.0`',
     '[PT-BR](' + url + 'pt-br/releases) · [EN](' + url + 'releases) · [PR #' + PROMOTION + '](' + pr.html_url + ')',
     '## Alterações / Changes', notes || '—',
   ].join('\n\n'));
