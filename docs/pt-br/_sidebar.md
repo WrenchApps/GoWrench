@@ -15,6 +15,10 @@
   - [Armazenamento · Local, S3, Memory](/pt-br/storage)
   - [Integrações](/pt-br/connections)
   - [Autenticação e acesso](/pt-br/security)
+  - [Políticas do gateway](/pt-br/security-gateway)
+  - [JWT e TLS mútuo](/pt-br/security-identity)
+  - [Schemas de entrada](/pt-br/security-schemas)
+  - [Restrições de saída](/pt-br/security-outbound)
 
 - **Opere**
   - [Guia de produção](/pt-br/production)

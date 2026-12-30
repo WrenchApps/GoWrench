@@ -1,0 +1,26 @@
+service: {name: gateway, version: "1"}
+apiKeys:
+  - id: demo
+    keyHash: "3a144c6d8b88728d4ac74c90e77c87f526b4c4df5c5cfbc51595b90070d4975b"
+    scopes: [orders.read]
+securityPolicies:
+  - id: partner
+    apiKey:
+      ids: [demo]
+      requiredScopes: [orders.read]
+    removeHeaders: [X-User-Id]
+    allowedPropagation: [X-Request-Id]
+    responseHeaders:
+      X-Content-Type-Options: nosniff
+      X-Frame-Options: DENY
+    maskTraceTags: [customer]
+    audit: true
+api:
+  defaultSecurityPolicyId: partner
+  endpoints:
+    - {route: /orders, method: get, actionId: ok}
+actions:
+  - id: ok
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: text/plain, body: ok}

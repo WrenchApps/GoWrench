@@ -2,6 +2,60 @@
 
 Paths start at the manifest root. Each [] selects one list entry. Types describe decoding. See [configuration](configuration.md) for required combinations and defaults.
 
+## securityPolicies
+
+Path | Type
+---|---
+`securityPolicies[]` | list of object
+`securityPolicies[].id` | string
+`securityPolicies[].trustedProxies[]` | list of string
+`securityPolicies[].allow[]` | list of string
+`securityPolicies[].deny[]` | list of string
+`securityPolicies[].allowedCountries[]` | list of string
+`securityPolicies[].removeHeaders[]` | list of string
+`securityPolicies[].allowedPropagation[]` | list of string
+`securityPolicies[].responseHeaders` | map
+`securityPolicies[].apiKey` | object
+`securityPolicies[].apiKey.ids[]` | list of string
+`securityPolicies[].apiKey.requiredScopes[]` | list of string
+`securityPolicies[].antiReplay` | object
+`securityPolicies[].antiReplay.redisConnectionId` | string
+`securityPolicies[].antiReplay.key` | string
+`securityPolicies[].antiReplay.windowSeconds` | integer
+`securityPolicies[].introspection` | object
+`securityPolicies[].introspection.url` | string
+`securityPolicies[].introspection.clientId` | string
+`securityPolicies[].introspection.clientSecret` | string
+`securityPolicies[].introspection.requiredScopes[]` | list of string
+`securityPolicies[].authorizationUrl` | string
+`securityPolicies[].wafUrl` | string
+`securityPolicies[].audit` | bool
+`securityPolicies[].maskTraceTags[]` | list of string
+
+## apiKeys
+
+Path | Type
+---|---
+`apiKeys[]` | list of object
+`apiKeys[].id` | string
+`apiKeys[].keyHash` | string
+`apiKeys[].scopes[]` | list of string
+`apiKeys[].expiresAt` | string
+
+## schemas
+
+Path | Type
+---|---
+`schemas[]` | list of map
+
+## outbound
+
+Path | Type
+---|---
+`outbound` | object
+`outbound.allowedOrigins[]` | list of string
+`outbound.allowedPrivateCIDRs[]` | list of string
+
 ## connections
 
 Path | Type
@@ -47,7 +101,12 @@ Path | Type
 Path | Type
 ---|---
 `api` | object
+`api.mtls` | object
+`api.mtls.tlsId` | string
+`api.defaultSecurityPolicyId` | string
 `api.endpoints[]` | list of object
+`api.endpoints[].schemaId` | string
+`api.endpoints[].securityPolicyId` | string
 `api.endpoints[].streamResponse` | bool
 `api.endpoints[].http` | object
 `api.endpoints[].http.maxRequestBodySize` | size
@@ -64,6 +123,10 @@ Path | Type
 `api.endpoints[].idempId` | string
 `api.endpoints[].rateLimitId` | string
 `api.authorization` | object
+`api.authorization.issuer` | string
+`api.authorization.audiences[]` | list of string
+`api.authorization.requireExpiration` | bool
+`api.authorization.clockSkewInSeconds` | integer
 `api.authorization.type` | string
 `api.authorization.jwksUrl` | string
 `api.authorization.jwksRefreshIntervalInSeconds` | integer

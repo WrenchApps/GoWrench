@@ -4,18 +4,24 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
+	"wrench/app/manifest/security"
 	"wrench/app/startup/tls_load"
 
 	"go.opentelemetry.io/otel/trace"
 )
 
 type profile struct {
+	outbound *security.Outbound
 	insecure bool
 	tlsID    string
 }
@@ -32,7 +38,7 @@ func CloseIdleConnections() {
 }
 
 func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
-	clientKey := profile{request.Insecure, request.TlsId}
+	clientKey := profile{outbound: request.Outbound, insecure: request.Insecure, tlsID: request.TlsId}
 	clientsMu.RLock()
 	cached := clients[clientKey]
 	clientsMu.RUnlock()
@@ -76,11 +82,27 @@ func GetHttpClient(request *HttpClientRequestData) (*http.Client, error) {
 		},
 	}
 
+	if policy := request.Outbound; policy != nil {
+		// Control runs for each resolved address immediately before connect.
+		// Checking the socket target avoids a second DNS lookup after validation.
+		dialer := &net.Dialer{Control: func(_, address string, _ syscall.RawConn) error {
+			addr, err := netip.ParseAddrPort(address)
+			if err != nil || !policy.AllowsIP(addr.Addr()) {
+				return errors.New("outbound address denied")
+			}
+			return nil
+		}}
+		client.Transport.(*http.Transport).DialContext = dialer.DialContext
+		client.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return errors.New("outbound redirect denied")
+		}
+	}
 	clients[clientKey] = client
 	return client, nil
 }
 
 type HttpClientRequestData struct {
+	Outbound            *security.Outbound
 	Timeout             time.Duration
 	MaxResponseBodySize int64
 	Url                 string
@@ -209,6 +231,9 @@ func OpenResponse(ctx context.Context, request *HttpClientRequestData) (*http.Re
 		return nil, err
 	}
 
+	if request.Outbound != nil && (request.Insecure || !request.Outbound.AllowsOrigin(req.URL)) {
+		return nil, errors.New("outbound origin or insecure TLS denied")
+	}
 	header := req.Header
 	if request.Headers != nil {
 		for key, value := range request.Headers {

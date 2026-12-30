@@ -4,6 +4,10 @@ api:
     type: jwks
     jwksUrl: https://issuer.example.invalid/keys
     algorithm: RS256
+    issuer: https://issuer.example.invalid
+    audiences: [orders]
+    requireExpiration: true
+    clockSkewInSeconds: 30
   endpoints:
     - {route: /private, method: get, actionId: ok}
     - {route: /public, method: get, actionId: ok, enableAnonymous: true}

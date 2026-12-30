@@ -1,0 +1,28 @@
+service:
+  name: orders
+  version: "1"
+schemas:
+  - id: order
+    type: object
+    required: [amount, customer]
+    additionalProperties: false # Only amount and customer / Apenas amount e customer
+    properties:
+      amount: {type: number, minimum: 0.01}
+      customer: {schemaId: contact}
+  - id: contact
+    type: object
+    required: [email]
+    properties:
+      email: {type: string, format: email}
+api:
+  endpoints:
+    - route: /orders
+      method: post
+      schemaId: order
+      http: {maxRequestBodySize: 64KiB}
+      actionId: accepted
+actions:
+  - id: accepted
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: application/json, body: '{"accepted":true}'}

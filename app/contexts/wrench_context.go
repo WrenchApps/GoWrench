@@ -15,6 +15,10 @@ import (
 )
 
 type WrenchContext struct {
+	SecurityHeaders   map[string]string
+	MaskedTraceTags   []string
+	ClientIP          string
+	ConsumerID        string
 	ResponseWriter    *http.ResponseWriter
 	Request           *http.Request
 	HasError          bool

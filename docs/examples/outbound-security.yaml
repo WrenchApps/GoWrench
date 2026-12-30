@@ -1,0 +1,17 @@
+service: {name: local-catalog, version: "1"}
+outbound:
+  allowedOrigins: ["http://127.0.0.1:9090"]
+  allowedPrivateCIDRs: ["127.0.0.1/32"] # Local demo only
+api:
+  endpoints:
+    - {route: /catalog, method: get, actionId: fetch}
+    - {route: /items, method: get, actionId: sample}
+actions:
+  - id: fetch
+    type: httpRequest
+    http:
+      request: {method: get, url: "http://127.0.0.1:9090/items"}
+  - id: sample
+    type: httpRequestMock
+    http:
+      mock: {statusCode: 200, contentType: application/json, body: '{"items":[]}'}

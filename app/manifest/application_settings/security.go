@@ -1,0 +1,74 @@
+package application_settings
+
+import (
+	"fmt"
+	"wrench/app/manifest/security"
+)
+
+type Gateway struct {
+	Rules   map[string]*security.Rule
+	Schemas map[string]*security.Schema
+	Prefix  string
+}
+
+func (s *ApplicationSettings) PrepareSecurity() error {
+	g, err := s.compileSecurity()
+	if err == nil {
+		s.gateway = g
+	}
+	return err
+}
+func (s *ApplicationSettings) Gateway() (*Gateway, error) {
+	if s.gateway != nil {
+		return s.gateway, nil
+	}
+	return s.compileSecurity()
+}
+func (s *ApplicationSettings) compileSecurity() (*Gateway, error) {
+	if err := s.Outbound.Valid(); err != nil {
+		return nil, err
+	}
+	if s.Outbound != nil {
+		for _, a := range s.Actions {
+			if a != nil && a.Http != nil && a.Http.Request != nil && a.Http.Request.Insecure {
+				return nil, fmt.Errorf("outbound incompatible with insecure httpRequest %q", a.Id)
+			}
+		}
+	}
+	schemas, err := security.CompileSchemas(s.Schemas)
+	if err != nil {
+		return nil, err
+	}
+	redis := map[string]bool{}
+	if s.Connections != nil {
+		for _, c := range s.Connections.Redis {
+			if c != nil {
+				redis[c.Id] = true
+			}
+		}
+	}
+	rules, err := security.CompilePolicies(s.SecurityPolicies, s.APIKeys, redis)
+	if err != nil {
+		return nil, err
+	}
+	g := &Gateway{rules, schemas, "x-gowrench-"}
+	if s.Service != nil {
+		g.Prefix = s.Service.GetConfigHttpHeadersPrefixPropagation()
+	}
+	if s.Api == nil {
+		return g, nil
+	}
+	if id := s.Api.DefaultSecurityPolicyID; id != "" && rules[id] == nil {
+		return nil, fmt.Errorf("unknown api.defaultSecurityPolicyId %q", id)
+	}
+	for _, ep := range s.Api.Endpoints {
+		if id := ep.SecurityPolicyID; id != "" && rules[id] == nil {
+			return nil, fmt.Errorf("route %s unknown securityPolicyId %q", ep.Route, id)
+		}
+		if id := ep.SchemaID; id != "" && schemas[id] == nil {
+			return nil, fmt.Errorf("route %s unknown schemaId %q", ep.Route, id)
+		}
+
+	}
+	return g, nil
+}

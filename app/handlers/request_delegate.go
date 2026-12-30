@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"wrench/app"
@@ -55,6 +56,10 @@ func (request *RequestDelegate) HttpHandler(w http.ResponseWriter, r *http.Reque
 	if request.Otel != nil {
 		for key, value := range request.Otel.TraceTags {
 			if sensitiveTraceTag(key) || sensitiveTraceTag(value) {
+				continue
+			}
+			if slices.Contains(wrenchContext.MaskedTraceTags, key) {
+				span.SetAttributes(attribute.String(key, "[REDACTED]"))
 				continue
 			}
 			tagValue := contexts.GetCalculatedValue(value, wrenchContext, bodyContext, nil)

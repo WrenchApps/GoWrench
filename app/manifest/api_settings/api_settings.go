@@ -5,10 +5,16 @@ import (
 	"wrench/app/manifest/validation"
 )
 
+type MTLSSettings struct {
+	TLSID string `yaml:"tlsId"`
+}
+
 type ApiSettings struct {
-	Endpoints     []EndpointSettings     `yaml:"endpoints"`
-	Authorization *AuthorizationSettings `yaml:"authorization"`
-	Cors          *CorsSettings          `yaml:"cors"`
+	MTLS                    *MTLSSettings          `yaml:"mtls"`
+	DefaultSecurityPolicyID string                 `yaml:"defaultSecurityPolicyId"`
+	Endpoints               []EndpointSettings     `yaml:"endpoints"`
+	Authorization           *AuthorizationSettings `yaml:"authorization"`
+	Cors                    *CorsSettings          `yaml:"cors"`
 }
 
 func (setting *ApiSettings) HasAuthorization() bool {
@@ -46,7 +52,19 @@ func (settings *ApiSettings) Merge(toMerge *ApiSettings) error {
 	if toMerge == nil {
 		return nil
 	}
+	if toMerge.MTLS != nil {
+		if settings.MTLS != nil {
+			return errors.New("should configure only once api.mtls")
+		}
+		settings.MTLS = toMerge.MTLS
+	}
 
+	if toMerge.DefaultSecurityPolicyID != "" {
+		if settings.DefaultSecurityPolicyID != "" {
+			return errors.New("duplicate api.defaultSecurityPolicyId")
+		}
+		settings.DefaultSecurityPolicyID = toMerge.DefaultSecurityPolicyID
+	}
 	if settings.Authorization != nil && toMerge.Authorization != nil {
 		return errors.New("should configure only once api.authorization")
 	} else {

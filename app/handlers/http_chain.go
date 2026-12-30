@@ -25,10 +25,20 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 		return
 	}
 
+	gateway, err := settings.Gateway()
+	if err != nil {
+		panic(err)
+	} // Startup validates before serving. Never build an unprotected fallback.
 	hasAuthorization := settings.Api.HasAuthorization()
 	breakers := make(map[string]*circuitBreaker)
 
 	for _, endpoint := range settings.Api.Endpoints {
+		policyID := endpoint.SecurityPolicyID
+		if policyID == "" {
+			policyID = settings.Api.DefaultSecurityPolicyID
+		}
+		rule := gateway.Rules[policyID]
+		schema := gateway.Schemas[endpoint.SchemaID]
 		var firstHandler = new(HttpFirstHandler)
 		firstHandler.MaxRequestBodySize = settings.Service.HTTPFor(endpoint.HTTP).MaxRequestBodySize
 
@@ -44,6 +54,11 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			currentHandler = authValidatorHandler
 		}
 
+		if rule != nil {
+			gate := &policyHandler{rule: rule}
+			currentHandler.SetNext(gate)
+			currentHandler = gate
+		}
 		if len(endpoint.RateLimitId) > 0 {
 			rateLimitHandler := new(RateLimitHandler)
 			rateLimitHandler.EndpointSettings = &endpoint
@@ -53,6 +68,11 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			currentHandler = rateLimitHandler
 		}
 
+		if schema != nil {
+			validator := &schemaHandler{schema: schema}
+			currentHandler.SetNext(validator)
+			currentHandler = validator
+		}
 		if len(endpoint.IdempId) > 0 {
 			idempHandler := new(IdempHandler)
 			idempHandler.EndpointSettings = &endpoint
@@ -72,7 +92,7 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 			if h, ok := currentHandler.(*ObjectStorageHandler); ok && endpoint.IdempId == "" {
 				h.directDownload = true
 				// Authorization and rate limit expressions can depend on the original body.
-				if action.Trigger == nil && action.Body == nil && !hasAuthorization && endpoint.RateLimitId == "" && action.ObjectStorage.DirectUpload() {
+				if schema == nil && rule == nil && action.Trigger == nil && action.Body == nil && !hasAuthorization && endpoint.RateLimitId == "" && action.ObjectStorage.DirectUpload() {
 					firstHandler.StreamUpload = true
 					h.uploadLimit = firstHandler.MaxRequestBodySize
 				}
@@ -90,6 +110,9 @@ func (chain *Chain) BuildChain(settings *settings.ApplicationSettings) {
 		currentHandler.SetNext(new(HttpLastHandler))
 		chainKey := chain.GetChainKey(string(endpoint.Method), endpoint.Route)
 		chain.MapHandle[chainKey] = firstHandler
+		if rule != nil {
+			chain.MapHandle[chainKey] = &boundaryHandler{next: firstHandler, rule: rule, prefix: gateway.Prefix, route: endpoint.Route}
+		}
 	}
 }
 
@@ -108,6 +131,7 @@ func buildChainToAction(currentHandler Handler, settings *settings.ApplicationSe
 
 	if action.Type == action_settings.ActionTypeHttpRequest {
 		httpRequestHadler := new(HttpRequestClientHandler)
+		httpRequestHadler.Outbound = settings.Outbound
 		httpRequestHadler.ActionSettings = action
 		httpRequestHadler.Service = settings.Service
 		if action.Http != nil && action.Http.Request != nil {
